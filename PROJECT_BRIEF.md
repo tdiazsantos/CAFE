@@ -923,11 +923,47 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
       - The three gratings agree with each other to ≤ 0.02″ (cross-correlation over 1.66–1.89 and 2.87–3.17 µm).
       - CRETA extracts every cube at one sky position, so without alignment the NIRSpec part of a 0.25″ extraction would come from a region 0.1–0.6″ away.
       - A first estimate from Gaussian fits to the main source alone had the wrong sign in three fields; the cross-correlation replaces it.
-      - The MIRI bands' mutual alignment is not checked.
+      - The MIRI bands' mutual alignment is not checked. *(Checked 2026-11-26; see step 2.)*
     - **Main source:** the brightest MIRI 5.4 µm peak within 0.5″ of my pre-sync position (offsets 0.04–0.11″).
     - **Size:** a 2-D Gaussian plus a constant fitted in CRETA's 11 × 11 pixel centring box at 5.4 µm. The point-like sources have a geometric-mean FWHM of 1.05–1.11 × the PSF (Law et al. 2023: 0.284″ at 5.4 µm); NGC3256 nuc1 has 1.35 ×.
     - **Extra-nuclear candidates:** knots in each image minus a 9 × 9 pixel median filter, at least 0.5″ (two aperture radii) from the main source, with the 0.25″ aperture inside all 15 fields (NIRSpec aligned to MIRI).
     - The proposal is under "Awaiting my OK".
+  - **Step 2, read only: the MIRI bands' alignment and centring per instrument** (2026-11-26; `tests/M5/goals/miri_bands.py`, `centring_check.py`; logs `tests/M5/logs/goals_miri_bands.txt`, `goals_centring_check.txt`).
+    - **The 12 MIRI bands agree on the main sources' positions to ≤ 0.07″ in ch1–ch3 and ≤ 0.13″ in ch4.**
+      - Method: each band against the previous one, cross-correlated over the wavelengths both cover, so the source's structure and the PSF are the same in both images. The offsets are chained from ch1-short.
+      - Trial offsets come in 0.01″ steps. The correlation stays within 0.005 of its peak over half-widths of 0.01–0.07″ in ch1–ch3 and 0.05–0.09″ in ch4.
+      - Largest offset from ch1-short, per field:
+
+        | Field | ch1–ch3 | ch4 |
+        |---|---|---|
+        | NGC7469 | ≤ 0.02″ | ≤ 0.02″ |
+        | NGC3256 nuc1 | ≤ 0.06″ (ch1-medium, ch2-long) | 0.04–0.11″ (ch4-medium) |
+        | NGC3256 nuc2 | ≤ 0.07″ (ch2-long) | 0.02–0.13″ (ch4-medium) |
+        | IIZw096 | ≤ 0.04″ | 0.03–0.06″ |
+        | VV114 | ≤ 0.02″ | 0.01–0.09″ (ch4-medium) |
+
+      - The main source's own centroid, compared pair by pair at the same wavelengths, agrees with the cross-correlation:
+        - within 0.03″ in ch1–ch3, except nuc2's ch2-long (0.08″);
+        - in ch4, within 0.03″ in three fields, and up to 0.09″ in nuc2 and VV114, inside ch4's uncertainty.
+      - NGC3256's ch1-medium is 0.04–0.06″ from both its neighbours in both pointings. ch4-medium is 0.03–0.12″ from its neighbours in four of the five fields, which is comparable to ch4's uncertainty (see "Biases").
+      - For a Gaussian PSF, a point source loses about 3% of its flux in the 0.27″ cone for 0.06″ in ch1-medium. For 0.12″ in ch4-medium it loses about 2% in the 0.75″ cone, or 5% in a 0.25″ cylinder. The loss is nearly the same across a band, so the stitching takes most of it out.
+    - **CRETA's existing per-band centring (`perband_cent`) does not fix this.**
+      - It centroids each band's whole-band median in an 11-pixel box, so it follows the source's structure and its neighbours.
+      - Against the 5.4 µm position, it moves 0.01–0.16″ in ch1–ch3. In VV114's ch4 it moves 0.6–1.5″, because that 3.9″ box holds VV114 E's other components.
+    - **Centring each instrument on its own data recovers the NIRSpec − MIRI offsets.**
+      - Setup: CRETA's method (the 5-plane sum, centroid_2dg in the 11 × 11 box). MIRI is centred at 5.4 µm. NIRSpec's box starts at the MIRI centroid, then is re-placed at the last centroid until it converges.
+      - At 3.6–5.1 µm (G395H), the NIRSpec − MIRI difference matches the cross-correlation offset within 0.02″ in all five fields, VV114's 0.62″ included. Without re-placement it matches within 0.03″.
+      - At 1.6 µm it fails in three fields: nuc2 0.54″ off, IIZw096 0.47″, and in VV114 it runs away. At 2.4 µm it fails in IIZw096 (0.19″). There the near-IR peak is not the mid-IR source.
+    - For a Gaussian PSF (FWHM ∝ λ, equal to MIRI's at 5.4 µm), an unaligned NIRSpec point-source cone keeps this fraction of its flux:
+
+      | Offset | 5.0 µm (0.23″ cone) | 2.0 µm (0.09″ cone) |
+      |---|---|---|
+      | 0.10″ | 89% | 39% |
+      | 0.19″ | 61% | ~0 |
+      | 0.31″ | 20% | ~0 |
+      | 0.62″ | 0 | 0 |
+
+    - The design is under "Awaiting my OK".
 
 ### M6 — Cube-fit performance and parallelisation
 - **First item (logged 2026-11-19): R2's fits at the 50 K wall.** In the M4 baseline, 2 of 10 R2 plain fits ended at the 50 K wall between the COO and WRM ranges (WRM_TMP at its lower bound, COO_TMP 48.3 K), with χ² 2.6× the best (see "Biases", 2026-11-18). M6's cube fits will show how often this happens. The candidate remedy is the ratio constraint on the dust temperatures under "Later".
@@ -1319,6 +1355,8 @@ cd /Users/tanio/pywork/cafe_work/tests/read_phot_checks && for checkout in check
 cd /Users/tanio/pywork/cafe_work/tests/comment_audit && ~/miniforge3/envs/cafe-dev/bin/python -I comment_audit.py /Users/tanio/Sync/pywork/CAFE > audit_raw.txt   # CLAUDE.md §11: every comment and docstring line added or changed in .py files since legacy-2026-11, for review
 cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore astrometry.py > ../logs/goals_astrometry.txt   # M5 GOALS: NIRSpec - MIRI offset per field (G395H vs ch1-short at 4.95-5.20 um, cross-correlation)
 cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore grating_offsets.py > ../logs/goals_grating_offsets.txt   # M5 GOALS: offsets between the NIRSpec gratings
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore miri_bands.py > ../logs/goals_miri_bands.txt   # M5 GOALS: MIRI band-to-band offsets (cross-correlation and main-source centroids at the overlaps) and CRETA's per-band centroids
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore centring_check.py > ../logs/goals_centring_check.txt   # M5 GOALS: NIRSpec and MIRI centred on their own data (CRETA's method) against the cross-correlation offsets
 cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore regions.py > ../logs/goals_regions.txt   # M5 GOALS: main sources, extra-nuclear candidates, sizes at 5.4 um; figures/<field>.png
 cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore scatter_check.py /Users/tanio/pywork/cafe_work/extractions/NGC7469_NIRSpec+MIRI_dqfix/ NGC7469_NIRSpec+MIRI_SingleExt_r1.5as_cube.fits 0.0163 > logs/scatter_check_NGC7469.txt   # M5: channel-to-channel scatter / CRETA's errors per band, read as fit_spec reads it
 cd /Users/tanio/pywork/cafe_work/tests/mask_spec && ~/miniforge3/envs/cafe-dev/bin/python faint_make.py && xargs -P 3 -L 1 ./run_faint.sh < queue.txt && ~/miniforge3/envs/cafe-dev/bin/python faint_summary.py > logs/faint_summary.txt   # G15: faint CAFE fits before/after (out/<before|after>/seed<k>)
@@ -1896,6 +1934,17 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
     - Use my pre-sync extraction positions as references where they exist.
     - Show each field in a figure, with a NIRSpec and a MIRI continuum image and the regions and 0.25″ apertures marked.
   - *(Step 1 done 2026-11-26; see M5 and "Awaiting my OK".)*
+- 2026-11-26: **GOALS tests: my choices on step 1.**
+  - Region 6 (NGC3256 nuc2's NIR-bright knot) is kept.
+  - VV114 gets both extra-nuclear regions: region 10 (a point source) and the S knot at 01:07:47.473 −17:30:26.03 (extended). So 11 regions in all.
+  - The point-source split (geometric-mean FWHM ≤ 1.15 × the PSF at 5.4 µm) is accepted.
+  - r = 0.25″ at λ_ap = 5.4 µm.
+  - **Alignment: CRETA's own centring, not a shifted WCS.** Today CRETA centres once and uses that position in every cube. First a design, no code, for a change in which:
+    - with centring on, each instrument is centred on its own data (NIRSpec at a NIRSpec wavelength, MIRI at `lambda_cent`), its cubes use their own centroid, and CRETA reports the NIRSpec − MIRI offset;
+    - for a region extracted without centring, a known NIRSpec − MIRI offset (measured on the field's main source) can be applied to the NIRSpec cubes;
+    - the design says which NIRSpec wavelength, whether the new behaviour is the default, and how to test it.
+  - Read only: do the 12 MIRI bands agree on the main sources' positions?
+  - *(Design and check done 2026-11-26; see M5, GOALS step 2, and "Awaiting my OK".)*
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
@@ -2125,6 +2174,9 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
     | 8 | IIZw096 extra: NE knot, 1.69″ | 20:57:24.470 +17:07:39.84 | 1.05 × PSF; MIRI 0.09, NIRSpec 0.73 × main | yes | yes |
     | 9 | VV114 east | 01:07:47.502 −17:30:25.30 (0.04″) | 1.11 × PSF | yes | yes |
     | 10 | VV114 extra: NE compact source, 1.63″ | 01:07:47.602 −17:30:24.52 | 1.11 × PSF; MIRI 0.19, NIRSpec 0.21 × main | yes | yes |
+    | 11 | VV114 extra: S knot, 0.84″ (added 2026-11-26) | 01:07:47.473 −17:30:26.03 | no compact peak at 5.4 µm; MIRI 0.04, NIRSpec 0.11 × main | no | proposed: no |
+
+  - *(Decided 2026-11-26: regions 1–10 kept and region 11 added; the point-source split and λ_ap = 5.4 µm accepted; see "Decisions". Region 11's centring follows the step 1 rule: no compact peak, so no centring.)*
 
   - **Point-source rule (mine):** geometric-mean FWHM ≤ 1.15 × the PSF. The point-like sources lie at 1.05–1.11 and NGC3256 nuc1 at 1.35, so any threshold from 1.15 to 1.3 gives the same split.
   - **Alternatives:**
@@ -2133,8 +2185,44 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
     - NGC3256 nuc2: no other knot was found in the common field. Region 6's MIRI spectrum will carry the nucleus' PSF wings, since the nucleus is 20 × brighter at 5.4 µm only 0.59″ away.
     - VV114: region 10 may be a second compact component of VV114 E rather than an extra-nuclear region. The alternative is the S knot at 01:07:47.473 −17:30:26.03 (0.84″; NIR-bright, diffuse at 5.4 µm).
   - **Needed before any extraction (my choices):**
-    - NIRSpec–MIRI alignment. The proposal is to correct the NIRSpec WCS by the measured offset in work-folder copies, so that CRETA extracts the same region from all 15 cubes.
-    - λ_ap for the point sources' r = 0.25″ (e.g. 5.4 µm, the centring wavelength).
+    - NIRSpec–MIRI alignment. The proposal is to correct the NIRSpec WCS by the measured offset in work-folder copies, so that CRETA extracts the same region from all 15 cubes. *(Decided 2026-11-26: CRETA's own centring, per instrument, instead; the design is the next entry.)*
+    - λ_ap for the point sources' r = 0.25″ (e.g. 5.4 µm, the centring wavelength). *(Decided 2026-11-26: 5.4 µm.)*
+
+- 2026-11-26: **CRETA: each instrument centred on its own data (design, no code)** (see M5, GOALS step 2, and "Decisions").
+  - **Today** (`singleExtraction`):
+    - With `centering = True`, `lambdaBasedCentering` takes the first cube in the list that covers `lambda_cent` and sums its 5 planes nearest that wavelength.
+    - It then runs `userCentroid`: centroid_2dg in an 11 × 11 pixel box at the user's position.
+    - That one (RA, Dec) goes to every cube's `doCenters`, so all 15 cubes are extracted there. The outputs record that one position.
+  - **Proposed** (single extraction only):
+    1. **Centring per instrument.** With `centering = True`, CRETA groups the cubes by instrument (`INSTRUME`) and centres each group on its own cubes with today's method: MIRI at `lambda_cent`, NIRSpec at a new `lambda_cent_nirspec`. Each group's cubes are extracted at its own centroid.
+    2. **Re-placement.** Both start from the user's position. The box is then re-placed at the last centroid until it moves by < 0.01 pixel (at most 10 times). The reason: NIRSpec's box reaches ±0.5″, and VV114's offset is 0.62″.
+    3. **Reporting.** CRETA prints the NIRSpec − MIRI offset (east, north and total, in arcsec). It writes the offset, with NIRSpec's position, into the metadata, the csv header and the FITS header. `extraction_RA`/`DEC` stays MIRI's position, the frame of `user_ra`/`user_dec`; it is NIRSpec's when no MIRI cube is extracted.
+    4. **Known offset without centring.** With `centering = False`, a new `nirspec_offset = east, north` (arcsec; default `0, 0`) moves NIRSpec's extraction position away from the user's position. Its value is the offset CRETA reported for the field's main source. A non-zero value with `centering = True` stops with an error, since the offset is then measured.
+    5. **Parameter files.** A file with NIRSpec cubes and `centering = True` but no `lambda_cent_nirspec` stops with an error naming the key. So NIRSpec-only files that centre with `lambda_cent` today need one more line. The shipped `single_params.txt` and the README get both keys.
+    6. **Not changed:** `perband_cent` (it follows each band's structure; see M5), the stitching, and the grid extraction. The grid extraction also centres once, so a NIRSpec + MIRI grid has the same problem; a separate item if wanted.
+  - **NIRSpec's centring wavelength: 5.0 µm (observed).**
+    - It is as close to MIRI's 5.4 µm as NIRSpec gets while staying off G395H's red edge (5.27 µm).
+    - It also lies inside the range that MIRI covers (from 4.9 µm), where the offsets were measured. So both instruments see the source's structure at nearly the same wavelength, and the reported offset is the astrometric one.
+    - In the check, 3.6–5.1 µm recovers the cross-correlation offsets within 0.02″ in all five fields. 1.6 and 2.4 µm fail where the near-IR peak is not the mid-IR source.
+    - At the GOALS redshifts (z = 0.009–0.036; rest 4.83–4.95 µm), the nearest strong lines ([Fe II] 4.889 µm, H₂ 0-0 S(8) 5.053 µm) lie ≥ 0.013 µm (~800 km/s) from 5.0 µm; the 5 summed planes span ±0.002 µm.
+  - **Default:** yes. With `centering = True` and both instruments, centring per instrument replaces today's single centring, with no switch back.
+    - Today's behaviour extracts NIRSpec where MIRI's WCS puts the source, 0.10–0.62″ off in all five fields.
+    - Where the two WCSs agree, both give the same position within the centroid's precision (≤ 0.02″ here).
+    - `nirspec_offset` defaults to `0, 0` (today's behaviour), since its value belongs to one field.
+  - **Open choice:** re-placement (point 2) also shifts MIRI-only centring slightly when the user's position is off the source. Should it apply to both instruments (my recommendation) or to NIRSpec only?
+  - **Tests:**
+    1. **Synthetic, known truth** (built from the M5 cone test's synthetic cubes):
+       - Setup: a G395H-like NIRSpec cube (0.1″ pixels) and ch1 MIRI cubes (0.13″), with a Gaussian point source, a fainter neighbour, and noise.
+       - Only the NIRSpec WCS is shifted (CRVAL1/2), by known offsets: 0, (+0.30″, −0.10″) and (+0.60″, 0″), the last beyond the 0.5″ half box. The pixel data are the same in every case.
+       - Failing case first: today's CRETA on the shifted cubes, where the NIRSpec aperture misses the source by the offset.
+       - Checks:
+         - (a) The reported offset equals the true one. Proposed tolerance: 0.01″, a tenth of a NIRSpec pixel; your decision.
+         - (b) The NIRSpec spectrum equals the zero-offset case's, so its aperture is on the source.
+         - (c) `centering = False` with `nirspec_offset` set to the true offset gives (b)'s NIRSpec spectrum. With `0, 0`, the result is bit-identical to today's CRETA.
+         - (d) A MIRI-only extraction matches today's CRETA: bit-identical, or, with re-placement, changed by a stated amount.
+         - (e) The errors: missing `lambda_cent_nirspec`, a wavelength outside the NIRSpec cubes, and `nirspec_offset` with centring on.
+    2. **Regression:** NIRSpec + MIRI and MIRI-only extractions of NGC7469 with `centering = False` are bit-identical to `dev` before the change.
+    3. **Real data:** the five GOALS main sources. The reported offsets match the cross-correlation within 0.02″ (as the prototype, `centring_check.py`, already does), and the G395H/ch1-short stitching ratio moves toward 1.
 
 ### Biases and small issues flagged
 - 2026-11-04: The repo lives inside a Syncthing folder, which already has `.sync-conflict` files. A sync in the middle of a git operation could corrupt `.git`. Not acted on.
@@ -2235,6 +2323,10 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Wright et al. (2010) also found red sources too faint in W3, by 17%. The Supplement's correction is for W4 only. Not acted on.
   - For W2246 (α = 2.1 at 20–24 µm), the 22 µm ratio becomes 0.76–0.77 either way (M5). To be handled with M5's photometry conventions (my decision, 2026-11-23).
   - *(2026-11-23: for W2246 this rests on the inference that its 22.0 µm point is WISE W4; W2246.txt's bands and origin are unknown. W2246 gets no W4 correction; see "Decisions".)*
+- 2026-11-26: **The GOALS MIRI bands disagree on the sky by up to 0.07″ in ch1–ch3 and 0.13″ in ch4** (`tests/M5/goals/miri_bands.py`; see M5, GOALS step 2).
+  - NGC3256's ch1-medium is 0.04–0.06″ from its neighbours in both pointings (both `_WCSupdate` sets). ch4-medium is 0.03–0.12″ from its neighbours in four of the five fields.
+  - CRETA extracts all MIRI bands at one position, so a point source loses about 2–3% in those bands (a 0.25″ cylinder up to 5% in ch4). The stitching takes most of it out. Not acted on.
+- 2026-11-26: **`lambdaBasedCentering`'s `dxdy=True` branch uses an undefined name** (`theCube`, `cube_preproc.py`), so it would stop with a NameError. Nothing calls it with `dxdy=True`. For the clean-up list.
 - 2026-11-20: **`grainEQTemp` finds each grain's T_eq by inverting a table built on the T_bb values it is given** (`T = T_bb`, `interp1d` in log, extrapolating beyond the ends). So what `grainSizeDF` keeps at one T_bb depends on the other T_bb values in the same call. Example (AGN, carbon cut at 1400 K): 0.317 of the carbon mass at 1148.3 K on the fit's 30-point grid, 0.359 with T_bb = [996.9, 1027.2, 1148.3].
   - The fit always passes its fixed grid. Adding points to it leaves the values at its points unchanged (996.9–1521.3 K, both cuts), so the fit is not affected. Only direct calls with a short T_bb list are. Not acted on.
 - 2026-11-20: **The inpars comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is not reproduced** by the grain model. At T_bb = 571.6 K the mass-weighted mean T_eq of the surviving grains is 1196 K (silicates) and 926 K (carbon) for the AGN SED, and 1015 K and 988 K for the ISRF. For the clean-up list.
