@@ -904,6 +904,31 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
      - It fails in faint ch1: in ch1-long it fits 1.44 cm⁻¹ and leaves the 2.78 cm⁻¹ ripple (6.5% of the continuum) untouched.
      - See M8.
 
+- **GOALS JWST-only tests of CAFE (2026-11-26, my request; see "Decisions")**: NIRSpec + MIRI single extractions of two regions in each of five fields, to check that CAFE handles a range of spectra.
+  - **Step 1, read only: the regions** (2026-11-26; `tests/M5/goals/regions.py`, `astrometry.py`, `grating_offsets.py`; logs `tests/M5/logs/goals_regions.txt`, `goals_astrometry.txt`, `goals_grating_offsets.txt`; figures `tests/M5/goals/figures/<field>.png`).
+    - **Cubes:**
+      - NIRSpec: NGC7469 `20230110/*_wcsfix`, IIZw096 `*_WCScorr`, NGC3256 `nuc1/` and `nuc2/`, VV114 (its G395H file renamed by me to `g395h-f290lp`).
+      - MIRI: the main folders (not `*_old`).
+      - All 15 cubes per field: 3 NIRSpec gratings and 12 MIRI bands.
+    - **NIRSpec and MIRI disagree on the sky.** The offset was found by cross-correlating G395H and ch1-short over the wavelengths both cover (4.95–5.20 µm); the peak correlation is 0.97–0.99, against 0.003–0.78 at zero offset. NIRSpec − MIRI:
+
+      | Field | East | North | Total |
+      |---|---|---|---|
+      | NGC7469 | +0.16″ | +0.10″ | 0.19″ |
+      | NGC3256 nuc1 | +0.30″ | −0.08″ | 0.31″ |
+      | NGC3256 nuc2 | +0.28″ | −0.12″ | 0.30″ |
+      | IIZw096 | +0.10″ | −0.02″ | 0.10″ |
+      | VV114 | +0.62″ | 0.00″ | 0.62″ |
+
+      - The three gratings agree with each other to ≤ 0.02″ (cross-correlation over 1.66–1.89 and 2.87–3.17 µm).
+      - CRETA extracts every cube at one sky position, so without alignment the NIRSpec part of a 0.25″ extraction would come from a region 0.1–0.6″ away.
+      - A first estimate from Gaussian fits to the main source alone had the wrong sign in three fields; the cross-correlation replaces it.
+      - The MIRI bands' mutual alignment is not checked.
+    - **Main source:** the brightest MIRI 5.4 µm peak within 0.5″ of my pre-sync position (offsets 0.04–0.11″).
+    - **Size:** a 2-D Gaussian plus a constant fitted in CRETA's 11 × 11 pixel centring box at 5.4 µm. The point-like sources have a geometric-mean FWHM of 1.05–1.11 × the PSF (Law et al. 2023: 0.284″ at 5.4 µm); NGC3256 nuc1 has 1.35 ×.
+    - **Extra-nuclear candidates:** knots in each image minus a 9 × 9 pixel median filter, at least 0.5″ (two aperture radii) from the main source, with the 0.25″ aperture inside all 15 fields (NIRSpec aligned to MIRI).
+    - The proposal is under "Awaiting my OK".
+
 ### M6 — Cube-fit performance and parallelisation
 - **First item (logged 2026-11-19): R2's fits at the 50 K wall.** In the M4 baseline, 2 of 10 R2 plain fits ended at the 50 K wall between the COO and WRM ranges (WRM_TMP at its lower bound, COO_TMP 48.3 K), with χ² 2.6× the best (see "Biases", 2026-11-18). M6's cube fits will show how often this happens. The candidate remedy is the ratio constraint on the dust temperatures under "Later".
 - **The M4 fit times are not a timing baseline** (logged 2026-11-19): the M4 fits ran while other jobs loaded the machine (during the baseline, load average 24–67 on 8 cores). M6 measures its own timing baseline.
@@ -1292,6 +1317,9 @@ cd /Users/tanio/pywork/cafe_work/tests/pah_flx_zero && for checkout in checkout_
 cd /Users/tanio/Sync/pywork/CAFE && mkdir -p /Users/tanio/pywork/cafe_work/tests/read_phot_checks/checkout_before && git archive ca3f3f0 CAFE | tar -x -C /Users/tanio/pywork/cafe_work/tests/read_phot_checks/checkout_before   # read_phot checks: the code before the change (ca3f3f0 for the three checks, 52ac944 for G17's single point; deleted after the test; recreate to rerun)
 cd /Users/tanio/pywork/cafe_work/tests/read_phot_checks && for checkout in checkout_before /Users/tanio/Sync/pywork/CAFE; do label=$([ $checkout = checkout_before ] && echo before || echo after); env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$checkout ~/miniforge3/envs/cafe-dev/bin/python -W ignore read_phot_test.py $(cd $checkout && pwd) $label > log_$label.txt 2>&1; done   # read_phot checks: before, the three invalid files read silently (exit 1); after, each raises a ValueError naming its point and the valid file reads exactly as before (exit 0); the cases single and single_width (G17): before 71ae6e1 an IndexError, after it pass
 cd /Users/tanio/pywork/cafe_work/tests/comment_audit && ~/miniforge3/envs/cafe-dev/bin/python -I comment_audit.py /Users/tanio/Sync/pywork/CAFE > audit_raw.txt   # CLAUDE.md §11: every comment and docstring line added or changed in .py files since legacy-2026-11, for review
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore astrometry.py > ../logs/goals_astrometry.txt   # M5 GOALS: NIRSpec - MIRI offset per field (G395H vs ch1-short at 4.95-5.20 um, cross-correlation)
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore grating_offsets.py > ../logs/goals_grating_offsets.txt   # M5 GOALS: offsets between the NIRSpec gratings
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore regions.py > ../logs/goals_regions.txt   # M5 GOALS: main sources, extra-nuclear candidates, sizes at 5.4 um; figures/<field>.png
 cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore scatter_check.py /Users/tanio/pywork/cafe_work/extractions/NGC7469_NIRSpec+MIRI_dqfix/ NGC7469_NIRSpec+MIRI_SingleExt_r1.5as_cube.fits 0.0163 > logs/scatter_check_NGC7469.txt   # M5: channel-to-channel scatter / CRETA's errors per band, read as fit_spec reads it
 cd /Users/tanio/pywork/cafe_work/tests/mask_spec && ~/miniforge3/envs/cafe-dev/bin/python faint_make.py && xargs -P 3 -L 1 ./run_faint.sh < queue.txt && ~/miniforge3/envs/cafe-dev/bin/python faint_summary.py > logs/faint_summary.txt   # G15: faint CAFE fits before/after (out/<before|after>/seed<k>)
 cd /Users/tanio/pywork/cafe_work/tests/init_feats && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/dev_maskfix ~/miniforge3/envs/cafe-dev/bin/python line_selection.py > logs/line_selection.txt   # init_feats line pre-selection test, 1000 draws, before/after
@@ -1847,6 +1875,27 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Comments describe the code's intent, briefly. A comment on a variable's definition may say what it holds and its units.
   - They never record a particular choice or decision made now ("for now", "only HST and ALMA", "as decided", "monochromatic only until…"). Those can be broadened later; decisions and their reasons belong in this brief.
   - The rule applies retroactively. List every comment added or changed on `dev` since `legacy-2026-11` that breaks it, with a proposed rewording, and stop for my approval (see "Awaiting my OK").
+- 2026-11-26: **New M5 step: JWST-only tests of CAFE on the four GOALS sources**, to check it handles a range of spectra.
+  - **Fields:** NGC7469, NGC3256 nuc1, NGC3256 nuc2, IIZw096 and VV114, from the newest cube versions on Gluon.
+    - NIRSpec: the `wcsfix`/`WCScorr` cubes. VV114's G395H file is renamed by me.
+    - MIRI: not the `*_old` folders.
+  - **In each field, two regions:** the main source, and one extra-nuclear region of interest inside both the NIRSpec and the MIRI fields.
+  - **CRETA single extractions with NIRSpec + MIRI:**
+    - r = 0.25″;
+    - `point_source = True` for a point source, accepting that NIRSpec's cone stays ∝ λ until M8, so it is under one pixel in G140H;
+    - `point_source = False` (a 0.25″ cylinder) for the rest;
+    - no aperture correction; stitching reference ch1-short.
+  - **Inpars:**
+    - NGC7469's nucleus: `nirspec-miri_AGN`;
+    - NGC3256 nuc1 and IIZw096: `nirspec-miri_SB`;
+    - NGC3256 nuc2 and VV114 east: `nirspec-miri_SB_and_AGN`;
+    - every extra-nuclear region: `nirspec-miri_SB`.
+  - **3 plain fits per region** (j = 0, 1, 2), as a test diagnostic only.
+  - **First step, read only, no extraction:** propose the 10 regions.
+    - For each: its position, whether it is a point source (compared with the PSF at a MIRI wavelength), and whether CRETA should centre on it (at 5.4 µm) or use the position as given.
+    - Use my pre-sync extraction positions as references where they exist.
+    - Show each field in a figure, with a NIRSpec and a MIRI continuum image and the regions and 0.25″ apertures marked.
+  - *(Step 1 done 2026-11-26; see M5 and "Awaiting my OK".)*
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
@@ -2060,6 +2109,32 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - **The width cap:** `EPSGamma_LIN_N` = 400 km/s caps a single component's FWHM at 400 km/s, below Paβ's ~1,250 km/s in the first run's residual. Raising it in the copy affects only these three lines, since every other line stays masked. The new value is my choice.
   - **Paα:** `fit_spec`'s default drops it, because its starting amplitude at the instrumental width is ≤ 0. Keep it with `force_all_lines = True` in the run?
   - **Centres:** fixed at z = 4.601 (`FitWave0_LIN_N` False). Free them, and with what range (`EPSWave0_LIN_N`, 100 km/s now)?
+
+- 2026-11-26: **GOALS tests: the 10 regions and what they need before any extraction** (see M5, "GOALS JWST-only tests").
+  - **Positions** are in MIRI's frame, where CRETA centres. "PSF" is the geometric-mean FWHM at 5.4 µm over Law et al.'s 0.284″. MIRI and NIRSpec fluxes are 0.25″ aperture sums relative to the field's main source, with NIRSpec aligned.
+
+    | # | Region | Position (MIRI frame) | Size | Point source? | Centre at 5.4 µm? |
+    |---|---|---|---|---|---|
+    | 1 | NGC7469 nucleus | 23:03:15.615 +08:52:26.02 (0.07″ from my pre-sync position) | 1.09 × PSF | yes | yes |
+    | 2 | NGC7469 extra: NE knot, 1.47″ from the nucleus (0.14″ from my pre-sync NE r0.15) | 23:03:15.685 +08:52:27.06 | no compact peak; MIRI 0.034, NIRSpec 0.022 × nucleus | no (cylinder) | no: another ring peak sits in the centring box |
+    | 3 | NGC3256 nuc1 | 10:27:51.223 −43:54:13.94 (0.11″) | 1.35 × PSF | no (cylinder) | yes: the dominant peak |
+    | 4 | NGC3256 nuc1 extra: SE knot, 0.84″ | 10:27:51.269 −43:54:14.62 | no compact peak; MIRI 0.18, NIRSpec 0.12 × nuc1 | no | no |
+    | 5 | NGC3256 nuc2 | 10:27:51.215 −43:54:19.17 (0.04″) | 1.07 × PSF | yes | yes |
+    | 6 | NGC3256 nuc2 extra: NIR-bright knot, 0.59″ SE | 10:27:51.248 −43:54:19.63 | no compact peak at 5.4 µm; MIRI 0.05, NIRSpec 0.69 × nuc2 | no | no: the nucleus is in the centring box |
+    | 7 | IIZw096 main | 20:57:24.361 +17:07:39.19 (0.10″) | 1.10 × PSF | yes | yes |
+    | 8 | IIZw096 extra: NE knot, 1.69″ | 20:57:24.470 +17:07:39.84 | 1.05 × PSF; MIRI 0.09, NIRSpec 0.73 × main | yes | yes |
+    | 9 | VV114 east | 01:07:47.502 −17:30:25.30 (0.04″) | 1.11 × PSF | yes | yes |
+    | 10 | VV114 extra: NE compact source, 1.63″ | 01:07:47.602 −17:30:24.52 | 1.11 × PSF; MIRI 0.19, NIRSpec 0.21 × main | yes | yes |
+
+  - **Point-source rule (mine):** geometric-mean FWHM ≤ 1.15 × the PSF. The point-like sources lie at 1.05–1.11 and NGC3256 nuc1 at 1.35, so any threshold from 1.15 to 1.3 gives the same split.
+  - **Alternatives:**
+    - NGC7469: my pre-sync W position (23:03:15.540 +08:52:26.30, 1.14″), or the SW ring knots (23:03:15.565 +08:52:24.88; 23:03:15.511 +08:52:25.08).
+    - NGC3256 nuc1: knots at 0.70″ E (10:27:51.287 −43:54:14.02) and 0.54″ N (10:27:51.213 −43:54:13.42). All of nuc1's candidates lie in its extended emission.
+    - NGC3256 nuc2: no other knot was found in the common field. Region 6's MIRI spectrum will carry the nucleus' PSF wings, since the nucleus is 20 × brighter at 5.4 µm only 0.59″ away.
+    - VV114: region 10 may be a second compact component of VV114 E rather than an extra-nuclear region. The alternative is the S knot at 01:07:47.473 −17:30:26.03 (0.84″; NIR-bright, diffuse at 5.4 µm).
+  - **Needed before any extraction (my choices):**
+    - NIRSpec–MIRI alignment. The proposal is to correct the NIRSpec WCS by the measured offset in work-folder copies, so that CRETA extracts the same region from all 15 cubes.
+    - λ_ap for the point sources' r = 0.25″ (e.g. 5.4 µm, the centring wavelength).
 
 ### Biases and small issues flagged
 - 2026-11-04: The repo lives inside a Syncthing folder, which already has `.sync-conflict` files. A sync in the middle of a git operation could corrupt `.git`. Not acted on.
