@@ -5,8 +5,8 @@ user_dec = 08d52m26.168s         # Dec of the extraction location
 point_source = False            # [True/False] True = Cone extraction. False = Cylinder extraction
 lambda_ap = 5.4                 # [microns] The user-specified aperture size (user_r_ap) will be defined at this wavelength (ignored if point_source=False; cylinder extraction)
 aperture_correction = False     # [True/False]
-centering = False               # [True/False] Centre each instrument's cubes on their own data around user_ra,user_dec, at lambda_cent_miri and lambda_cent_nirspec  
-lambda_cent_nirspec = 4.0       # [microns] The wavelength at which to centre the NIRSpec cubes (needed with centering=True and NIRSpec cubes)
+centering = False               # [True/False] Center each instrument's cubes on their own data around user_ra,user_dec, at lambda_cent_miri and lambda_cent_nirspec  
+lambda_cent_nirspec = 5.12      # [microns] The wavelength at which to center the NIRSpec cubes (needed with centering=True and NIRSpec cubes)
 nirspec_offset = 0, 0           # [arcsec] East, north: with centering=False, the NIRSpec - MIRI offset by which the NIRSpec extraction position is moved from user_ra,user_dec (0, 0 with centering=True)
 background_sub = False          # [True/False]
 r_ann_in = 0.0                  # [arcsec] When background_sub=True, the annulus inner radius. With point_source=True it is set at lambda_ap, scales like the aperture, and moves inward where the ring would leave the field (never inside the aperture); otherwise it is the same at every wavelength

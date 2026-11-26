@@ -27,9 +27,9 @@ import glob
 MIRI_MRS_FWHM_SLOPE = 0.033
 MIRI_MRS_FWHM_INTERCEPT = 0.106
 MIRI_MRS_SHORTEST_UM = 4.9  # where MIRI MRS starts (ch1-short)
-# Centring with iterate_box: the box is re-placed on the last centre until the centre moves by less than
-# CENTRE_CONVERGENCE_PIX pixels, at most MAX_BOX_REPLACEMENTS times
-CENTRE_CONVERGENCE_PIX = 0.01
+# Centering with iterate_box: the box is re-placed on the last center until the center moves by less than
+# CENTER_CONVERGENCE_PIX pixels, at most MAX_BOX_REPLACEMENTS times
+CENTER_CONVERGENCE_PIX = 0.1
 MAX_BOX_REPLACEMENTS = 10
 
 # import ipdb
@@ -456,7 +456,7 @@ class cube_preproc:
     # @l_c: Wavelength used for centering. (float)
     # @RA: The user defined RA before centering. (arcsec)
     # @dec: The user defined dec before centering. (arcsec)    
-    # @iterate_box: Re-place the box on the last centre until the centre converges. (boolean)
+    # @iterate_box: Re-place the box on the last center until the center converges. (boolean)
     ########### --> Returns sky   ############################
     # @sky: The sky coordinates after centering at wavelenth l_c. (SkyCoord)   
     ###############################################################################      
@@ -507,10 +507,10 @@ class cube_preproc:
             for _ in range(MAX_BOX_REPLACEMENTS):
                 previous_xx, previous_yy = xx, yy
                 xx, yy = self.userCentroid(plane, xx, yy)
-                if np.hypot(xx - previous_xx, yy - previous_yy) < CENTRE_CONVERGENCE_PIX:
+                if np.hypot(xx - previous_xx, yy - previous_yy) < CENTER_CONVERGENCE_PIX:
                     break
             else:
-                print('WARNING: after', MAX_BOX_REPLACEMENTS, 're-placements of the centring box in', the_cube.name_band, 'its centre still moves by', CENTRE_CONVERGENCE_PIX, 'pixel or more')
+                print('WARNING: after', MAX_BOX_REPLACEMENTS, 're-placements of the centering box in', the_cube.name_band, 'its center still moves by', CENTER_CONVERGENCE_PIX, 'pixel or more')
         
         print("Centering around", the_cube.ls[z], "um in cube", the_cube.name_band)
         sky = the_cube.wcs.pixel_to_world(xx, yy, the_cube.ls[z]*u.um)

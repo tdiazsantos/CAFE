@@ -187,12 +187,12 @@ Both extractions read their parameters from the parameter file (`single_params.t
      - The FWHM law is chosen from each cube's `INSTRUME`. MIRI MRS: FWHM = 0.033″ (λ/µm) + 0.106″ (Law et al. 2023, Eq. 1), with FWHM(λ_ap) from MIRI. A `lambda_ap` below 4.9 µm, where only NIRSpec has data, stops the extraction with a `ValueError`.
      - NIRSpec: FWHM ∝ λ, so its radius scales with λ as before (no NIRSpec law chosen yet).
      - Extended sources keep the same radius at every wavelength.
-   - **Centring** (single extraction, `centering = True`, M5): the cubes of each instrument (`INSTRUME`) are centred on their own data and extracted at that centre.
-     - `lambdaBasedCentering` sums the 5 planes nearest the instrument's wavelength (`lambda_cent_miri`, `lambda_cent_nirspec` [µm]) in the first of its cubes that covers it, and runs `centroid_2dg` in an 11 × 11 pixel box at the user's position. The box is then re-placed on the last centroid until the centroid moves by < 0.01 pixel (`CENTRE_CONVERGENCE_PIX`), at most 10 times (`MAX_BOX_REPLACEMENTS`; a warning if it has not converged).
+   - **Centering** (single extraction, `centering = True`, M5): the cubes of each instrument (`INSTRUME`) are centered on their own data and extracted at that center.
+     - `lambdaBasedCentering` sums the 5 planes nearest the instrument's wavelength (`lambda_cent_miri`, `lambda_cent_nirspec` [µm]) in the first of its cubes that covers it, and runs `centroid_2dg` in an 11 × 11 pixel box at the user's position. The box is then re-placed on the last centroid until the centroid moves by < 0.1 pixel (`CENTER_CONVERGENCE_PIX`), at most 10 times (`MAX_BOX_REPLACEMENTS`; a warning if it has not converged).
      - The recorded extraction position (`extraction_RA/DEC` in the metadata, "New [RA,dec]" in the csv, `CRVAL1/2` in `_cube.fits`) is MIRI's, or NIRSpec's when there are no MIRI cubes.
      - With both instruments, CRETA prints the NIRSpec − MIRI offset and writes it, with NIRSpec's position, into the metadata (`NIRSpec_RA/DEC`, `NIRSpec_MIRI_east/north/total` [arcsec]), the csv header and the `_cube.fits` header (`NRS_RA`, `NRS_DEC`, `NRSOFF_E`, `NRSOFF_N`, `NRSOFF`).
-     - Without centring, `nirspec_offset = east, north` [arcsec] (default `0, 0`) moves the NIRSpec extraction position away from the user's. A non-zero value with centring on, and the old `lambda_cent`, stop with a `ValueError`.
-     - The grid extraction still centres once, at `lambda_cent`, and extracts every cube at that position.
+     - Without centering, `nirspec_offset = east, north` [arcsec] (default `0, 0`) moves the NIRSpec extraction position away from the user's. A non-zero value with centering on, and the old `lambda_cent`, stop with a `ValueError`.
+     - The grid extraction still centers once, at `lambda_cent`, and extracts every cube at that position.
    - **Background** (single extraction, `background_sub = True`): each plane loses the sigma-clipped median of an annulus around the source; zeros and NaN don't count. The median goes into the output's `Background` column [MJy/sr].
      - Extended source: the annulus runs from `r_ann_in` to `r_ann_in + ann_width` [arcsec], the same at every wavelength.
      - Point source (M5): a ring `ann_width` wide [arcsec] at every wavelength; `ann_width` must be > 0.

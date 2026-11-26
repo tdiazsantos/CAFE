@@ -209,7 +209,7 @@ class userAPI:
              f.close()    
              return res                
 #%%
-    def writeResultsFile(self, filename, user_params, df, final_ratio, output_path, new_ra, new_dec, ap_l_iss, grid_extraction, grid_NX, grid_NY, step_size, PSFs_path, Data_path, centring_lines):
+    def writeResultsFile(self, filename, user_params, df, final_ratio, output_path, new_ra, new_dec, ap_l_iss, grid_extraction, grid_NX, grid_NY, step_size, PSFs_path, Data_path, centering_lines):
 
         df.to_csv(output_path+filename,index=False)
         
@@ -236,7 +236,7 @@ class userAPI:
                + '\n# Aperture correction:'+user_params['aperture_correction']\
                + '\n# Centering:'+user_params['centering']\
                + '\n# New [RA,dec] = ['+new_ra.to_string(unit=u.hour, sep=('h', 'm', 's'))+', '+str(new_dec)+']'\
-               + ''.join('\n# '+line for line in centring_lines)\
+               + ''.join('\n# '+line for line in centering_lines)\
                + '\n# Background Subtraction:'+user_params['background_sub'] \
                + '\n# Background Inner Radious: '+user_params['r_ann_in']+' [arcsec]'\
                + '\n# Annulus Width: '+user_params['ann_width']+' [arcsec]'\
