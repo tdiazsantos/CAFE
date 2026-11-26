@@ -49,8 +49,9 @@ Single Extraction parameters:
 ```point_source```: Point source (cone) or extended source (cylinder) extraction.<br/>
 ```lambda_ap```: When point source extractions, the reference wavelength for the aperture radius [um]. The radius scales with the PSF's FWHM, so the aperture stays a fixed number of FWHM: for MIRI MRS, FWHM = 0.033" (lambda/um) + 0.106" (Law et al. 2023), which needs ```lambda_ap``` within MIRI MRS (from 4.9 um); for NIRSpec, FWHM proportional to wavelength. Ignored otherwise.<br/>
 ```apperture_correction```: Whether to perform aperture correction.<br/>
-```centering```: Whether to perform a centroid around the user given coordinates using a 11x11 pixel box.<br/>
-```lambda_cent```: When centering is requested, the reference wavelength at which it will be performed [um]. Ignored otherwise.<br/>
+```centering```: Whether to centre the extraction on the source. The cubes of each instrument are centred on their own data: a centroid in a 11x11 pixel box around the user given coordinates, with the box re-placed on the centroid until the centroid moves by less than 0.01 pixel. The MIRI and the NIRSpec cubes are then extracted at their own positions, and CRETA reports the NIRSpec - MIRI offset (printout, csv header, metadata and ```_cube.fits``` header).<br/>
+```lambda_cent_miri```, ```lambda_cent_nirspec```: When centering is requested, the wavelengths at which the MIRI and the NIRSpec cubes are centred [um]; each is needed only when that instrument's cubes are extracted. Ignored otherwise.<br/>
+```nirspec_offset```: Without centering, the NIRSpec - MIRI offset [arcsec east, arcsec north] by which the NIRSpec extraction position is moved from the user given coordinates, such as the offset CRETA reports for a centred extraction of the field's main source. Default 0, 0; it must be 0, 0 with centering.<br/>
 ```background```: Whether to perform a background annulus subtraction prior to aperture photometry.<br/>
 ```r_ann_in```: When background subtraction is requested, the inner radius of the annulus [arcsec]. For a point source it is set at ```lambda_ap```, scales like the aperture, and moves inward in any plane where the ring would leave the largest circle around the source inside the cube's field, but never inside the aperture (such a plane gets a NaN background). Ignored otherwise.<br/>
 ```width```: When background subtraction is requested, the width of the annulus [arcsec], the same at every wavelength; it must be > 0 for a point source. Ignored otherwise.<br/>
@@ -85,7 +86,9 @@ Grid Extraction parameters:
 | lambda_ap            |  5     |   float|
 | apperture_correction |  False |    bool|
 | centering            |  False |    bool|
-| lambda_cent          |      5 |   float|
+| lambda_cent_miri     |   None |   float|
+| lambda_cent_nirspec  |   None |   float|
+| nirspec_offset       |   0, 0 |    list|
 | background           |  False |    bool|
 | r_ann_in             |   None |   float|
 | ann_width            |   None |   float|

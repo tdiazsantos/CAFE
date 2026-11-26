@@ -209,7 +209,7 @@ class userAPI:
              f.close()    
              return res                
 #%%
-    def writeResultsFile(self, filename, user_params, df, final_ratio, output_path, new_ra, new_dec, ap_l_iss, grid_extraction, grid_NX, grid_NY, step_size, PSFs_path, Data_path):
+    def writeResultsFile(self, filename, user_params, df, final_ratio, output_path, new_ra, new_dec, ap_l_iss, grid_extraction, grid_NX, grid_NY, step_size, PSFs_path, Data_path, centring_lines):
 
         df.to_csv(output_path+filename,index=False)
         
@@ -235,8 +235,8 @@ class userAPI:
                + '\n# Point source: '+user_params['point_source']+'\n# Lambda aperture:'+user_params['lambda_ap']\
                + '\n# Aperture correction:'+user_params['aperture_correction']\
                + '\n# Centering:'+user_params['centering']\
-               + '\n# Centering lambda: '+user_params['lambda_cent']+' [um]'\
                + '\n# New [RA,dec] = ['+new_ra.to_string(unit=u.hour, sep=('h', 'm', 's'))+', '+str(new_dec)+']'\
+               + ''.join('\n# '+line for line in centring_lines)\
                + '\n# Background Subtraction:'+user_params['background_sub'] \
                + '\n# Background Inner Radious: '+user_params['r_ann_in']+' [arcsec]'\
                + '\n# Annulus Width: '+user_params['ann_width']+' [arcsec]'\
@@ -556,6 +556,12 @@ class userAPI:
             #values[1] = values[1].replace("'", "")
             header['EXTRTYPE'] =dictionary[" 'exrtaction_type'"]
             header['APRAD'] = float(dictionary[" 'r_ap'"].split("'")[1])
+            if " 'NIRSpec_RA'" in dictionary:
+                header['NRS_RA'] = (float(dictionary[" 'NIRSpec_RA'"].split(" ")[2]), 'NIRSpec extraction RA [deg]')
+                header['NRS_DEC'] = (float(dictionary[" 'NIRSpec_DEC'"].split(" ")[2]), 'NIRSpec extraction Dec [deg]')
+                header['NRSOFF_E'] = (float(dictionary[" 'NIRSpec_MIRI_east'"]), 'NIRSpec - MIRI offset, east [arcsec]')
+                header['NRSOFF_N'] = (float(dictionary[" 'NIRSpec_MIRI_north'"]), 'NIRSpec - MIRI offset, north [arcsec]')
+                header['NRSOFF'] = (float(dictionary[" 'NIRSpec_MIRI_total'"]), 'NIRSpec - MIRI offset, total [arcsec]')
             #add GRCNTRA , dec
             from astropy.table import Table
             df_names = pd.DataFrame(spec1dlist[0].meta['Band_name'][0])

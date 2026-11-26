@@ -113,7 +113,12 @@ class creta:
             lambda_ap = float(params['lambda_ap'].split("#")[0])
             aperture_correction = params['aperture_correction'] == 'True'
             centering = params['centering'] == 'True'
-            l_c =  float(params['lambda_cent'].split("#")[0])
+            if 'lambda_cent' in params:
+                raise ValueError('lambda_cent is replaced by lambda_cent_miri and lambda_cent_nirspec: the wavelengths [um] at which the MIRI and the NIRSpec cubes are centred')
+            # NIRSpec - MIRI offset [arcsec] by which the NIRSpec extraction position is moved when not centring
+            nirspec_offset_east, nirspec_offset_north = (float(value) for value in params.get('nirspec_offset', '0, 0').split("#")[0].split(","))
+            if centering and (nirspec_offset_east or nirspec_offset_north):
+                raise ValueError('nirspec_offset applies only with centering = False: with centering = True, the offset is measured')
             background =  params['background_sub'] == 'True'
             bkg_ann_r_in = float(params['r_ann_in'].split("#")[0])
             bkg_ann_width = float(params['ann_width'].split("#")[0])
@@ -191,7 +196,7 @@ class creta:
         print('Point Source: '+str(point_source))
         print('Aperture Correction: '+str(aperture_correction)+' (PSF Correction)')
         print('Centering: '+str(centering))
-        print('Centering lambda: '+str(l_c)+'μm')
+        print('NIRSpec offset (east, north): '+str(nirspec_offset_east)+', '+str(nirspec_offset_north)+' (arcsec)')
         print('Background Subtraction: '+str(background))
         if background:
             print('Background Inner Radious, Annulus Width: '+str(bkg_ann_r_in)+','+str(bkg_ann_width)+' (arcsec,arcsec)')
@@ -228,20 +233,39 @@ class creta:
                 realData_all[i].fixConvolved(PSF_all[-1].psf_sigma_eff[-1],PSF_all[i].psf_sigma_eff) 
                     
 
-        #%% Centering
+        #%% Centering: the cubes of each instrument are extracted at that instrument's position
         time_centering = time.time()
-        if centering:
-            new_sky, l_c = preprocess.lambdaBasedCentering(realData_all, user_ra, user_dec, l_c) ######## TDS\
-            params['lambda_cent'].split("#")[0] = str(l_c)
-            print('Old coordinates were:', user_ra, user_dec)
-            print('New coordinates are:', new_sky[0])
-            ra_cent = new_sky[0].ra
-            dec_cent = new_sky[0].dec
-        else:
-            from astropy.coordinates import SkyCoord
-            c = SkyCoord(ra=user_ra*u.degree, dec=user_dec*u.degree, frame='icrs')    
-            ra_cent = c.ra
-            dec_cent = c.dec
+        user_sky = SkyCoord(ra=user_ra*u.degree, dec=user_dec*u.degree, frame='icrs')
+        centres = {}
+        centring_meta = {}
+        centring_lines = []
+        for instrument in sorted({cube.instrument for cube in realData_all}):
+            if centering:
+                centring_key = 'lambda_cent_' + instrument.lower()
+                if centring_key not in params:
+                    raise ValueError(f'centering = True with {instrument} cubes needs {centring_key} [um] in the parameter file')
+                instrument_cubes = [cube for cube in realData_all if cube.instrument == instrument]
+                new_sky, l_c = preprocess.lambdaBasedCentering(instrument_cubes, user_ra, user_dec, float(params[centring_key].split("#")[0]), iterate_box=True)
+                centres[instrument] = new_sky[0]
+                centring_meta['Centering_lambda_'+instrument] = l_c
+                centring_lines.append(f'Centering lambda {instrument}: {l_c} [um]')
+            elif instrument == 'NIRSPEC':
+                centres[instrument] = user_sky.spherical_offsets_by(nirspec_offset_east*u.arcsec, nirspec_offset_north*u.arcsec)
+            else:
+                centres[instrument] = user_sky
+            print(f'{instrument} extraction position:', centres[instrument])
+        # The extraction position recorded: MIRI's, or NIRSpec's without MIRI cubes
+        extraction_sky = centres['MIRI'] if 'MIRI' in centres else centres['NIRSPEC']
+        ra_cent = extraction_sky.ra
+        dec_cent = extraction_sky.dec
+        if 'MIRI' in centres and 'NIRSPEC' in centres:
+            nirspec_miri_east, nirspec_miri_north = [float(angle.to_value(u.arcsec)) for angle in centres['MIRI'].spherical_offsets_to(centres['NIRSPEC'])]
+            nirspec_miri_total = float(np.hypot(nirspec_miri_east, nirspec_miri_north))
+            centring_meta.update({'NIRSpec_RA':centres['NIRSPEC'].ra, 'NIRSpec_DEC':centres['NIRSPEC'].dec, 'NIRSpec_MIRI_east':nirspec_miri_east,
+                                  'NIRSpec_MIRI_north':nirspec_miri_north, 'NIRSpec_MIRI_total':nirspec_miri_total})
+            centring_lines.append('NIRSpec [RA,dec] = ['+centres['NIRSPEC'].ra.to_string(unit=u.hour, sep=('h', 'm', 's'))+', '+str(centres['NIRSPEC'].dec)+']')
+            centring_lines.append(f'NIRSpec - MIRI offset: {nirspec_miri_east:+.3f} east, {nirspec_miri_north:+.3f} north, {nirspec_miri_total:.3f} total [arcsec]')
+            print(centring_lines[-1])
             
 
         #%% Generate detector/pixel coordinates for Apertures Photometry PSFs/Data
@@ -267,11 +291,12 @@ class creta:
         
         # Transform sky center into pixel centerS[wave]
         # If perband_cent = False, all pixel centers will be the same for each wave for each sub-band
-        # based on the coordinates (obtained after performing -or not- lambdaBasedCentering),
+        # based on the coordinates of the cube's instrument (obtained after performing -or not- lambdaBasedCentering),
         # otherwise a per-band re-centering process will be applied.
         # This populates the .xys of the sub-cubes
         for i in range(len(realData_all)):
-            realData_all[i].doCenters(ra_cent, dec_cent, isnotPSF, perband_cent)
+            centre = centres[realData_all[i].instrument]
+            realData_all[i].doCenters(centre.ra, centre.dec, isnotPSF, perband_cent)
             
 
         #%% PSF Photometry
@@ -349,7 +374,7 @@ class creta:
             file_naming = output_filebase_name+'_SingleExt_r'+str(user_rs_arcsec[j])+'as'
             
             meta_dict = {'extraction_RA':ra_cent, 'extraction_DEC':dec_cent, "r_ap":aper_rs[j], "exrtaction_type":aper_type,
-                         "ap_corr":aperture_correction, "Centering":centering, 'Centering_lambda':l_c,
+                         "ap_corr":aperture_correction, "Centering":centering, **centring_meta,
                          "bkg_sub":background, "bkg_r_in":bkg_ann_r_in, "bkg_an_w":bkg_ann_width
             }
             
@@ -533,7 +558,7 @@ class creta:
             
             #file_naming = "JWST_"+str(now_str)+'_'+str(user_rs_arcsec[j])+'as'
             filenames_alls.append(file_naming)
-            user.writeResultsFile(file_naming+'.csv', params, df, all_s_ratios, output_path, ra_cent, dec_cent, aperture_lamda_issue, 0, 0, 0, 0, PSFs_path, data_path)
+            user.writeResultsFile(file_naming+'.csv', params, df, all_s_ratios, output_path, ra_cent, dec_cent, aperture_lamda_issue, 0, 0, 0, 0, PSFs_path, data_path, centring_lines)
             
             dfs_alls.append(df)
             meta_alls.append(meta_dict)

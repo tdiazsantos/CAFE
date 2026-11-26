@@ -27,6 +27,10 @@ import glob
 MIRI_MRS_FWHM_SLOPE = 0.033
 MIRI_MRS_FWHM_INTERCEPT = 0.106
 MIRI_MRS_SHORTEST_UM = 4.9  # where MIRI MRS starts (ch1-short)
+# Centring with iterate_box: the box is re-placed on the last centre until the centre moves by less than
+# CENTRE_CONVERGENCE_PIX pixels, at most MAX_BOX_REPLACEMENTS times
+CENTRE_CONVERGENCE_PIX = 0.01
+MAX_BOX_REPLACEMENTS = 10
 
 # import ipdb
 
@@ -452,10 +456,11 @@ class cube_preproc:
     # @l_c: Wavelength used for centering. (float)
     # @RA: The user defined RA before centering. (arcsec)
     # @dec: The user defined dec before centering. (arcsec)    
+    # @iterate_box: Re-place the box on the last centre until the centre converges. (boolean)
     ########### --> Returns sky   ############################
     # @sky: The sky coordinates after centering at wavelenth l_c. (SkyCoord)   
     ###############################################################################      
-    def lambdaBasedCentering(self, cubes, user_ra, user_dec, l_c, dxdy=False):
+    def lambdaBasedCentering(self, cubes, user_ra, user_dec, l_c, dxdy=False, iterate_box=False):
         res_cubes = []
         ls_min = []
         ls_max = []
@@ -498,6 +503,14 @@ class cube_preproc:
         plane = np.nansum(the_cube.cube_before[np.max(((z-2),0)):np.min(((z+3),len(the_cube.cube_before))),:,:], axis=0)  #add one before and one plane after l_c
         
         xx, yy = self.userCentroid(plane, x, y)
+        if iterate_box:
+            for _ in range(MAX_BOX_REPLACEMENTS):
+                previous_xx, previous_yy = xx, yy
+                xx, yy = self.userCentroid(plane, xx, yy)
+                if np.hypot(xx - previous_xx, yy - previous_yy) < CENTRE_CONVERGENCE_PIX:
+                    break
+            else:
+                print('WARNING: after', MAX_BOX_REPLACEMENTS, 're-placements of the centring box in', the_cube.name_band, 'its centre still moves by', CENTRE_CONVERGENCE_PIX, 'pixel or more')
         
         print("Centering around", the_cube.ls[z], "um in cube", the_cube.name_band)
         sky = the_cube.wcs.pixel_to_world(xx, yy, the_cube.ls[z]*u.um)
