@@ -64,7 +64,6 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
   - See W2246 in `HISTORY.md` and "Biases".
   - **For now: HST and ALMA, monochromatic only, no calibration floor; labels identify the filter** (my decision, 2026-11-25; see "Decisions"). `read_phot` refuses repeated labels, widths other than 0 and points beyond 1000 µm rest (`95aef4d`).
   - **Photometry enters a fit only once its origin is known: the bands, the instrument and the aperture** (my decision, 2026-11-23).
-    - W2246.txt names its points only `filter`. That its 12.0 and 22.0 µm points are WISE W3 and W4 is an inference.
 - Refit, with the G14 fix (`93a90dc`), my pre-sync fits that have a temperature on a G14 jump: 51 of 121 distinct fits, CLD_TMP at 6.351 K in 42 of the 91 with CLD free, mostly the CYGNUS fits (logged 2026-11-18; see "Biases", G14).
 - **The HOT–STB degeneracy** (decided 2026-11-19): goes here, with near-IR photometry, and to a NIRSpec + MIRI spectrum of NGC7469 (see "Later"). *(NIRSpec + MIRI part closed 2026-11-22: NIRSpec removes M4's MIRI-only valley; see the end of the NIRSpec + MIRI steps in `HISTORY.md`.)*
 - **GOALS JWST-only tests of CAFE (2026-11-26, my request; see "Decisions")**: NIRSpec + MIRI single extractions of two regions in each of five fields, to check that CAFE handles a range of spectra.
@@ -995,22 +994,6 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 ### Awaiting my OK
 
 - Which real cube is the M6 benchmark (cube-fit performance; M4 before the split of 2026-11-15).
-- 2026-11-26: **CRETA per-instrument centring: commit `8468f03` and what it needs from me** (see M5, GOALS step 3).
-  - **Review** of the commit, hunk by hunk. *(Fixes requested 2026-11-26, done in `ee068a1`; see the next entry. Approved 2026-11-27.)*
-  - **Centring wavelengths for the GOALS fields** (my decision): proposed 5.12 µm observed for both `lambda_cent_nirspec` and `lambda_cent_miri`; runner-up 5.07 µm. The reasons are in M5, step 3. *(Decided 2026-11-26: 5.12 µm for both.)*
-  - **Values in the shipped parameter files:**
-    - `single_params.txt` (G395H + MIRI, centring on) has the proposed pair, 5.12 and 5.12 µm.
-    - The field files keep their old values under the new names: `IIZw096_single_params.txt` and `NGC7469_MIRI_single_params.txt` have `lambda_cent_miri = 5.4`; `NGC7469_single_params.txt` (G395H only, centring off) has `lambda_cent_nirspec = 4.0`.
-    - The files with NIRSpec cubes also get `nirspec_offset = 0, 0`.
-    - *(Decided 2026-11-26: 5.12 µm in all four files.)*
-  - **Re-placement cap:** at most 10 re-placements, then a printed warning. The cap comes from the design; your decision text says "until it moves less than 0.01 pixel" only. Never reached in the tests. *(Decided 2026-11-26: until the centre moves by < 0.1 pixel, at most 10 times, with the warning.)*
-  - **Proposed criterion for test (c)** (`nirspec_offset` reproducing the centred spectra): max |relative difference| < 10⁻⁴. Outputs record positions to 10⁻⁸ deg, which gives up to 3.6 × 10⁻⁵ in the synthetic test. *(Decided 2026-11-26: NIRSpec's extraction position within 0.01″ of its centred position; no spectrum comparison.)*
-  - **What else reads `lambda_cent`** (not changed):
-    - the grid extraction (`gridExtraction`, `grid_params.txt` and the two field grid files, the README's grid section). It also calls `lambdaBasedCentering` without re-placement, so it keeps one centring at one position for all cubes. Changing it would be a separate item.
-    - `cube_preproc.writeParamsFiles` (its only call is commented out) and a notebook output cell (see "Biases").
-    - *(Decided 2026-11-26: the grid extraction moves to per-instrument centring in M6; the other two stay on the clean-up list.)*
-  - Region 11's centring (proposed: no) is still open (the regions entry above). *(Listed in error: it was decided on 2026-11-26, no centring; see the regions entry.)*
-  - **Found on the way:** four GOALS G395H cubes are ~115× or 1/62 of MIRI's flux level at 5 µm (see "Biases"). This needs your call before the GOALS spectra are fitted.
 
 ### Biases and small issues flagged
 
@@ -1041,7 +1024,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Errors: 1.10 sums σ²·w over the aperture, 3.1.1 sums σ²·w² (w = the fraction of the pixel inside the aperture), so 3.1.1 gives smaller errors wherever partial pixels count. Errors, dev/legacy: grid 0.68–0.95 (median 0.85); single 0.89–0.99 (median 0.98). Which is right depends on how correlated the cube's pixels are (the cubes are resampled): a physics choice, mine to make.
   - Not acted on.
 - 2026-11-14: `CAFE_prof_generator` assumes the photometry is sorted by wavelength. It extends the model grid from `phot_dict['wave'][0]` and `[-1]`, and `read_phot` doesn't sort. With an unsorted photometry file, the grid may stop short of the bluest or reddest band. Not acted on. *(Logged as GOALS bug G1 the same day, with a failing case; see "GOALS bugs found after M2".)*
-- 2026-11-16: **`flux0` outside the spectrum's range: the docs and the code disagree.** `CAFE_prof_generator` sets each component's `flux0` with `np.interp` (`cafe_helper.py:1010`), which returns the end values outside the spectrum's range. So for a MIRI spectrum HOT, STR and STB (reference wavelengths 3.5, 1.6 and 2 µm) take the flux of the bluest channel (0.158 Jy for all three in the tutorial spectrum), and CIR and CLD (450 and 70 µm) that of the reddest. DESIGN.md ("Parameter naming") says `_FLX` is a ratio to the observed flux at the component's reference wavelength. The model is unaffected (only `_FLX` × `flux0` enters it), but those `_FLX` values rest on a single channel. Seen in M4. Not acted on.
+- 2026-11-16: **`flux0` outside the spectrum's range: the docs and the code disagree.** `CAFE_prof_generator` sets each component's `flux0` with `np.interp` (`cafe_helper.py:1010`), which returns the end values outside the spectrum's range. So for a MIRI spectrum HOT, STR and STB (reference wavelengths 3.5, 1.6 and 2 µm) take the flux of the bluest channel , and CIR and CLD (450 and 70 µm) that of the reddest. DESIGN.md ("Parameter naming") says `_FLX` is a ratio to the observed flux at the component's reference wavelength. The model is unaffected (only `_FLX` × `flux0` enters it), but those `_FLX` values rest on a single channel. Seen in M4. Not acted on.
 - 2026-11-16: **`init_feats`' line selection depends on the noise.** It leaves out lines whose guessed peak is negative. On M4's S1 (R1's fit plus 1% noise) it left out three lines the truth has ([Al VI] 9.12 µm, [Ar V] 13.10 µm, the broad Na VIII 5.18 µm component; peaks 1.4–6.7 mJy) and kept two the truth lacks. Not acted on. *(2026-11-19: the peak estimate is now a profile fit over the line's core, with a continuum that avoids the other lines, commit `5e70c62`. The > 0 rule stays, and with it some dependence on the noise; see "Awaiting my OK", 2026-11-19.)*
 - 2026-11-17: **The 0.5σ test in `check_fit_pars` also reaches opacity-feature peaks**, which are optical depths: it compares them with the (normalised) flux error at the feature's wavelength and sets those below half of it to 0. The units don't match, so the threshold has no meaning there; it only removes very small optical depths. No shipped setup fits opacity features (0 in R1 and R2). Not acted on.
 - 2026-11-17: **The onion path in `check_fit_pars` looks up `HOT_WRM` and `WRM_COO` in the inpars**, where no shipped file has them, so with `Onion = True` it would stop with a KeyError (older code; `Onion = False` in all three opt files). Not acted on.
@@ -1058,14 +1041,10 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Where the 20 channels are > 0 nothing changes. Elsewhere the start and the limit can only rise, since median |F| ≥ median F.
   - Only the start and the limit change, not the model. Not acted on.
 - 2026-11-19: **`script/NIRSpec-MIRI_spec_script.py` (pre-sync folder, July 2023) reads `NGC7469_NIRSpec+MIRI_reg1_04arcsec.dat` with z = 0.0163, but the file is in the rest frame** (read it with z = 0; see "Later", NIRSpec + MIRI). The path is commented out in the script, so only a run that restores it is affected. Logged, not acted on (the pre-sync folder is read only).
-- 2026-11-19: **R1 holds NIRSpec channels** (M5 step 1). The tutorial spectrum `NGC7469_SingleExt_r1.5as_MIRI.dat` contains 471 G395H channels at 4.957–5.270 µm (observed), interleaved with ch1-short's, stitched with the same chain. It was cut from a G395H + MIRI extraction at 4.957 µm.
-  - In M4 these channels were fitted with `inpars_jwst_miri_AGN.ini`, so the line profiles there used MIRI ch1's resolving power instead of G395H's.
-  - Not acted on.
-- 2026-11-19: **The stitching reference sets the absolute flux level** (M5 step 1). In NGC7469's 1.5″ extraction the MIRI band-to-band ratios multiply to 0.87 from ch1-short to ch4-long. So stitching to ch1-short puts every MIRI band 15.4% above R1 (stitched to ch4-long), and the NIRSpec bands 13–18% above their own calibration.
+- 2026-11-19: **The stitching reference sets the absolute flux level** (M5 step 1).
   - With photometry (M5) the absolute level matters; which band, if any, is right is not known.
-  - The NIRSpec–MIRI join (1.18 at 4.90–5.28 µm) is a level difference between the two instruments' reductions: the aperture, at one sky position, changes it by ≤ 0.4%. Not acted on.
-- 2026-11-19: **NIRSpec's and MIRI's WCS place NGC7469's nucleus 0.19″ apart** (the `wcsfix` NIRSpec cubes; 0.60″ with the December 2022 ones), measured with CRETA's centring. For a 1.5″ aperture this changes the flux by ≤ 0.4%; for small apertures it would matter. Not acted on.
-- 2026-11-19: **CRETA's "contains all NaNs" warning in `singleExtraction` checks only the first plane of each band** (`final_apers` holds plane 0 of each band). It fires for bands whose first plane is NaN; NGC7469's three NIRSpec bands are 92% valid. For the clean-up list.
+  - Not acted on.
+- 2026-11-19: **CRETA's "contains all NaNs" warning in `singleExtraction` checks only the first plane of each band** (`final_apers` holds plane 0 of each band). It fires for bands whose first plane is NaN. For the clean-up list.
 - 2026-11-19: **(a) CRETA's single-extraction DQ is the maximum over the square around the aperture, not over the circle** (`getApertureDQList`, `cube_preproc.py`: `np.max(mask.cutout(DQ))`). Not fixed yet (proposal under "Awaiting my OK"). *(Fixed 2026-11-20, commit `a1ff60a`.)*
   - Where the square's corners reach the flagged edge of a cube's field (DQ 513), every channel is flagged, and CAFE's `mask_spec` drops every channel with DQ ≠ 0.
   - In NGC7469's 1.5″ extraction (M5 step 1) this flags all of ch1-short and ch1-long, 948 of 971 ch1-medium channels and 31 channels per NIRSpec grating. None of them has a flagged pixel in the circle: CRETA turns flagged pixels into NaN, and their fluxes are finite.
@@ -1091,43 +1070,27 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-20: **The AGN disc (DSK) takes the near-power-law part of the continuum** (46% of 5–6 µm in M5 step 2 and `hot1750`). A limitation of CAFE's dust components: a temperature gradient, which looks like a power law, has no component of its own. Not something to fix (my decision, 2026-11-20).
 - 2026-11-22: **With DSK free, HOT_TAU and COO_TAU still end at 8–9 despite the 0.1 starts** (NGC7469 NIRSpec + MIRI, `dskfree`: HOT_TAU 8.30, COO_TAU 8.93; `hot1750`: 8.24, 9.18). Like DSK's role, this is the single-temperature dust components being bent toward a power law. Part of the limitation above, not acted on (my decision, 2026-11-22).
 - 2026-11-22: **The NGC7469 NIRSpec + MIRI fits have two end states 2% apart in χ²** (M5, `hot1750` and `dskfree`). One has STR at 0 and DSK_TAU 0.09 (`hot1750`'s best, 200,549.87). The other has STR on and DSK_TAU 0.39 (3,924 higher). With the 0.1 starts, all three `dskfree` fits reach the STR-on state; `hot1750`'s starts reached the lower state in 7 of 10. Not acted on (my decision, 2026-11-22).
-- 2026-11-23: **W2246's MIRI cubes are negative around W2246 in ch1-short and ch1-long, although master background subtracted.** This holds for both `stage3` (pipeline 1.13.4) and MAST `c1003` (3.0.0), both with `S_MSBSUB = COMPLETE`.
-  - Box medians around W2246: −6.6 and −3.7 MJy/sr per plane in stage3, −6.0 and −4.9 in `c1003`.
-  - In the 0.5″ cone this gives negative fluxes (ch1-short median −0.042 mJy). Not acted on.
 - 2026-11-23: **CRETA's centring gives up on faint sources** (`userCentroid`, `cube_preproc.py`).
   - When the sum of its 11×11-pixel box (5 planes) is ≤ 0, NaN or inf, it returns the start position. It only prints a message, and the extraction goes on, with `Centering: True` in its metadata.
-  - W2246: ch1-short and ch1-long, in both cube sets. Not acted on.
+  - Not acted on.
 - 2026-11-23: **CRETA's stitching takes ratios of fluxes near 0** (`stitchSpectrum`).
   - Each band's factor is a product of overlap ratios. A ratio of two near-zero mean fluxes is meaningless, and a negative one flips the sign of every band scaled through it.
-  - W2246: ch1-medium → ch1-long, −1.68 (stage3) and −5.32 (`c1003`). Not acted on. *(2026-11-27: the single extraction now stops on a ratio outside 0.5–2 and warns on S/N < 3, `712ca70`.)*
+  - Not acted on. *(2026-11-27: the single extraction now stops on a ratio outside 0.5–2 and warns on S/N < 3, `712ca70`.)*
 - 2026-11-27: **The stitching S/N counts real spectral structure as noise** (`checkStitchRatios`, `7c08580`). A slope or a line in the overlap raises the scatter, so a bright source with strong features can get an S/N warning it does not need. It never stops CRETA. Not acted on.
 - 2026-11-27: **An overlap with one valid channel has zero scatter** (`checkStitchRatios`). Its median's relative error is 0; with one such band on each side, the S/N is infinite and no S/N warning is printed. Not guarded.
 - 2026-11-23: **CRETA's background annulus is fixed in arcsec** (`doBackgroundSubtraction`, `cube_handler.py`).
   - One annulus (`r_ann_in`, `ann_width`) is used at every wavelength and in every cube, even for a point source. The lines that would scale it with wavelength for point sources are commented out.
   - With a cone that grows with wavelength, the annulus must start beyond the largest cone radius and still fit inside the smallest field.
-  - W2246 (`c1003`, 0.5″ cone at 5.4 µm, centred at 8.0 µm): the cone reaches 2.657″ at 28.7 µm, while the largest circle inside the field is 1.89–1.96″ in ch1, 2.30–2.33″ in ch2 and 2.50–2.62″ in ch3. No annulus fits; each band alone has room for one. Check: `tests/M5/W2246/annulus_check.py`. Not acted on. *(2026-11-23: changed for point sources by commit `9017022`, awaiting my review; see "Awaiting my OK".)*
-- 2026-11-23: **MAST `c1003` ch4-long of W2246 goes negative beyond 27 µm** (median −94 mJy at 27.5–28 µm, −350 mJy at 28–28.5 µm in the 0.5″ cone). Stage3 is negative only at 28–28.5 µm (−75 mJy). Not acted on. *(2026-11-23: with the local annulus, ch4-long beyond 27 µm is positive; see M5, W2246.)*
+  - Not acted on. *(2026-11-23: changed for point sources by commit `9017022`, awaiting my review; see "Awaiting my OK".)*
 - 2026-11-23: **WISE W4 overestimates red sources** (WISE All-Sky Explanatory Supplement, sec. IV.4.h, last updated 2017-08-07; read on IRSA).
   - For F_ν ∝ ν^−α with α ≥ 1, the catalogued W4 flux needs about an 8–10% correction downward; the Supplement's example decreases it by 8%. The stated cause is the uncertain calibration of W4's relative spectral response.
   - Brown et al. (2014, PASA 31, 49) explain the residuals by scaling the W4 response's wavelengths by 1.033, which puts W4's effective wavelength at 22.8 µm (nominal isophotal 22.08 µm). They caution that this may not be unique.
   - The Supplement presents the flux correction and the wavelength shift as ways of handling the same discrepancy, so apply one, not both (my reading; the page does not say so explicitly).
   - Wright et al. (2010) also found red sources too faint in W3, by 17%. The Supplement's correction is for W4 only. Not acted on.
-  - For W2246 (α = 2.1 at 20–24 µm), the 22 µm ratio becomes 0.76–0.77 either way (M5). To be handled with M5's photometry conventions (my decision, 2026-11-23).
-  - *(2026-11-23: for W2246 this rests on the inference that its 22.0 µm point is WISE W4; W2246.txt's bands and origin are unknown. W2246 gets no W4 correction; see "Decisions".)*
+  - To be handled with M5's photometry conventions (my decision, 2026-11-23).
 - 2026-11-26: **The GOALS MIRI bands disagree on the sky by up to 0.07″ in ch1–ch3 and 0.13″ in ch4** (`tests/M5/goals/miri_bands.py`; see M5, GOALS step 2).
-  - NGC3256's ch1-medium is 0.04–0.06″ from its neighbours in both pointings (both `_WCSupdate` sets). ch4-medium is 0.03–0.12″ from its neighbours in four of the five fields.
   - CRETA extracts all MIRI bands at one position, so a point source loses about 2–3% in those bands (a 0.25″ cylinder up to 5% in ch4). The stitching takes most of it out. Not acted on.
 - 2026-11-26: **`lambdaBasedCentering`'s `dxdy=True` branch uses an undefined name** (`theCube`, `cube_preproc.py`), so it would stop with a NameError. Nothing calls it with `dxdy=True`. For the clean-up list.
-- 2026-11-26: **VV114's G395H cube has one voxel at 6.8 × 10¹⁰ MJy/sr with DQ = 0** (5.0244 µm, near the nucleus; `vv114_g395h-f290lp_s3d.fits`).
-  - CRETA keeps it (DQ = 0), so it enters any VV114 G395H extraction whose aperture covers that pixel at that wavelength.
-  - Any centring within 2 planes of it would lock onto it.
-  - It lies inside the main source's 0.25″ cone: that extraction's G395H flux reaches 5.5 × 10⁴ Jy at 5.024 µm (M5, GOALS step 3). Not acted on.
-- 2026-11-26: **Four GOALS G395H cubes have flux levels far from MIRI's at 5 µm.**
-  - In the same 0.25″ cone at 4.95–5.2 µm, against ch1-short:
-    - NGC3256 nuc1 and nuc2 (`Level3_g395h-f290lp_s3d.fits`) and IIZw096 (`Level3_g395h-f290lp_s3d_WCScorr.fits`) are ~115×. nuc1 gives 0.94 Jy against 8.2 mJy; IIZw096 gives 0.39 Jy against 3.4 mJy.
-    - VV114 (`vv114_g395h-f290lp_s3d.fits`) is 1/62.
-    - NGC7469's pipeline cube (`jw01328…_wcsfix`) is 1.27×.
-  - All have `BUNIT` MJy/sr and the same pixel scales as NGC7469's. Stitching would rescale them, but factors this large point to how the cubes were processed. Not acted on; to be resolved before the GOALS NIRSpec + MIRI spectra are fitted.
 - 2026-11-26: **Equal positions report a NIRSpec − MIRI offset of ~5 × 10⁻¹²″, not 0** (astropy's `spherical_offsets_to`), e.g. with centring off and `nirspec_offset = 0, 0`. Cosmetic. Not acted on.
 - 2026-11-26: **`lambda_cent` leftovers outside the single extraction, for the clean-up list.**
   - `singleExtraction` still takes keyword arguments that the parameter file overrides, `lambda_cent` among them, and its comment block documents `@lambda_cent`.

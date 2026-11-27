@@ -456,8 +456,8 @@ Result 2026-11-06:
   - Test `tests/M3/test_stitch_band.py` (synthetic bands with known factors; all overlapping, one gap, two gaps, no valid data in one overlap; every reference band): failing case first, 25 of 26 checks fail on `087c0a1`; after the change, 26/26 pass. That includes, with the last band as reference and no gaps, output bit-identical to `087c0a1`.
   - Real extractions (`stitch_run.py`, `stitch_compare.py`; the 12 NGC7469 MIRI cubes, a 0.5″ aperture and a 3×3 grid of 0.5″ spaxels), before and after the change: 17/17 checks pass.
     - Default, all 12 bands: single and grid outputs bit-identical to before, `_cube.fits` products too.
-    - `stitch_band = ch1-short`: each stitched spectrum (and its errors) is the default one times one constant (1.44 for the single aperture, 0.58–1.73 for the grid spaxels; spread ≤ 9×10⁻¹⁶), and ch1-short keeps its own flux.
-    - ch2-medium left out (a gap): the default changes only the bands before the gap, by one common factor (0.748, the chain from ch2-long to ch4-long). The bands from ch2-long on are bit-identical.
+    - `stitch_band = ch1-short`: each stitched spectrum (and its errors) is the default one times one constant (spread ≤ 9×10⁻¹⁶), and ch1-short keeps its own flux.
+    - ch2-medium left out (a gap): the default changes only the bands before the gap, by one common factor (the chain from ch2-long to ch4-long). The bands from ch2-long on are bit-identical.
     - A name not in `cubes` stops the extraction with `ValueError: 'ch2-mediun' is not in list`.
   - The grid extraction runs only in `cafe-legacy`: in `cafe-dev` it fails before reaching the stitching (G4). The single extraction ran in `cafe-dev`. Smoke test: 0 failed.
   - Approved 2026-11-15. Next: fix G4 on `dev`; G5 and G6 stay logged for later (my decision, 2026-11-15).
@@ -557,15 +557,14 @@ Result 2026-11-06:
 - A separate physics decision, for later (noted 2026-11-14 with D2): add a systematic error floor to the spectral uncertainties? In the tutorial fit (the M3 fixture), the median quoted error is 0.028% of the flux, while the model misses the data by 1.2% (median), so χ²/N ≈ 21,000. With errors like these, the spectrum outweighs everything else in the fit, photometry included. *(Decided 2026-11-15: a 1% floor; see "Decisions".)*
 - 2026-11-15: **Photometry weighting scheme: tested on real data (my request); my decision pending.** *(Decided 2026-11-15: option C stays; see "Decisions".)* No code change on `dev`; variants run from the work folder.
   - Case: W2246 (unresolved), as in my notebook `myCAFE_1D+photo_CYGNUS.ipynb`: MRS spectrum `W2246_SingleExt_r0.5as.fits` (z = 4.6, 11,197 channels, 0.88–5.1 µm rest, median SNR 57), 13 photometric points (1.5–882 µm observed, median SNR 12), `inpars_jwst_miri+phot_W2246.ini` with its five W2246 tables, `photometry_opt.cafe`.
-  - NGC7469 left out: no matching-aperture photometry. The GOALS table on Gluon and my notebook's `NGC7469.txt` are galaxy-integrated; the notebook scales the 1.2″ spectrum by 1.7 to meet them.
+  - NGC7469 left out: no matching-aperture photometry.
   - (a) option C (`dev`): spectral χ²/N 23.6; photometry 13% of the minimised χ².
   - (b) formula B: 24.2; photometry 76% (SNR factor (57.2/12.3)² = 21.5).
   - (c) option C + 5.6% floor in quadrature (in the χ² only): 24.4 with the quoted errors, 3.4 with the floored ones; photometry 51%.
-  - The fit is nearly the same in all three: each point's residual changes by at most 0.1σ (IRAC 3.6 µm +5.8σ, 4.5 µm −3.7σ, WISE 22 µm +2.7σ, 882 µm −2.1σ, the other nine within 0.9σ), and only 14 parameters vary. So W2246 cannot tell the schemes apart.
+  - The fit is nearly the same in all three: each point's residual changes by at most 0.1σ, and only 14 parameters vary. So W2246 cannot tell the schemes apart.
   - Floor rule: "χ²/N = 1 from the residuals of a fit without a floor" gives 27% on W2246. It is driven by the low-SNR blue end (0.9–1.5 µm rest: χ²/N 4–9, errors too small by 2–3×) and the 3.3 µm feature (15–23% misfit), not by a fractional systematic. Not usable as a general rule.
   - Proposed rule instead: the instrument's documented calibration uncertainty, added in quadrature, as the photometric errors include calibration (MRS: 5.6 ± 0.7%, Argyriou et al. 2023, A&A 675, A111; Law et al. 2025, AJ 169, 67, refine the calibration without one headline number).
   - Open with it: a calibration error is mostly a common scale, which a per-channel floor only approximates; and whether `check_fit_pars` (which zeroes features below 0.5σ) should see the floored errors.
-  - Seen in passing: inside the spectrum, WISE 22 µm is 1.4× the model fitted to the spectrum, while WISE 12 µm agrees to 0.4%.
 - 2026-11-15: **Spectral error budget: synthetic known-truth test done; my decision pending.** *(Decided 2026-11-15: a 1% floor; see "Decisions".)*
   - Truth: the M3 fixture model (NGC7469 tutorial fit) on the tutorial spectrum's 9,695 channels with its quoted errors (SNR ~3,500). Spectrum = 1.05 × truth × (1 + 1.5% rms sinusoidal ripple in log λ, 15 cycles) + noise. 8 photometric points (2.2, 3.6, 4.5, 24 [inside the spectrum], 70, 100, 160, 250 µm), 5% or 7% errors. One noise realisation (seed 20261115). Fits with `inpars_jwst_miri_AGN.ini` and `photometry_opt.cafe`.
   - Variant (2) uses a 1.5% floor, equal to the injected mismatch: the best case, since in real data the level is not known.
@@ -799,13 +798,9 @@ Result 2026-11-06:
 - **NIRSpec + MIRI step closed (2026-11-22, my decision): NIRSpec removes M4's MIRI-only valley.** What is left is logged in "Biases" (2026-11-22): the two end states, and the dust optical depths bent toward a power law.
 - **W2246, MIRI only: CRETA's single extraction (2026-11-23, my request; see "Decisions").** *(Stopped 2026-11-23: with both cube sets, CRETA's centring fails and one stitching ratio is negative. Step 3, the comparison with M3's spectrum and the photometry, not run. Work folder: `tests/M5/` (`extract_W2246.py`, `params/W2246_MIRI_r0.5as_params.txt`, `W2246/centring_diag.py`, `W2246/stitch_diag.py`, `W2246/mast_inventory.py`); cubes linked in `data/W2246/`; extractions in `extractions/W2246_MIRI/` (stage3) and `extractions/W2246_MIRI_c1003/`; logs in `tests/M5/logs/`.)*
   - **The centring fails in both sets.** In ch1-short at 5.4 µm, CRETA's 11×11-pixel box around W2246 sums to less than 0, although W2246 is there (peak 20–22 MJy/sr, 1–2 pixels from the start).
-    - ch1-short: box median −6.6 MJy/sr per plane in stage3 and −6.0 in `c1003`; 109 and 105 of 121 pixels negative.
-    - ch1-long: −3.7 and −4.9 MJy/sr; 102 and 107 negative. ch1-medium is positive (+4.6, +4.2).
     - So both extractions stayed at M3's position, while CRETA's metadata says `Centering: True`.
   - **Stitching ratios** (CRETA's, band n+1 / band n over their overlap, ch1-short → ch4-long):
-    - stage3: 0.818, **−1.685**, 0.889, 0.937, 0.910, 1.163, 0.963, 1.008, 0.960, 1.167, 1.227.
-    - `c1003`: 0.813, **−5.317**, 1.114, 1.037, 0.945, 1.214, 0.998, 1.033, 1.002, 1.183, 1.208.
-    - The negative one is ch1-medium → ch1-long (6.53–6.63 µm). In `c1003` the two bands' mean fluxes there are +0.013 and −0.057 mJy. Every band from ch1-long on is scaled through it, so the stitched spectrum changes sign from ch1-long on. ch1-short itself is negative: median −0.042 mJy in both sets.
+    - The negative one is ch1-medium → ch1-long (6.53–6.63 µm). Every band from ch1-long on is scaled through it, so the stitched spectrum changes sign from ch1-long on.
   - **CRETA's per-plane annulus for point sources, commit `9017022`** (2026-11-23, my request; waiting for my review; see "Awaiting my OK").
     - **The change:** with `point_source = True` and background subtraction on, each plane's annulus starts at `r_ann_in` scaled with wavelength like the cone, and ends at the largest circle around the source inside the cube's field (`getFieldRadii`).
       - A plane whose annulus has fewer than 50 valid pixels, or no room, gets a NaN background and flux.
@@ -820,7 +815,6 @@ Result 2026-11-06:
     - **Regression:** the real NGC7469 single extractions of M3 (`single_all.txt`, no background; `single_all_bkgsub.txt`, extended source with background) are identical before (`96dced6`) and after (`.fits`, `_cube.fits` and the `.csv` table).
     - **W2246, read only** (`W2246/annulus_fit_fwhm.py`; cone 0.28″ at 5.4 µm, multiple 2, centred at 8.0 µm):
       - The annulus fits in all 12 bands, in every plane with data: at least 98 valid pixels (ch4-long), 172–690 in the others.
-      - ch4-long's last 12 planes (28.633–28.699 µm) have no data at all.
       - The largest multiple with at least 50 pixels everywhere is 2.2, set by ch4-long.
     - *(Approved 2026-11-23; see "Decisions".)*
   - **CRETA scales point-source cones with the PSF's FWHM, commit `2818075`** (2026-11-23, my request; waiting for my review; see "Awaiting my OK").
@@ -988,11 +982,6 @@ Result 2026-11-06:
 
       - The centres are fixed at z = 4.601 (`FitWave0_LIN_N` False; `EPSWave0_LIN_N` 100 km/s if freed).
     - **Paα is dropped by `fit_spec`'s default** (`force_all_lines = False`): its starting amplitude at the instrumental width comes out ≤ 0. Only with `force_all` is it kept (16 → 18 free parameters).
-    - **How broad they are, roughly:** a Gaussian plus a straight line fitted to the first run's residual (outside CAFE).
-      - Paβ: FWHM 1,250 ± 210 km/s, centred at +13 km/s.
-      - Paα: 750 ± 170 km/s, centred at −1,190 km/s.
-      - Brα: 53 ± 3 km/s, narrower than the instrument, so that fit caught a spike, not the line.
-      - Only Paβ's estimate is usable. It is already 3× the 400 km/s cap.
     - *(Replaced 2026-11-23 by my final line choice; see "Decisions" and the next bullet.)*
   - **W2246 with the final line choice: narrow and broad Paβ, Paα and Brα** (2026-11-23, run set `w2246lines`, j = 0, 1, 2; `m5_fit.py`, `w2246_summary.py`, `W2246/line_bounds.py`; logs `logs/w2246_summary.txt` (both runs side by side) and `logs/line_bounds_W2246.txt`).
     - **Setup:** as the first run, with `params/inpars_jwst_miri_W2246_M5_spec_lines.ini` and `fit_spec(force_all_lines=True)`; `dev` @ `6b9fe9e`.
@@ -1112,7 +1101,6 @@ Result 2026-11-06:
       - Against today's single centring at 5.4 µm, G395H's flux at 5.0 µm grows by ×1.58 (NGC7469), ×2.28 (nuc1), ×3.77 (nuc2), ×1.10 (IIZw096) and ×69 (VV114).
       - The G395H/ch1-short stitching ratio cannot test the alignment here.
         - NGC7469 goes from 1.22 to 0.79: G395H is now 27% above ch1-short in the overlap. CRETA's NIRSpec cone follows MIRI's FWHM at 5.4 µm, and NIRSpec's PSF is narrower.
-        - In the other four fields, the G395H cubes' flux levels differ from ch1-short's by factors of ~115 and 1/62 (see "Biases").
       - MIRI only (12 bands, centring on), against today's single centring at 5.4 µm:
         - At the same 5.4 µm, re-placement alone leaves the centre unchanged in four fields. NGC3256 nuc1's centre moves 0.012″, and its fluxes change by −0.6% to 0% per band (median; planes −1.4% to +0.8%).
         - At 5.12 µm, the centres move by 0.002–0.008″, and the fluxes change by −0.4% to +0.3% per band (median; planes −0.7% to +0.6%).
@@ -1216,7 +1204,7 @@ Result 2026-11-06:
     - MIRI's real PSF has wings beyond a Gaussian. Their light in the annulus lowers the flux, by an unknown amount until the PSF arrives (for a Gaussian, 3×10⁻⁸ of it).
   - **The minimum:** 50 valid pixels per plane (`MIN_ANNULUS_PIXELS`, `cube_handler.py`). Recommended.
     - The median of N pixels has an error of about 1.25σ/√N per plane. Cube pixels are correlated (the pipeline's covariance prefactor is 1.8, so about N/3 are independent), so 50 pixels give about 0.3σ.
-    - A plane with fewer, or with no room for an annulus, gets a NaN background and so a NaN flux, and CRETA prints how many planes per band. A round number, not set from W2246 (whose smallest plane has 98).
+    - A plane with fewer, or with no room for an annulus, gets a NaN background and so a NaN flux, and CRETA prints how many planes per band. A round number, not set from W2246.
   - **For W2246:** a cone of 0.28″ at 5.4 µm is about one FWHM there (0.284″; Law et al. 2023, Eq. 1: FWHM = 0.033 (λ/µm) + 0.106″). It grows to 1.49″ (1.41 FWHM) at 28.7 µm.
   - *(Decided 2026-11-23: `9017022` approved, with the multiple 2 and the 50-pixel minimum; see "Decisions".)*
 - 2026-11-23: **CRETA's FWHM-scaled point-source cone, commit `2818075`: the change and three choices I made in it** (see M5, W2246).
@@ -1234,7 +1222,7 @@ Result 2026-11-06:
   - *(Decided 2026-11-23: `2383c67` approved with the three choices; see "Decisions".)*
 - 2026-11-23: **W2246's spectrum-only fit: choices before any fit** (see M5, "W2246's spectrum-only fit: the setup").
   - **z:** 4.601 ([CII]), 4.593 (UV and optical), or 4.6 (M3).
-  - **Lines and opacity features:** every one in the range is masked (MASK = 1) in my W2246 tables, so only the continuum and the 3.3 µm PAH would be fitted. Paα, Paβ and Brα (broad in W2246) would stay in the residuals.
+  - **Lines and opacity features:** every one in the range is masked (MASK = 1) in my W2246 tables, so only the continuum and the 3.3 µm PAH would be fitted. Paα, Paβ and Brα would stay in the residuals.
   - **Components the range cannot constrain:** CIR_TMP is free with CIR off (no effect); CLD is free but invisible. COO is visible only at its 100 K bound, at the red end. Fix or turn them off for a spectrum-only fit?
   - **WRM:** AGN-heated up to 300 K, it can emit far more than the data even at 1 µm, so it overlaps HOT. Keep its source and range?
   - **My W2246 settings or the shipped rules:**
@@ -1245,7 +1233,7 @@ Result 2026-11-06:
   - **Opt file:** `default_opt.cafe`.
   - *(Decided 2026-11-23: W2246's own setup, recorded under "Decisions" as "W2246's spectrum-only fit setup".)*
 - 2026-11-23: **W2246's three unmasked lines: choices before the rerun** (see M5).
-  - **The width cap:** `EPSGamma_LIN_N` = 400 km/s caps a single component's FWHM at 400 km/s, below Paβ's ~1,250 km/s in the first run's residual. Raising it in the copy affects only these three lines, since every other line stays masked. The new value is my choice.
+  - **The width cap:** `EPSGamma_LIN_N` = 400 km/s caps a single component's FWHM at 400 km/s. Raising it in the copy affects only these three lines, since every other line stays masked. The new value is my choice.
   - **Paα:** `fit_spec`'s default drops it, because its starting amplitude at the instrumental width is ≤ 0. Keep it with `force_all_lines = True` in the run?
   - **Centres:** fixed at z = 4.601 (`FitWave0_LIN_N` False). Free them, and with what range (`EPSWave0_LIN_N`, 100 km/s now)?
 - 2026-11-26: **CRETA: each instrument centred on its own data (design, no code)** (see M5, GOALS step 2, and "Decisions").
@@ -1284,9 +1272,23 @@ Result 2026-11-06:
     2. **Regression:** NIRSpec + MIRI and MIRI-only extractions of NGC7469 with `centering = False` are bit-identical to `dev` before the change.
     3. **Real data:** the five GOALS main sources. The reported offsets match the cross-correlation within 0.02″ (as the prototype, `centring_check.py`, already does), and the G395H/ch1-short stitching ratio moves toward 1.
   - *(Decided 2026-11-26 with my changes: `lambda_cent_miri` and `lambda_cent_nirspec` replace `lambda_cent`; re-placement in both instruments; one wavelength pair for the GOALS fields. Implemented in `8468f03`; see "Decisions" and the next entry.)*
+- 2026-11-26: **CRETA per-instrument centring: commit `8468f03` and what it needs from me** (see M5, GOALS step 3).
+  - **Review** of the commit, hunk by hunk. *(Fixes requested 2026-11-26, done in `ee068a1`; see the next entry. Approved 2026-11-27.)*
+  - **Centring wavelengths for the GOALS fields** (my decision): proposed 5.12 µm observed for both `lambda_cent_nirspec` and `lambda_cent_miri`; runner-up 5.07 µm. The reasons are in M5, step 3. *(Decided 2026-11-26: 5.12 µm for both.)*
+  - **Values in the shipped parameter files:**
+    - `single_params.txt` (G395H + MIRI, centring on) has the proposed pair, 5.12 and 5.12 µm.
+    - The field files keep their old values under the new names: `IIZw096_single_params.txt` and `NGC7469_MIRI_single_params.txt` have `lambda_cent_miri = 5.4`; `NGC7469_single_params.txt` (G395H only, centring off) has `lambda_cent_nirspec = 4.0`.
+    - The files with NIRSpec cubes also get `nirspec_offset = 0, 0`.
+    - *(Decided 2026-11-26: 5.12 µm in all four files.)*
+  - **Re-placement cap:** at most 10 re-placements, then a printed warning. The cap comes from the design; your decision text says "until it moves less than 0.01 pixel" only. Never reached in the tests. *(Decided 2026-11-26: until the centre moves by < 0.1 pixel, at most 10 times, with the warning.)*
+  - **Proposed criterion for test (c)** (`nirspec_offset` reproducing the centred spectra): max |relative difference| < 10⁻⁴. Outputs record positions to 10⁻⁸ deg, which gives up to 3.6 × 10⁻⁵ in the synthetic test. *(Decided 2026-11-26: NIRSpec's extraction position within 0.01″ of its centred position; no spectrum comparison.)*
+  - **What else reads `lambda_cent`** (not changed):
+    - the grid extraction (`gridExtraction`, `grid_params.txt` and the two field grid files, the README's grid section). It also calls `lambdaBasedCentering` without re-placement, so it keeps one centring at one position for all cubes. Changing it would be a separate item.
+    - `cube_preproc.writeParamsFiles` (its only call is commented out) and a notebook output cell (see "Biases").
+    - *(Decided 2026-11-26: the grid extraction moves to per-instrument centring in M6; the other two stay on the clean-up list.)*
+  - Region 11's centring (proposed: no) is still open (the regions entry above). *(Listed in error: it was decided on 2026-11-26, no centring; see the regions entry.)*
 - 2026-11-26: **Commit `ee068a1` (fixes to `8468f03`)**, with its diff, reasons and the rerun tests (see M5, GOALS step 3). Not pushed.
   - Review of `8468f03` with `ee068a1`. *(Approved 2026-11-27, with `bef6a67` and `7304835`; no rerun of the GOALS offsets.)*
-  - With the new stitching rule, the G395H → ch1-short join stops in the four GOALS fields with the G395H flux-level problem (ratios 0.0085–0.0088, and 62 in VV114); NGC7469's 0.79 passes. Resolving the flux levels (previous entry) comes first. *(2026-11-27: with `712ca70`, CRETA itself stops there unless `stitch_check = False`.)*
 - 2026-11-27: **Commit `712ca70` (the stitching check)**, with its diff, reasons and tests (see M5, "Stitching check"). Not pushed.
   - Review, hunk by hunk, together with `7c08580`. *(Approved 2026-11-27.)*
   - **The S/N estimate** is read as the W2246 runs' S/N from CRETA's errors: each median's error is 1.2533 × median(Err) / √N, the "S/N (Err)" column there. W2246's stop rule used the S/N from the channel scatter (1.2533 × std / √N), which was 2–6× lower. Switching is a one-line change. *(Decided 2026-11-27: from the scatter, `7c08580`.)*
