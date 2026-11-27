@@ -80,6 +80,7 @@
 - Biases, decisions and defaults awaiting my OK go into `PROJECT_BRIEF.md` → "Decisions & biases", dated (personal rule). Record a decision there only after I have approved it.
 - The brief records decisions and findings about CAFE and CRETA. Particularities of the test data are not recorded: the tests evaluate the code, not the data.
 - History, bugs and test records belong in `HISTORY.md`.
+- DESIGN.md states the code's known limitations and open bugs; only its history goes to HISTORY.md.
 - If something is unclear or ambiguous, ask before acting (personal rule).
 
 ## 8. Bringing in my local changes (decided 2026-11-14)

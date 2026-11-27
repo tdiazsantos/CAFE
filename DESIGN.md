@@ -36,10 +36,11 @@ The repo contains two packages:
     - instrument resolving power (`read_inst`);
     - `.ini` read and write;
     - PAH and line tables;
-    - ASDF output.
+    - ASDF output (`save_asdf`). With `file_name=None` it reads `self.cafe_dir`, undefined there, and stops (G13).
 - `component_model.py`: feature profiles. Drude for PAHs, Gauss for lines, and integrated Drude fluxes.
 - `dustgrainfunc.py`: dust-grain emissivities.
   - `grain_totemissivity` interpolates log j linearly in log T between the two grid temperatures that bracket T, or between the first two or the last two outside the grid. With `FASTTEMP` (False in the shipped opt files) it takes the nearest grid temperature instead.
+  - `grainSizeDF` removes the grains hotter than their sublimation temperature: silicates above 1400 K (`tSubSil`), carbonaceous grains above 1750 K (`sSubCar`).
 - `sourceSED.py`: heating-source SEDs (ISRF, AGN, starburst from SB99), the Planck function and the opacity loader.
 - `get_fit_sequence.py`: decides the order in which spaxels are fitted, and which already-fitted neighbour initialises each one.
 - `mathfunc.py`: small helpers that duplicate `spline` and `intTab` in cafe_lib.
@@ -71,7 +72,8 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 - `[MODULES & TABLES]`, which includes `RESOLUTIONS` (instrument resolving-power tables)
 - `[PAH & LINE OPTIONS]`
 - `[CONTINUA INITIAL VALUES AND OPTIONS]`. Each line is `value, vary[, min, max[, expr]]`.
-  - The dust temperatures have non-overlapping ranges, which keep the components in order: COO 3–50 K, WRM 50–200 K, HOT 200–1027.2 K. This holds in every shipped inpars file except `inpars_jwst_miri_IIZw096.ini`.
+  - The dust temperatures have non-overlapping ranges, which keep the components in order: COO 3–50 K, WRM 50–200 K, HOT 200–1750 K, 1750 K being the top of the emissivity grid. This holds in every shipped inpars file except `inpars_jwst_miri_IIZw096.ini`.
+  - In the shipped inpars files, every free optical depth of COO, WRM, HOT and STB starts at 0.1. Where DSK is free, `DSK_TAU` is free from 0.1 with an upper bound of 0.5, except in `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini`, where it is fixed at 0.
 
 **inopts (`.cafe`)** has these sections:
 - `[PATHS]`
@@ -125,6 +127,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    1. `mask_spec` produces `spec_dict` with `wave`, `flux`, `flux_unc` and `weight`.
       - It drops the channels flagged in the DQ mask, NaN channels and channels more than 1000 × the MAD-based σ above the median. It keeps channels with flux < 0.
    2. `CAFE_param_generator.make_parobj(get_all=True)` sets the parcube layout. `make_parobj()` then builds the parameters actually fitted.
+      - Each line's instrumental FWHM comes from the resolving-power tables listed in `RESOLUTIONS`. With band names (CRETA spectra; the `bandname` keyword of `CAFE_param_generator`), a line takes the table of the band of its nearest channel, and a band in the data without its table raises a `ValueError`. Without band names, and on `'UNKNOWN'` bands, a line takes the first table whose range holds it.
       - Its `init_feats` keeps a line when its estimated peak is ≥ 10⁻¹⁰ Jy (`force_all_lines` keeps every line). The estimate is the least-squares amplitude of the line's Gaussian profile (the instrument's FWHM) over the channels within 1 FWHM of λ₀, above a continuum: the mean of the medians, on each side, of the nearest 5 channels beyond 2 FWHM that are not within 1 FWHM of another candidate line. It runs three passes, each on the data minus the lines estimated so far, and the starting peaks are twice the estimate.
    3. `CAFE_prof_generator.make_cont_profs()` builds `cont_profs`, which holds:
       - `waveMod`, `wave0` and `flux0`;
@@ -148,6 +151,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    6. `save_products` writes the outputs.
 4. **Outputs:** `<name>_parcube.fits`, the continuum cube, `_fitpars.ini`, `_cafefit.asdf`, `_fitfigure.png`, `_pahtable.ecsv` and `_linetable.ecsv`.
    - The continuum cube (`_contcube`) has 10 profile extensions: `fCON`, `fDSK`, `fHOT`, `fWRM` and `fCOO` (extinguished, from `CompFluxes`), and `fCON0` … `fCOO0` (intrinsic, from `CompFluxes_0`; `make_profcube`'s `'Comp_0'`). It is built on the fit's model grid, which includes the photometry when photometry is fitted.
+   - `make_profcube`'s `'Feat'` branch cannot run: it uses an undefined `param`, and its last `ValueError` is never raised (G2).
    - `_cafefit.asdf` stores each parameter's stderr as `fitParsErr`, next to `fitPars`.
    - The fit figure's y-range includes the photometry.
 
@@ -156,7 +160,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    - Reads a CRETA cube (`cafe_io.read_cretacube`). Wavelengths must be in µm.
    - Trims overlaps and moves to the rest frame, as in 1D.
 2. **`fit_cube(inparfile, optfile, output_path, init_parcube, force_all_lines, pattern)`**
-   1. **"SNR" image** = `nansum(fluxes[10:20])`. This is a flux sum used as the SNR proxy.
+   1. **"SNR" image** = `nansum(fluxes)`, the flux summed over all channels: a flux sum used as the SNR proxy, not an SNR (#6).
    2. **`get_fit_sequence(image, sorting_seq=pattern)`** returns:
       - `ind_seq`: the order in which spaxels are fitted, as (y, x);
       - `ref_ind_seq`: for each spaxel, the already-fitted neighbour (within 1.5 px, highest "SNR") that initialises it.
@@ -172,7 +176,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    5. Writes the parcube FITS and the `_fitpars.ini` of the first (highest-"SNR") spaxel.
 3. **Facts relevant to performance:**
    - Tables are read and profiles rebuilt for every spaxel. Only `flux0`, the observed flux around the reference wavelengths, really depends on the spaxel.
-   - `NPROC` is read in `cafe_grinder` but never used.
+   - `NPROC` is read in `cafe_grinder` but never used (#15).
    - The neighbour initialisation creates a dependency between spaxels. Any parallel scheme must either keep each spaxel's initialisation source, or count as a change in results.
    - `least_squares` estimates the Jacobian numerically, so the cost is about (npar+1) evaluations of `get_model_fluxes` per iteration, times the number of refit loops.
    - The end point moves with rounding-level input differences. The cube-fit baseline in HISTORY.md measures this spread for two runs, R1 and R2.
@@ -180,19 +184,25 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 ## CRETA extraction and stitching
 Both extractions read their parameters from the parameter file (`single_params.txt`, `grid_params.txt` or the user's copy). `parameter_file=False` raises a `ValueError`.
 1. Each band (sub-band cube) is measured slice by slice with photutils `aperture_photometry`, given the cube's celestial (2-D) WCS.
-   - The single extraction uses one aperture.
+   - The single extraction uses one aperture. Its DQ for each plane is the maximum DQ over the pixels the aperture covers (`getApertureDQList`).
+   - The single extraction's "contains all NaNs" warning tests one plane per band, not the whole band (G18).
    - The grid extraction uses a grid of square spaxels; it takes each grid point's pixel centre from the aperture's `positions`.
-   - Aperture correction in the grid: the PSF cubes are matched to `cubes` and loaded in the same order as the data, and measured with the data's aperture, `r_ap`. This path is untested end to end: CRETA's PSF cubes are not available, and it stops at known bugs (the brief's "CRETA aperture-correction path").
+   - Aperture correction in the grid: the PSF cubes are matched to `cubes` and loaded in the same order as the data, and measured with the data's aperture, `r_ap`.
+   - Aperture correction (`aperture_correction = True`) is untested end to end, since CRETA's PSF cubes are not available, and it stops at open bugs:
+     - both extractions read `self.creta_path`, which is never set (G11);
+     - the single extraction looks for the PSF centroids in `centroids/`, while the repo folder is `PSF_centroids/`;
+     - the writers for missing PSF tables write relative to the current directory;
+     - with `convolve`, the grid calls `fixConvolved` before the PSF cubes are loaded (G10).
    - **Point source** (`point_source = True`): the cone's radius is `user_r_ap` at `lambda_ap`, scaled with the PSF's FWHM, r(λ) = r_ap × FWHM(λ) / FWHM(λ_ap), so it stays a fixed number of FWHM (`getRpixPointSource`).
      - The FWHM law is chosen from each cube's `INSTRUME`. MIRI MRS: FWHM = 0.033″ (λ/µm) + 0.106″ (Law et al. 2023, Eq. 1), with FWHM(λ_ap) from MIRI. A `lambda_ap` below 4.9 µm, where only NIRSpec has data, stops the extraction with a `ValueError`.
-     - NIRSpec: FWHM ∝ λ, so its radius scales with λ.
+     - NIRSpec: the radius scales with λ, assuming FWHM ∝ λ; no measured NIRSpec FWHM law is used.
      - Extended sources keep the same radius at every wavelength.
    - **Centering** (single extraction, `centering = True`): the cubes of each instrument (`INSTRUME`) are centered on their own data and extracted at that center.
      - `lambdaBasedCentering` sums the 5 planes nearest the instrument's wavelength (`lambda_cent_miri`, `lambda_cent_nirspec` [µm]) in the first of its cubes that covers it, and runs `centroid_2dg` in an 11 × 11 pixel box at the user's position. The box is then re-placed on the last centroid until the centroid moves by < 0.1 pixel (`CENTER_CONVERGENCE_PIX`), at most 10 times (`MAX_BOX_REPLACEMENTS`; a warning if it has not converged).
      - The recorded extraction position (`extraction_RA/DEC` in the metadata, "New [RA,dec]" in the csv, `CRVAL1/2` in `_cube.fits`) is MIRI's, or NIRSpec's when there are no MIRI cubes.
      - With both instruments, CRETA prints the NIRSpec − MIRI offset and writes it, with NIRSpec's position, into the metadata (`NIRSpec_RA/DEC`, `NIRSpec_MIRI_east/north/total` [arcsec]), the csv header and the `_cube.fits` header (`NRS_RA`, `NRS_DEC`, `NRSOFF_E`, `NRSOFF_N`, `NRSOFF`).
      - Without centering, `nirspec_offset = east, north` [arcsec] (default `0, 0`) moves the NIRSpec extraction position away from the user's. A non-zero value with centering on, and `lambda_cent` in the parameter file, stop with a `ValueError`.
-     - The grid extraction centers once, at `lambda_cent`, and extracts every cube at that position.
+     - The grid extraction centers once, at `lambda_cent`, and extracts every cube at that position, NIRSpec and MIRI alike: it does not center each instrument on its own data.
    - **Background** (single extraction, `background_sub = True`): each plane loses the sigma-clipped median of an annulus around the source; zeros and NaN don't count. The median goes into the output's `Background` column [MJy/sr].
      - Extended source: the annulus runs from `r_ann_in` to `r_ann_in + ann_width` [arcsec], the same at every wavelength.
      - Point source: a ring `ann_width` wide [arcsec] at every wavelength; `ann_width` must be > 0.
@@ -222,5 +232,6 @@ Both extractions read their parameters from the parameter file (`single_params.t
   - several helpers take `(x, y)`; see comments such as "indexation is (x=1,y=0)".
   - Check carefully when touching the loop.
 - `cafe_dir` points to the CAFE package folder, and tables are found through it and `[PATHS]`. The tutorial uses `site-packages`. To compare versions side by side, pass each checkout's `CAFE/` path.
-- Dependencies in `setup.py`: astropy, lmfit, matplotlib, numpy, pandas, photutils, scipy, specutils, ipykernel. `asdf` is used but not listed.
+- Dependencies in `setup.py`: astropy, lmfit, matplotlib, numpy, pandas, photutils, scipy, specutils, ipykernel. It allows NumPy 1.x, although the code needs NumPy ≥ 2 (#10). `asdf` and scikit-learn (CRETA's `cube_handler.py`) are used but not listed, and ipykernel is listed although running CAFE does not need it (#18).
+- The spectra are `Spectrum1D` objects, a name that specutils 2 deprecates (#16).
 - GOALS master needs `scipy.integrate.simpson` and `trapezoid`. The fork and local versions still use `simps` and `np.trapz`.
