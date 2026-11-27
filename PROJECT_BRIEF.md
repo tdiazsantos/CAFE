@@ -67,6 +67,9 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 - Refit, with the G14 fix (`93a90dc`), my pre-sync fits that have a temperature on a G14 jump: 51 of 121 distinct fits, CLD_TMP at 6.351 K in 42 of the 91 with CLD free, mostly the CYGNUS fits (logged 2026-11-18; see "Biases", G14).
 - **The HOT–STB degeneracy** (decided 2026-11-19): goes here, with near-IR photometry, and to a NIRSpec + MIRI spectrum of NGC7469 (see "Later"). *(NIRSpec + MIRI part closed 2026-11-22: NIRSpec removes M4's MIRI-only valley; see the end of the NIRSpec + MIRI steps in `HISTORY.md`.)*
 - **GOALS JWST-only tests of CAFE (2026-11-26, my request; see "Decisions")**: NIRSpec + MIRI single extractions of two regions in each of five fields, to check that CAFE handles a range of spectra.
+- **Physics questions for me, decided with the GOALS fits in hand** (2026-11-27; the fits don't wait for them):
+  - (c): the shipped `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the ISRF (`Source_HOT = 'ISRF'`; `inpars_jwst_miri_AGN.ini` has `'AGN'`).
+  - The line strengths are tied to `WRM_TAU` through the PAH extinction: `extPAH` dims the lines, and the shipped inpars files tie `PAH_TAU` to `WRM_TAU` (W2246 test, finding 3).
 
 ### M6 — Cube-fit performance and parallelisation
 
@@ -96,6 +99,8 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 - Logging instead of `print`.
 - Generic variable names elsewhere in CAFE and CRETA (naming rule, CLAUDE.md §9, 2026-11-15): rename them to names that identify what they hold. Includes the older names on lines M3 rewrote: `tab` in `read_phot`, `cmap` in `gridExtraction`, `aper` in `doPSFGridPhotometry`, `stitchSpectrum`'s `idx`, `ratio_list` and `spectrum`, and the parameters `r_in`, `width` of `getSubCubes` and `doBackgroundSubtraction`.
 - Removing dead and commented-out code. Includes G2 (`make_profcube`'s `'Feat'` branch) and `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4).
+- `Spectrum1D`, which specutils 2 deprecates (#16).
+- The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
 - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` (logged 2026-11-20): it cannot be loaded (see "Biases"). Bringing it to the current format needs my choices then (line lists, PAH and opacity tables, OPC/Vgrad settings). `read_inst`'s case-insensitive matching (option (i), chosen 2026-11-20 for this file) waits with it.
 - The other items logged for the clean-up in this brief and in `HISTORY.md` (e.g. keywords the parameter file overrides, the README's keyword tables, the line table's row order, G13, G18).
 
@@ -114,6 +119,10 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 ### CRETA aperture-correction path (separate item, not a milestone)
 
 - G10, G11 and G11's two related problems (see "GOALS bugs found after M2"): fixed and tested end to end together once CRETA's PSF cubes are found, not with stand-in PSFs.
+- With them, the aperture-correction branch of `checkStitchRatios` (`712ca70`), untested so far.
+
+### CRETA's errors (separate item, not a milestone)
+- CRETA's errors are 2–6× smaller than the channel-to-channel scatter of its spectra (W2246 test, finding 1; see "Decisions", 2026-11-24), taken up together with how photutils weights the errors in the aperture sum (σ²·w in 1.10, σ²·w² in 3.1.1), a physics choice that is mine (see "Biases", 2026-11-15).
 
 ### Later (do not start)
 
@@ -985,6 +994,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - *(Done 2026-11-27: commit `a220844`, approved 2026-11-27; test in M5, "Reworded error messages".)*
 - 2026-11-27: **DESIGN.md carries no milestone tags**; the history stays here and in git. *(Done 2026-11-27: commit `c624e2e`, approved 2026-11-27.)*
 - 2026-11-27: **The brief records decisions and findings about CAFE and CRETA; particularities of the test data are not recorded**: the tests evaluate the code, not the data (CLAUDE.md §7, `0404599`).
+- 2026-11-27: **A misspelt `stitch_check` value is left as it is:** any value other than `True` counts as False, so the stop becomes a printed warning.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;

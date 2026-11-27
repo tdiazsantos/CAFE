@@ -1131,6 +1131,8 @@ Result 2026-11-06:
     - On `712ca70` both errors are raised with the old text (2 FAIL); after, with the new text (2 PASS).
 - *(The W2246 to-do "when its PSF arrives, compute the aperture correction with the same cone and annulus" is closed (2026-11-24, my decision). The PSF-based aperture correction becomes part of M8 and won't wait for PSFs here.)*
 
+- **`phot['weight']` in the caller's dict** (2026-11-27, my request: check whether it can change a result). `cafe_grinder` writes the photometric weights into the photometry dict it receives (`fit_spec`'s `phot_dict`, kept as `self.phot_dict`), then rebinds `phot` to a normalised copy. Only `chisquare` reads `'weight'` (`cafe_lib.py:424`), from that copy, made right after the weights are computed in the same call; nothing else reads the key, and the products don't hold it. So it cannot change a result. Not fixed.
+
 #### Settled entries of "Awaiting my OK"
 
 - 2026-11-24: **Commit `6e7aee1` (G16, `get_model_fluxes` with `PAH_FLX = 0`)**, with its diff, reason and test. Not pushed. *(Approved 2026-11-25; see "Decisions".)*
