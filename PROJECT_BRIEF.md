@@ -964,7 +964,7 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
       | 0.62″ | 0 | 0 |
 
     - The design is under "Awaiting my OK". *(Decided 2026-11-26 with my changes; see step 3.)*
-  - **Step 3: per-instrument centring in CRETA, commit `8468f03` and its fixes `ee068a1`** (2026-11-26, my decisions under "Decisions"; waiting for my review). Work folder: `tests/M5/goals/centring_waves.py`, `tests/M5/centring/`; logs `tests/M5/logs/goals_centring_waves.txt`, `test_centring_per_instrument_{before,after}.txt`, `centring_real_compare.txt`; after the fixes, `test_centring_per_instrument_{before,after}_fixes.txt` and `centring_regression_{runs,compare}_fixes.txt`.
+  - **Step 3: per-instrument centring in CRETA, commit `8468f03` and its fixes `ee068a1`** (2026-11-26, my decisions under "Decisions"; approved 2026-11-27). Work folder: `tests/M5/goals/centring_waves.py`, `tests/M5/centring/`; logs `tests/M5/logs/goals_centring_waves.txt`, `test_centring_per_instrument_{before,after}.txt`, `centring_real_compare.txt`; after the fixes, `test_centring_per_instrument_{before,after}_fixes.txt` and `centring_regression_{runs,compare}_fixes.txt`.
     - **Centring wavelengths: 5.12 µm observed for both G395H and ch1-short** (proposed here; decided 2026-11-26).
       - Method: each main source's spectrum at 4.85–5.30 µm, in a 0.25″ circle and in CRETA's 11 × 11 centring box, from both cubes, with CRETA's DQ mask. Residual from a running-median continuum (±0.03 µm), averaged over 5 planes like CRETA's centring image. CAFE's lines and PAHs and the CO v=1–0 P-branch marked at each field's z (`figures/centring_waves.png`).
       - Features seen: CO absorption in IIZw096 up to ~5.03 µm (±10% at 4.95–5.00 µm) and in NGC3256 nuc1 up to ~5.06 µm (±3–5%); H₂ S(8) in every field (5.10 µm in NGC3256, 5.135 µm in NGC7469, 5.154 µm in VV114, 5.236 µm in IIZw096); a strong line at 5.177 µm in NGC3256 (30% in nuc1's box); NGC3256's PAH 5.24 µm wing above ~5.15 µm; a bump at 5.133 µm in IIZw096 (~5%, both instruments); VV114's G395H spike at 5.024 µm (see "Biases").
@@ -2013,7 +2013,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
     - NGC7469's extractions with centring off bit-identical to `dev` before the change;
     - for MIRI-only runs, how much the centres and fluxes change;
     - on real data, with the proposed pair: the five main sources' offsets against the cross-correlation offsets.
-  - *(Done 2026-11-26: commit `8468f03`; my fixes are the next entry.)*
+  - *(Done 2026-11-26: commit `8468f03`; my fixes are the next entry. Approved 2026-11-27.)*
 - 2026-11-26: **Fixes to `8468f03`, as a separate commit for my review.**
   - **Centring wavelengths:** 5.12 µm observed for both MIRI and NIRSpec, as in `single_params.txt`. `IIZw096_single_params.txt` and `NGC7469_MIRI_single_params.txt` get `lambda_cent_miri = 5.12`; `NGC7469_single_params.txt` gets `lambda_cent_nirspec = 5.12`.
   - **Re-placement:** the box is re-placed until the centre moves by less than 0.1 pixel (about 0.01″), at most 10 times. The warning stays.
@@ -2022,8 +2022,9 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - **Stitching stops** if any ratio is ≤ 0, has S/N < 3, or lies outside 0.5–2.
   - **Regions extracted at given coordinates without centring:** the coordinates are MIRI's, and NIRSpec is moved by the offset measured on the main source in the same NIRSpec cube.
   - **The grid extraction** moves to per-instrument centring in M6 (see M6).
-  - *(Done 2026-11-26: commit `ee068a1`, waiting for my review; the synthetic and NGC7469 tests rerun, see M5, GOALS step 3.)*
+  - *(Done 2026-11-26: commit `ee068a1`; the synthetic and NGC7469 tests rerun, see M5, GOALS step 3. Approved 2026-11-27.)*
 - 2026-11-26: **New project rule: precision is set by what matters physically** (CLAUDE.md §4, `bef6a67`). Flux comparisons use 0.1%, positions 0.01″. Tolerances, thresholds and convergence criteria are no finer than that.
+- 2026-11-27: **`8468f03`, `ee068a1`, `bef6a67` and `7304835` approved.** The GOALS offsets are not rerun with the 0.1-pixel criterion. The note that CRETA's outputs record positions to 10⁻⁸ deg is removed from "Biases": it records nothing that matters.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
@@ -2305,7 +2306,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - *(Decided 2026-11-26 with my changes: `lambda_cent_miri` and `lambda_cent_nirspec` replace `lambda_cent`; re-placement in both instruments; one wavelength pair for the GOALS fields. Implemented in `8468f03`; see "Decisions" and the next entry.)*
 
 - 2026-11-26: **CRETA per-instrument centring: commit `8468f03` and what it needs from me** (see M5, GOALS step 3).
-  - **Review** of the commit, hunk by hunk. *(Fixes requested 2026-11-26, done in `ee068a1`; see the next entry.)*
+  - **Review** of the commit, hunk by hunk. *(Fixes requested 2026-11-26, done in `ee068a1`; see the next entry. Approved 2026-11-27.)*
   - **Centring wavelengths for the GOALS fields** (my decision): proposed 5.12 µm observed for both `lambda_cent_nirspec` and `lambda_cent_miri`; runner-up 5.07 µm. The reasons are in M5, step 3. *(Decided 2026-11-26: 5.12 µm for both.)*
   - **Values in the shipped parameter files:**
     - `single_params.txt` (G395H + MIRI, centring on) has the proposed pair, 5.12 and 5.12 µm.
@@ -2321,7 +2322,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Region 11's centring (proposed: no) is still open (the regions entry above). *(Listed in error: it was decided on 2026-11-26, no centring; see the regions entry.)*
   - **Found on the way:** four GOALS G395H cubes are ~115× or 1/62 of MIRI's flux level at 5 µm (see "Biases"). This needs your call before the GOALS spectra are fitted.
 - 2026-11-26: **Commit `ee068a1` (fixes to `8468f03`)**, with its diff, reasons and the rerun tests (see M5, GOALS step 3). Not pushed.
-  - Review of `8468f03` with `ee068a1`.
+  - Review of `8468f03` with `ee068a1`. *(Approved 2026-11-27, with `bef6a67` and `7304835`; no rerun of the GOALS offsets.)*
   - With the new stitching rule, the G395H → ch1-short join stops in the four GOALS fields with the G395H flux-level problem (ratios 0.0085–0.0088, and 62 in VV114); NGC7469's 0.79 passes. Resolving the flux levels (previous entry) comes first.
 
 ### Biases and small issues flagged
@@ -2437,9 +2438,6 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
     - VV114 (`vv114_g395h-f290lp_s3d.fits`) is 1/62.
     - NGC7469's pipeline cube (`jw01328…_wcsfix`) is 1.27×.
   - All have `BUNIT` MJy/sr and the same pixel scales as NGC7469's. Stitching would rescale them, but factors this large point to how the cubes were processed. Not acted on; to be resolved before the GOALS NIRSpec + MIRI spectra are fitted.
-- 2026-11-26: **CRETA's outputs record positions to 10⁻⁸ deg (3.6 × 10⁻⁵″).** `extraction_RA/DEC` and `NIRSpec_RA/DEC` are written as astropy's Longitude/Latitude repr, and `_cube.fits` parses its CRVAL1/2 and `NRS_RA/DEC` from it.
-  - Re-extracting at a copied position changes the fluxes by ≤ 4 × 10⁻⁵ (synthetic; the largest is G235H's 0.08″ cone at 1.66 µm). Not acted on.
-  - *(Far below the precision of CLAUDE.md §4, 0.01″ and 0.1%; nothing to do.)*
 - 2026-11-26: **Equal positions report a NIRSpec − MIRI offset of ~5 × 10⁻¹²″, not 0** (astropy's `spherical_offsets_to`), e.g. with centring off and `nirspec_offset = 0, 0`. Cosmetic. Not acted on.
 - 2026-11-26: **`lambda_cent` leftovers outside the single extraction, for the clean-up list.**
   - `singleExtraction` still takes keyword arguments that the parameter file overrides, `lambda_cent` among them, and its comment block documents `@lambda_cent`.
