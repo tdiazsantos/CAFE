@@ -968,6 +968,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-27: **HOT_TMP's upper limit is 1521.3 K in all seven shipped inpars files, IIZw096's included**; it replaces the 1750 K limit. HOT_TMP sets the heating, not the grain temperature. Heating above the point where grains start to sublimate is physical, and the code removes the grains above their sublimation temperatures. The only unphysical range is between the last two grid points, 1521.3 K and 1750 K, where HOT is interpolated toward the grid's top, at which no carbon grain survives.
   - The rest of each `HOT_TMP` line stays. The sublimation cuts in `grainSizeDF` stay: silicates above 1400 K, carbonaceous grains above 1750 K.
   - The comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed from the seven files.
+- 2026-11-27: **The GOALS extractions on the MAST cubes have no local background** (`background_sub = False` in all 11 regions). The MIRI cubes are master-background subtracted, and an annulus this close to the nuclei would include the galaxies' own emission; NIRSpec stays without a background subtraction.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
