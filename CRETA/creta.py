@@ -116,7 +116,7 @@ class creta:
             aperture_correction = params['aperture_correction'] == 'True'
             centering = params['centering'] == 'True'
             if 'lambda_cent' in params:
-                raise ValueError('lambda_cent is replaced by lambda_cent_miri and lambda_cent_nirspec: the wavelengths [um] at which the MIRI and the NIRSpec cubes are centered')
+                raise ValueError('lambda_cent is not a CRETA parameter: give lambda_cent_miri and lambda_cent_nirspec, the wavelengths [um] at which the MIRI and the NIRSpec cubes are centered')
             # NIRSpec - MIRI offset [arcsec] by which the NIRSpec extraction position is moved when not centering
             nirspec_offset_east, nirspec_offset_north = (float(value) for value in params.get('nirspec_offset', '0, 0').split("#")[0].split(","))
             if centering and (nirspec_offset_east or nirspec_offset_north):

@@ -239,8 +239,8 @@ class cube_preproc:
     def getRpixPointSource(self, r_ap, ps, l_i, l_ap, instrument):
         if instrument == 'MIRI':
             if l_ap < MIRI_MRS_SHORTEST_UM:
-                raise ValueError(f'lambda_ap = {l_ap} um lies below MIRI MRS ({MIRI_MRS_SHORTEST_UM} um): the FWHM there would '
-                                 'come from NIRSpec, which has no FWHM law yet')
+                raise ValueError(f'lambda_ap = {l_ap} um lies below MIRI MRS ({MIRI_MRS_SHORTEST_UM} um): the MIRI cubes scale the '
+                                 'aperture with the MRS FWHM law, which needs lambda_ap within the MRS range')
             fwhm_ratio = (MIRI_MRS_FWHM_SLOPE * l_i + MIRI_MRS_FWHM_INTERCEPT) / (MIRI_MRS_FWHM_SLOPE * l_ap + MIRI_MRS_FWHM_INTERCEPT)
         else:
             fwhm_ratio = l_i / l_ap
