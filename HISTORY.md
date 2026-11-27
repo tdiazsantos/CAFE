@@ -217,6 +217,7 @@ DESIGN.md describes each where it applies.
 - `7c08580`: the stitching ratio's S/N comes from the scatter of the flux.
 - `a220844`: CRETA's printed messages say what the code expects.
 - `0fa77e5`: `dustgrainfunc`'s custom-SED error says what `sourceType` must be.
+- `657f29d` ((c)): `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the AGN, as `inpars_jwst_miri_AGN.ini` does.
 
 ## Bugs
 
@@ -279,7 +280,7 @@ DESIGN.md describes each where it applies.
 |---|---|---|---|---|
 | (a) | CRETA's single extraction takes the DQ over the aperture's bounding box, not the pixels it covers | fixed 2026-11-20 | `a1ff60a` | — |
 | (b) | A line takes the first resolving-power table that covers it, not its band's | fixed 2026-11-20 for spectra with band names | `9e8ccd5`, `5f3a533`, `fb585da`, `173f758` | — |
-| (c) | The shipped `nirspec-miri_AGN` inpars heats HOT with the ISRF | open, not acted on (it may be a choice) | — | not planned |
+| (c) | The shipped `nirspec-miri_AGN` inpars heats HOT with the ISRF | fixed 2026-11-27 (my decision) | `657f29d` | — |
 
 ### Bugs only in my local changes
 
