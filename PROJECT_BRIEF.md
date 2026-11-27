@@ -1009,7 +1009,7 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
         - (c0): every spectrum within 0.1% of today's (largest difference 0). (b), (d) and (e) as before.
       - Regression, NGC7469, centring off (the same four comparisons): fluxes and errors agree within 0.1% (largest difference 0); wavelengths, band names, radii and DQ are equal; the header changes are those listed above.
       - The GOALS real-data runs were not repeated with the 0.1-pixel criterion.
-  - **Stitching check in CRETA's single extraction, commits `712ca70` and `7c08580`** (2026-11-27, my decisions under "Decisions"; waiting for my review). Work folder: `tests/M5/stitch_check/` (`test_stitch_check.py`, `regression.py`); logs `tests/M5/logs/test_stitch_check_{before,712ca70,after}.txt` and `stitch_check_regression.txt`. *(Rerun 2026-11-27 for `7c08580`, with the S/N from the scatter of the flux and the case with the reference in the middle; it replaces the first run's 14 checks.)*
+  - **Stitching check in CRETA's single extraction, commits `712ca70` and `7c08580`** (2026-11-27, my decisions under "Decisions"; approved 2026-11-27). Work folder: `tests/M5/stitch_check/` (`test_stitch_check.py`, `regression.py`); logs `tests/M5/logs/test_stitch_check_{before,712ca70,after}.txt` and `stitch_check_regression.txt`. *(Rerun 2026-11-27 for `7c08580`, with the S/N from the scatter of the flux and the case with the reference in the middle; it replaces the first run's 14 checks.)*
     - Synthetic cubes on one wavelength grid (0.002 µm planes, 0.13″ pixels): MIRI ch1-short, ch1-medium, ch1-long and ch2-short, and NIRSpec G395H (4.50–5.27 µm). A 1 mJy point source, flat in wavelength, times a known factor per band; no noise. ERR 1 MJy/sr. An r = 0.5″ cylinder, no centring, no background, stitching reference ch1-short.
     - The low-S/N case multiplies each plane by 1 + 4 s, with s a sawtooth from −1 to 1 with a period of 41 channels, the same at each wavelength in both bands. Each overlap holds one full period, so its median is the channel with s = 0: the ratio stays 1.2, with S/N 1.5.
     - Before (`839f000`): CRETA runs every case to the end, with no error and no warning; 9 of 16 checks fail (the 7 that pass check what both versions do).
@@ -1023,7 +1023,7 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
     - Regression, NGC7469, centring off, `stitch_check` by default: the 12 MIRI cubes at 0.5″ with and without background, and NIRSpec + MIRI at 1.5″. No stitching warning. Every flux and error is identical (largest difference 0), and the headers are identical; only the csv's PSF-path line differs, as it names the checkout.
       - Rerun 2026-11-27 on the code of `7c08580` and `a220844`: the same result.
     - The aperture-correction branch of `checkStitchRatios` is not tested (that path is a separate item; see "CRETA aperture-correction path").
-  - **Reworded error messages, commit `a220844`** (2026-11-27, waiting for my review). `tests/M5/messages/test_messages.py`; logs `tests/M5/logs/test_messages_{712ca70,after}.txt`.
+  - **Reworded error messages, commit `a220844`** (2026-11-27, approved 2026-11-27). `tests/M5/messages/test_messages.py`; logs `tests/M5/logs/test_messages_{712ca70,after}.txt`.
     - Inputs: a parameter file with `lambda_cent` (on the synthetic cubes of the stitching check), and `getRpixPointSource` for a MIRI cube with λ_ap = 4.5 µm.
     - On `712ca70` both errors are raised with the old text (2 FAIL); after, with the new text (2 PASS).
 
@@ -2057,12 +2057,12 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - A ratio with S/N below 3 only prints a warning, whatever `stitch_check` is. The S/N comes from the errors of the overlapping channels, with the same estimate as in the W2246 runs. *(Changed 2026-11-27: from the scatter of the flux; see the next entry.)*
   - Where CRETA can't measure a ratio (the cubes don't overlap, or one has no valid data in the overlap) and uses 1, it only prints a warning naming the bands and the aperture.
   - The grid extraction stays unchanged; how it handles stitching is decided in M6 (see M6).
-  - *(Done 2026-11-27: commit `712ca70`, waiting for my review; tests in M5, "Stitching check".)*
+  - *(Done 2026-11-27: commit `712ca70`, approved 2026-11-27; tests in M5, "Stitching check".)*
 - 2026-11-27: **The stitching ratio's S/N comes from the scatter of the flux.** Each band's median over its N valid overlap channels has the error 1.2533 × std / √N. One synthetic case puts the stitching reference in the middle of the band list, as in NIRSpec + MIRI runs with ch1-short as reference: at every join, the check must name the right two bands and their ratio. I review `712ca70` and this commit together.
-  - *(Done 2026-11-27: commit `7c08580`, waiting for my review; tests in M5, "Stitching check".)*
+  - *(Done 2026-11-27: commit `7c08580`, approved 2026-11-27; tests in M5, "Stitching check".)*
 - 2026-11-27: **Printed messages follow the comment rule** (CLAUDE.md §11, `b5dc267`): they say what the code expects or does, never what it used to do or what is planned. The two found (`creta.py:117`, `cube_preproc.py:238`) are reworded; every other message added or changed on `dev` since `legacy-2026-11` was checked.
-  - *(Done 2026-11-27: commit `a220844`, waiting for my review; test in M5, "Reworded error messages".)*
-- 2026-11-27: **DESIGN.md carries no milestone tags**; the history stays here and in git. *(Done 2026-11-27: commit `c624e2e`, waiting for my review.)*
+  - *(Done 2026-11-27: commit `a220844`, approved 2026-11-27; test in M5, "Reworded error messages".)*
+- 2026-11-27: **DESIGN.md carries no milestone tags**; the history stays here and in git. *(Done 2026-11-27: commit `c624e2e`, approved 2026-11-27.)*
 - 2026-11-27: **The brief records decisions and findings about CAFE and CRETA; particularities of the test data are not recorded**: the tests evaluate the code, not the data (CLAUDE.md §7, `0404599`).
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
@@ -2364,13 +2364,13 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Review of `8468f03` with `ee068a1`. *(Approved 2026-11-27, with `bef6a67` and `7304835`; no rerun of the GOALS offsets.)*
   - With the new stitching rule, the G395H → ch1-short join stops in the four GOALS fields with the G395H flux-level problem (ratios 0.0085–0.0088, and 62 in VV114); NGC7469's 0.79 passes. Resolving the flux levels (previous entry) comes first. *(2026-11-27: with `712ca70`, CRETA itself stops there unless `stitch_check = False`.)*
 - 2026-11-27: **Commit `712ca70` (the stitching check)**, with its diff, reasons and tests (see M5, "Stitching check"). Not pushed.
-  - Review, hunk by hunk, together with `7c08580`.
+  - Review, hunk by hunk, together with `7c08580`. *(Approved 2026-11-27.)*
   - **The S/N estimate** is read as the W2246 runs' S/N from CRETA's errors: each median's error is 1.2533 × median(Err) / √N, the "S/N (Err)" column there. W2246's stop rule used the S/N from the channel scatter (1.2533 × std / √N), which was 2–6× lower. Switching is a one-line change. *(Decided 2026-11-27: from the scatter, `7c08580`.)*
   - **`stitch_check` is read like the other True/False keywords:** any value other than `True` (e.g. `true`) counts as False, so a misspelt value turns the stop into a warning (still printed). Not guarded.
   - **DESIGN.md** gets one line on the check, beyond the README and the parameter files named in the request.
 - 2026-11-27: **Commits `7c08580`, `a220844`, `b5dc267`, `c624e2e` and `0404599`**, with their diffs and reasons. Not pushed.
-  - Review, hunk by hunk.
-  - **`dustgrainfunc.py:247`** ("Custom SED arrays are disabled: sourceType must be the name of a source SED …") is kept: it says what the code does. If "disabled" reads as history, the proposed text is "sourceType must be the name of a source SED (…): custom SED arrays are not accepted."
+  - Review, hunk by hunk. *(Approved 2026-11-27, with the brief's commit `3390781`.)*
+  - **`dustgrainfunc.py:247`** ("Custom SED arrays are disabled: sourceType must be the name of a source SED …") is kept: it says what the code does. If "disabled" reads as history, the proposed text is "sourceType must be the name of a source SED (…): custom SED arrays are not accepted." *(Decided 2026-11-27: the proposed text.)*
   - **DESIGN.md still holds history without milestone names:** the introduction's dates and commit ranges, the three change-log sections at the end (commits by date), and the G numbers. The introduction and the change logs stop at `688a02a` (2026-11-19), so later changes are described in the text but not listed. Not changed.
 
 ### Biases and small issues flagged
