@@ -6,6 +6,7 @@
 
 ## 1. Start of every session
 - Read `PROJECT_BRIEF.md` (goal, milestones, current state, decisions & biases) and `DESIGN.md` (how the code works).
+- Read `HISTORY.md` (change log, bugs, test records) when needed, not at every session start.
 - Work only on the current milestone, in order. M0 is the starting point and needs no approval. **Start every later milestone only after I explicitly approve it.** Finish and test each milestone, then stop and wait.
 
 ## 2. Git and GitHub
@@ -20,7 +21,7 @@
   - Never push to `upstream`. Never merge, close or approve anything on GOALS (`gh pr merge` is forbidden).
   - Nothing you wrote, ported, edited or reformatted reaches GOALS until I have reviewed and approved it **line by line**. Before any PR to GOALS, show me the full diff against `upstream/master`, hunk by hunk, and wait for my approval of each hunk. If anything changes after my approval, show me the changed lines again.
   - Only after that, ask explicitly: "Open PR <branch> → GOALS-survey/CAFE?" and wait for a clear yes.
-  - Branches meant for GOALS start from `upstream/master` and never contain the project files (`CLAUDE.md`, `PROJECT_BRIEF.md`, `DESIGN.md`, environment files).
+  - Branches meant for GOALS start from `upstream/master` and never contain the project files (`CLAUDE.md`, `PROJECT_BRIEF.md`, `DESIGN.md`, `HISTORY.md`, environment files).
 - **No more pushes or PRs to GOALS** (decided 2026-11-14).
   - Fixes to GOALS bugs go only into `dev` on my fork.
   - My fork's `master` stays equal to GOALS `master`.
@@ -36,6 +37,7 @@
   - If a change made with co-authorship later goes to GOALS, make the commits for the GOALS PR fresh from `upstream/master`, without any Claude trailer, and check every commit for Claude trailers before pushing.
 - Stage files by explicit path only. **Never** use `git add -A`, `git add .` or `git commit -a`. The pre-sync folder holds many untracked personal and data files.
 - Commit in small steps, one logical change per commit, with plain messages that say what changed and why.
+- `HISTORY.md` is a project file and never goes to GOALS. Update it with every group of commits.
 
 ## 3. Minimal changes in M1
 - In M1 you may change code for exactly two reasons:
@@ -57,7 +59,7 @@
 
 ## 5. Folders
 - **Project folder:** the repo. Until the end of M1 that is `/Users/tanio/Sync/pywork/CAFE` (my pre-sync folder). After the freeze it is the fresh clone at the same path. It holds code and project files only.
-- **Work folder:** `/Users/tanio/pywork/cafe_work` holds comparison clones and worktrees, downloaded data, regression and profiling runs, and scratch scripts. Large generated data goes here, never into the repo.
+- **Work folder:** `/Users/tanio/pywork/cafe_work` holds comparison clones and worktrees, downloaded data, regression and profiling runs, and scratch scripts. Large generated data goes here, never into the repo. Its test log, `tests/TEST_LOG.md`, holds the steps taken only to make the tests possible: data downloads, test regions and their setup, extractions, checks of the data.
 - **Conda envs:** `~/miniforge3/envs` (`cafe-dev`, `cafe-legacy`).
 - **Data folders (read only):** `/Volumes/Gluon/lowz/goals/jwst/miri/mrs/data` and `/Volumes/Gluon/lowz/goals/jwst/nirspec/ifu/data`; for W2246, `/Volumes/Photon/highz/hotdogs/jwst/w2246/miri/mrs/stage3`, `/Volumes/Photon/highz/hotdogs/jwst/w2246/miri/mrs/mast/202611` and `/Volumes/Photon/highz/hotdogs/jwst/w2246/nirspec/ifu/processed`. Anything derived from them, such as CRETA extractions and fit outputs, goes to the work folder.
 - **Pre-sync folder** (my old working copy; after the freeze: `/Users/tanio/Sync/pywork/CAFE_presync_2026-11`): read only.
@@ -76,6 +78,7 @@
 ## 7. Decisions and biases
 - Biases, decisions and defaults awaiting my OK go into `PROJECT_BRIEF.md` → "Decisions & biases", dated (personal rule). Record a decision there only after I have approved it.
 - The brief records decisions and findings about CAFE and CRETA. Particularities of the test data are not recorded: the tests evaluate the code, not the data.
+- History, bugs and test records belong in `HISTORY.md`.
 - If something is unclear or ambiguous, ask before acting (personal rule).
 
 ## 8. Bringing in my local changes (decided 2026-11-14)
@@ -100,6 +103,6 @@
 - Code comments describe the code's intent, briefly.
 - A comment on a variable's definition may say what it holds and its units.
 - Comments never record a particular choice or decision made now (e.g. "for now", "only HST and ALMA", "as decided", "monochromatic only until…"), since those can be broadened later. Decisions and their reasons belong in `PROJECT_BRIEF.md`.
-- Comments never refer to milestones or other stages of development; that history belongs in PROJECT_BRIEF.md.
+- Comments never refer to milestones or other stages of development; that history, like bugs and test records, belongs in `HISTORY.md`.
 - Printed messages follow the same rule.
 - The rule applies retroactively, to every comment added or changed on `dev` since `legacy-2026-11`.
