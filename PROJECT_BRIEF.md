@@ -68,7 +68,6 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 - **The HOT–STB degeneracy** (decided 2026-11-19): goes here, with near-IR photometry, and to a NIRSpec + MIRI spectrum of NGC7469 (see "Later"). *(NIRSpec + MIRI part closed 2026-11-22: NIRSpec removes M4's MIRI-only valley; see the end of the NIRSpec + MIRI steps in `HISTORY.md`.)*
 - **GOALS JWST-only tests of CAFE (2026-11-26, my request; see "Decisions")**: NIRSpec + MIRI single extractions of two regions in each of five fields, to check that CAFE handles a range of spectra.
 - **Physics questions for me, decided with the GOALS fits in hand** (2026-11-27; the fits don't wait for them):
-  - (c): the shipped `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the ISRF (`Source_HOT = 'ISRF'`; `inpars_jwst_miri_AGN.ini` has `'AGN'`).
   - The line strengths are tied to `WRM_TAU` through the PAH extinction: `extPAH` dims the lines, and the shipped inpars files tie `PAH_TAU` to `WRM_TAU` (W2246 test, finding 3).
 
 ### M6 — Cube-fit performance and parallelisation
@@ -991,6 +990,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - *(Done 2026-11-27: commit `a220844`, approved 2026-11-27; test in M5, "Reworded error messages".)*
 - 2026-11-27: **DESIGN.md carries no milestone tags**; the history stays in `HISTORY.md` and in git. *(Done 2026-11-27: commit `c624e2e`, approved 2026-11-27.)*
 - 2026-11-27: **A misspelt `stitch_check` value is left as it is:** any value other than `True` counts as False, so the stop becomes a printed warning.
+- 2026-11-27: **In `inpars_jwst_nirspec-miri_AGN.ini`, HOT is heated by the AGN** (`Source_HOT = 'AGN'`), as in `inpars_jwst_miri_AGN.ini`. This settles (c), which leaves M5's physics questions.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
@@ -1059,7 +1059,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - The tables' ranges are wider than the bands' data, and narrow-line widths are fixed at that resolving power (`FitGamma_LIN_N = False`).
   - NIRSpec + MIRI (M5 step 2): G395H's table (to 6.00 µm) gives [S VII] 5.23, [Si VIII] 5.29, [Fe II] 5.34, [Fe VIII] 5.45, [Mg VII] 5.50, H₂ S(7) 5.51 and [Mg V] 5.61 µm (rest), on ch1-short data, a resolving power 10–13% too high, and [Fe II] 5.67 µm (ch1-medium) 28% too high.
   - Within MIRI, so also in R1: [P III] 17.89 and [Fe II] 17.94 µm +80% (ch3-long's table on ch4-short data), [Ne V] 24.32 µm +12%, H I 8.67 µm +11%.
-- 2026-11-19: **(c) The shipped `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the ISRF** (`Source_HOT = 'ISRF'`), where `inpars_jwst_miri_AGN.ini` uses `'AGN'`. Apart from `resolutions`, this is the only difference between the two files. Not acted on.
+- 2026-11-19: **(c) The shipped `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the ISRF** (`Source_HOT = 'ISRF'`), where `inpars_jwst_miri_AGN.ini` uses `'AGN'`. Apart from `resolutions`, this is the only difference between the two files. Not acted on. *(Changed 2026-11-27, my decision: `Source_HOT = 'AGN'`, as in `inpars_jwst_miri_AGN.ini`.)*
 - 2026-11-19: **In the NIRSpec + MIRI fit, HOT_TMP ends at its upper bound (1027.2) in all 10 fits, and the AGN disc takes 46% of the 5–6 µm continuum** (M5 step 2). STR ends at 0 and STB_010 at 1 (all 10 Myr). With the 1–5 µm data the hot dust reaches the top of its range and the disc fills in. HOT's range is my decision (kept in M4). Not acted on.
 - 2026-11-19: **ch4-long holds 27% of the NIRSpec + MIRI fit's χ²** (χ²/N 79; median residual −2.3%, a dip and a rise at 24–28 µm), as channel 4C held 39% of R1's at state B. Not acted on.
 - 2026-11-20: **`gauss_prof` adds a constant outside each Gaussian** (`component_model.py`). It samples the profile at −5 … +4.8σ and `np.interp` holds the end values beyond, so every line adds 3.7×10⁻⁶ of its peak at all shorter wavelengths and 9.9×10⁻⁶ at all longer ones. The fit's line model (`fLIN`) and the Gaussian opacities (`tau_gopc`) use it, and so do `init_feats`' peak guesses.
