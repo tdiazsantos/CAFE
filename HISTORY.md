@@ -1033,7 +1033,7 @@ Result 2026-11-06:
       | ch4-medium | 17.30 | 16.65 |
       | ch4-long | 23.53 | 24.00 |
       | all | 10.96 | 11.06 |
-- **W2246 test closed (2026-11-24, my decision).** It was a check of CAFE and CRETA, not a fit of W2246's science: no more W2246 runs. W2246's specific results above stay as they are. Its general findings:
+- **W2246 test closed (2026-11-24, my decision).** It was a check of CAFE and CRETA, not a fit of W2246's science: no more W2246 runs. W2246's fit results above stay as they are; its band values were removed on 2026-11-27 (CLAUDE.md §7). Its general findings:
   1. **CRETA's errors are too small in every band of both sources** (W2246 and NGC7469; added 2026-11-24, my decision). This sets CAFE's weights and inflates χ².
      - The scatter is 1.4826 × the MAD of successive differences / √2, per band, on the spectrum as `fit_spec` reads it.
      - It is about 2–6× CRETA's quoted errors in W2246 (1.9–6.0; `tests/M5/logs/fit_setup_W2246.txt`).

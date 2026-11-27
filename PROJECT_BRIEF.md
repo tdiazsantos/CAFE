@@ -882,7 +882,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Then 3 plain fits (j = 0, 1, 2), reported next to the first run (lines masked).
   - **No fit until the PSF arrives.**
   - Commit the brief, show me what a push of `dev` to my fork would publish, and stop.
-- 2026-11-24: **W2246 test closed** (see M5): it was to check CAFE and CRETA, not to fit W2246's science; no more W2246 runs. Only its general findings go in the brief; W2246's specific results stay as they are. **New milestone M8** after M7 (point-source cubes prepared before CRETA); it starts only after my approval.
+- 2026-11-24: **W2246 test closed** (see M5): it was to check CAFE and CRETA, not to fit W2246's science; no more W2246 runs. Only its general findings go in the brief; W2246's specific results stay as they are. *(Changed 2026-11-27: the rule on particularities of the test data (CLAUDE.md §7) replaces this for W2246's band values, which are removed; its fit results stay.)* **New milestone M8** after M7 (point-source cubes prepared before CRETA); it starts only after my approval.
 - 2026-11-24: **After the W2246 test.**
   - **Finding (1) is general:** CRETA's errors are too small in every band of both sources (see M5, finding 1).
   - **NIRSpec FWHM law:** read-only search for a published formula first, then my choice before any code (see "Later").
