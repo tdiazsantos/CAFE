@@ -991,6 +991,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-27: **DESIGN.md carries no milestone tags**; the history stays in `HISTORY.md` and in git. *(Done 2026-11-27: commit `c624e2e`, approved 2026-11-27.)*
 - 2026-11-27: **A misspelt `stitch_check` value is left as it is:** any value other than `True` counts as False, so the stop becomes a printed warning.
 - 2026-11-27: **In `inpars_jwst_nirspec-miri_AGN.ini`, HOT is heated by the AGN** (`Source_HOT = 'AGN'`), as in `inpars_jwst_miri_AGN.ini`. This settles (c), which leaves M5's physics questions.
+- 2026-11-27: **In `inpars_jwst_nirspec-miri_SB_and_AGN.ini`, HOT is heated by the AGN too** (`Source_HOT = 'AGN'`), as in the two AGN files.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
