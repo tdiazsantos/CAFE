@@ -993,7 +993,6 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-27: **Printed messages follow the comment rule** (CLAUDE.md §11, `b5dc267`): they say what the code expects or does, never what it used to do or what is planned. The two found (`creta.py:117`, `cube_preproc.py:238`) are reworded; every other message added or changed on `dev` since `legacy-2026-11` was checked.
   - *(Done 2026-11-27: commit `a220844`, approved 2026-11-27; test in M5, "Reworded error messages".)*
 - 2026-11-27: **DESIGN.md carries no milestone tags**; the history stays here and in git. *(Done 2026-11-27: commit `c624e2e`, approved 2026-11-27.)*
-- 2026-11-27: **The brief records decisions and findings about CAFE and CRETA; particularities of the test data are not recorded**: the tests evaluate the code, not the data (CLAUDE.md §7, `0404599`).
 - 2026-11-27: **A misspelt `stitch_check` value is left as it is:** any value other than `True` counts as False, so the stop becomes a printed warning.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
