@@ -56,6 +56,7 @@
 - Respect the units and conventions in `DESIGN.md`. If you find the docs or the code inconsistent, flag it.
 - **CAFE's units are fixed** (decided 2026-11-15): fluxes in Jy, wavelengths in µm. Never describe anything as depending on "flux units". When a result changes with the flux scale, describe it as depending on the source's flux level (brightness).
 - Precision is set by what matters physically (decided 2026-11-26). Flux comparisons use 0.1% (a tenth of the spectral error floor, so several such errors together stay below it); positions use 0.01″. Tolerances, thresholds and convergence criteria are no finer than that; don't write code or tests that ensure more precision than that.
+- Changes that can't alter results (the wording of messages and comments, names) need no test.
 
 ## 5. Folders
 - **Project folder:** the repo. Until the end of M1 that is `/Users/tanio/Sync/pywork/CAFE` (my pre-sync folder). After the freeze it is the fresh clone at the same path. It holds code and project files only.
