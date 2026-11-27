@@ -1095,8 +1095,8 @@ class cube_preproc:
 
 
     #%% Check the band-to-band stitching ratios of one aperture of the single extraction
-    # Each band's median over the overlap channels of calculateStitchRatios has the error 1.2533 x median(error) / sqrt(N),
-    # for its N valid channels; the ratio's S/N is 1 over the two medians' relative errors added in quadrature
+    # Each band's median over the overlap channels of calculateStitchRatios has the error 1.2533 x std / sqrt(N), from the
+    # scatter of its N valid channels; the ratio's S/N is 1 over the two medians' relative errors added in quadrature
     # @realData: The cubes, in the order of the stitching. (list)
     # @aperture_correction: Whether the spectra are PSF corrected. (boolean)
     # @idx: The aperture's index. (int)
@@ -1109,12 +1109,12 @@ class cube_preproc:
             relative_errors = []
             for cube, in_overlap in ((chA, np.array(chA.ls) >= chB.ls[0] - chB.CDELT3/2), (chB, np.array(chB.ls) <= chA.ls[-1] + chA.CDELT3/2)):
                 if aperture_correction:
-                    flux, error = np.array(cube.spectrum_PSF_corrected)[idx,:], np.array(cube.error_PSF_corrected)[idx,:]
+                    flux = np.array(cube.spectrum_PSF_corrected)[idx,:]
                 else:
-                    flux, error = np.array(cube.corrected_spectrum)[:,idx], np.array(cube.error)[:,idx]
+                    flux = np.array(cube.corrected_spectrum)[:,idx]
                 overlap_flux = flux[in_overlap & ~np.isnan(flux)]
                 if overlap_flux.size:
-                    relative_errors.append(1.2533 * np.nanmedian(error[in_overlap]) / np.sqrt(overlap_flux.size) / np.median(overlap_flux))
+                    relative_errors.append(1.2533 * np.std(overlap_flux) / np.sqrt(overlap_flux.size) / np.median(overlap_flux))
             if len(relative_errors) < 2:
                 print(f'WARNING: {ratio_name} is not measured (the bands do not overlap, or one has no valid data in the overlap) and is set to 1')
                 continue
