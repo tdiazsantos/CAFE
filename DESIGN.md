@@ -205,6 +205,7 @@ Both extractions read their parameters from the parameter file (`single_params.t
    - `calculateStitchRatios` gives, for each pair of adjacent bands, r = median(next band) / median(this band) over their overlap. It is 1.0 when they do not overlap or the overlap has no valid data.
    - `stitchSpectrum` (M3) multiplies band i by prod(r[i:]) / prod(r[ref:]), so every band lands on the flux level of the reference band `ref`. A gap is chained through with its ratio of 1.0.
    - `stitch_band` in the parameter file names the reference band as written in `cubes`, e.g. `ch1-short`. Default: the last entry of `cubes`. A name not in `cubes` stops the extraction with a `ValueError`.
+   - The single extraction checks every ratio of every aperture (`checkStitchRatios`). A ratio outside 0.5–2 stops it with a `ValueError` that names the bands, the aperture, the ratio and `stitch_check`; with `stitch_check = False` (default True) the same message is a warning. A ratio with S/N < 3, or one not measured (set to 1.0), gives a warning. The S/N takes each band's median over the overlap with the error 1.2533 × median(error) / √N, N its valid channels. The grid extraction has no check.
    - The single and grid extractions use the same code. The grid stitches every band, the last one included (before M3 it appended the last band unstitched).
    - `Flux` and `Err` are unstitched. `Flux_st` and `Err_st` carry the stitching factors.
 3. **Environment:** the results depend on the photutils version (see the brief, "Biases", 2026-11-15).

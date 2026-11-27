@@ -102,6 +102,8 @@ class creta:
             sel_cubes = [sel_cube.strip(' ') for sel_cube in sel_cubes]
             # The band whose flux level the stitched spectrum keeps (default: the last one)
             stitch_ref_idx = sel_cubes.index(params.get('stitch_band', sel_cubes[-1]).split("#")[0].strip())
+            # Whether a stitching ratio outside the accepted range stops CRETA (else a warning)
+            stitch_check = params.get('stitch_check', 'True').split("#")[0].strip() == 'True'
 
             # Store remaining parameters
             params['point_source'] = params['point_source'].split("#")[0].replace(" ","")
@@ -191,6 +193,7 @@ class creta:
         print('########################################')
         print('Cubes: '+str(sel_cubes))
         print('Stitching reference band: '+sel_cubes[stitch_ref_idx])
+        print('Stitching check: '+str(stitch_check))
         print('Aperture radii: '+str(user_rs_arcsec)+' (arcsec)')
         print('RA,δ: ['+str(user_ra_sex)+','+str(user_dec_sex)+'] (degrees)')
         print('Point Source: '+str(point_source))
@@ -364,6 +367,8 @@ class creta:
             s_ratios = realData_all[0].preprocess.calculateStitchRatios(realData_all, aperture_correction, aperi, False)
             all_s_ratios.append(s_ratios)
         print('Stitch ratios:', all_s_ratios)
+        for aperi, s_ratios in enumerate(all_s_ratios):
+            preprocess.checkStitchRatios(realData_all, aperture_correction, aperi, s_ratios, user_rs_arcsec[aperi], stitch_check)
 
         dfs_alls = []
         meta_alls = []

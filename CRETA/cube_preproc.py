@@ -31,6 +31,11 @@ MIRI_MRS_SHORTEST_UM = 4.9  # where MIRI MRS starts (ch1-short)
 # CENTER_CONVERGENCE_PIX pixels, at most MAX_BOX_REPLACEMENTS times
 CENTER_CONVERGENCE_PIX = 0.1
 MAX_BOX_REPLACEMENTS = 10
+# Stitching check of the single extraction: a band-to-band ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA
+# (with stitch_check = False, a warning), and one with S/N below STITCH_MIN_SIGNAL_TO_NOISE gives a warning
+STITCH_RATIO_MIN = 0.5
+STITCH_RATIO_MAX = 2.
+STITCH_MIN_SIGNAL_TO_NOISE = 3.
 
 # import ipdb
 
@@ -1087,6 +1092,40 @@ class cube_preproc:
         allRatio.append(1.)
 
         return allRatio
+
+
+    #%% Check the band-to-band stitching ratios of one aperture of the single extraction
+    # Each band's median over the overlap channels of calculateStitchRatios has the error 1.2533 x median(error) / sqrt(N),
+    # for its N valid channels; the ratio's S/N is 1 over the two medians' relative errors added in quadrature
+    # @realData: The cubes, in the order of the stitching. (list)
+    # @aperture_correction: Whether the spectra are PSF corrected. (boolean)
+    # @idx: The aperture's index. (int)
+    # @ratios: The aperture's stitching ratios, from calculateStitchRatios. (list)
+    # @aperture_r: The aperture's radius [arcsec]. (float)
+    # @stitch_check: Whether a ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA (else a warning). (boolean)
+    def checkStitchRatios(self, realData, aperture_correction, idx, ratios, aperture_r, stitch_check):
+        for chA, chB, ratio in zip(realData[:-1], realData[1:], ratios):
+            ratio_name = f'Stitching ratio {chB.name_band} / {chA.name_band} of the r = {aperture_r}" aperture'
+            relative_errors = []
+            for cube, in_overlap in ((chA, np.array(chA.ls) >= chB.ls[0] - chB.CDELT3/2), (chB, np.array(chB.ls) <= chA.ls[-1] + chA.CDELT3/2)):
+                if aperture_correction:
+                    flux, error = np.array(cube.spectrum_PSF_corrected)[idx,:], np.array(cube.error_PSF_corrected)[idx,:]
+                else:
+                    flux, error = np.array(cube.corrected_spectrum)[:,idx], np.array(cube.error)[:,idx]
+                overlap_flux = flux[in_overlap & ~np.isnan(flux)]
+                if overlap_flux.size:
+                    relative_errors.append(1.2533 * np.nanmedian(error[in_overlap]) / np.sqrt(overlap_flux.size) / np.median(overlap_flux))
+            if len(relative_errors) < 2:
+                print(f'WARNING: {ratio_name} is not measured (the bands do not overlap, or one has no valid data in the overlap) and is set to 1')
+                continue
+            signal_to_noise = 1. / np.hypot(*relative_errors)
+            if signal_to_noise < STITCH_MIN_SIGNAL_TO_NOISE:
+                print(f'WARNING: {ratio_name}: {ratio:.4g} with S/N {signal_to_noise:.2g}, below {STITCH_MIN_SIGNAL_TO_NOISE:g}')
+            if not STITCH_RATIO_MIN <= ratio <= STITCH_RATIO_MAX:
+                message = f'{ratio_name}: {ratio:.4g}, outside {STITCH_RATIO_MIN:g}-{STITCH_RATIO_MAX:g} (stitch_check)'
+                if stitch_check:
+                    raise ValueError(message)
+                print('WARNING: ' + message)
 
 
     #%%

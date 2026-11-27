@@ -55,6 +55,7 @@ Single Extraction parameters:
 ```background```: Whether to perform a background annulus subtraction prior to aperture photometry.<br/>
 ```r_ann_in```: When background subtraction is requested, the inner radius of the annulus [arcsec]. For a point source it is set at ```lambda_ap```, scales like the aperture, and moves inward in any plane where the ring would leave the largest circle around the source inside the cube's field, but never inside the aperture (such a plane gets a NaN background). Ignored otherwise.<br/>
 ```width```: When background subtraction is requested, the width of the annulus [arcsec], the same at every wavelength; it must be > 0 for a point source. Ignored otherwise.<br/>
+```stitch_check```: Whether a band-to-band stitching ratio outside 0.5-2 stops the extraction with an error (True, the default) or only prints a warning (False). A ratio with S/N below 3, or one that cannot be measured (the bands do not overlap, or one has no valid data in the overlap) and is set to 1, prints a warning either way.<br/>
 ```aperture_type```:  Aperture type: 0 for Circular, 1 for Rectangular.<br/>
 ```convolve:```:  Not currently supported. Whether to onvolve the cubes to a given resolution (PSF size at a given wavelength).<br/>
 
@@ -92,6 +93,7 @@ Grid Extraction parameters:
 | background           |  False |    bool|
 | r_ann_in             |   None |   float|
 | ann_width            |   None |   float|
+| stitch_check         |   True |    bool|
 | aperture_type        |      0 |     int|
 | convolve             | False |     bool|
 
