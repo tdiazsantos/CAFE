@@ -797,7 +797,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Say what happens in a plane where the annulus has too few pixels, and propose the multiple and the minimum number of pixels.
   - Test it on synthetic data with known truth: a point source on a known, spatially flat background of either sign, in cubes with small fields. The background must be recovered and the source flux unchanged.
   - For W2246: which cone radius at 5.4 µm is about one FWHM of MIRI's PSF there, and whether the annulus then fits in all 12 bands.
-  - *(Done 2026-11-23: commit `9017022`, waiting for my review; the multiple and the minimum under "Awaiting my OK".)*
+  - *(Done 2026-11-23: commit `9017022`, approved 2026-11-23 with the multiple and the minimum; see the next entry.)*
 - 2026-11-23: **Commit `9017022` approved:** CRETA's per-plane annulus for point sources, with the multiple 2 (`r_ann_in = 2 × user_r_ap`) and a minimum of 50 valid annulus pixels per plane.
   - For when W2246's PSF arrives: compute the aperture correction with the same cone and annulus as the data. MIRI's real PSF wings put some of the source's light in the annulus (see "CRETA aperture-correction path").
   - Next, its own commit on top of `9017022` for my review, with the W2246 extraction on hold: for point sources, scale the cone and the annulus's inner radius with the PSF's FWHM instead of with wavelength, r(λ) = r_ap × FWHM(λ) / FWHM(λ_ap), so the aperture stays a fixed number of FWHM.
@@ -806,7 +806,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
     - FWHM(λ_ap) comes from the instrument that covers λ_ap. Extended sources unchanged.
   - Test it on synthetic data with known truth: Gaussian point sources whose FWHM follows Law et al. The fraction of flux in the cone must be the same at every wavelength, and is shown varying before the change. NGC7469's extractions must stay bit-identical.
   - For W2246, r_ap = 0.2842″ at 5.4 µm (one FWHM) and r_ann_in = 0.5684″ (two FWHM): say how they fit in all 12 bands.
-  - *(Done 2026-11-23: commit `2818075`, waiting for my review; my choices in it are under "Awaiting my OK".)*
+  - *(Done 2026-11-23: commit `2818075`, approved 2026-11-23 with my choices in it; see the next entry.)*
 - 2026-11-23: **Commit `2818075` approved**, with its three choices:
   - NIRSpec cones keep r_ap × λ/λ_ap, even when λ_ap lies in MIRI;
   - a MIRI cube with `lambda_ap` below 4.9 µm stops with a `ValueError`;
@@ -840,7 +840,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
     - `MIN_ANNULUS_PIXELS` becomes 20.
   - Update the parameter-file comments, README and DESIGN.md; adapt the synthetic annulus test (fixed width, pull-in, 20-pixel minimum); NGC7469's extractions must stay byte-identical.
   - For W2246, with r_ap = 0.4263″ and r_ann_in = 0.8526″ (3 FWHM) at 5.4 µm: per band, the cone, the ring's inner and outer edges (and where it was pulled in), the fewest pixels and any NaN planes.
-  - *(Done 2026-11-23: commit `2383c67`, waiting for my review; my choices in it are under "Awaiting my OK".)*
+  - *(Done 2026-11-23: commit `2383c67`, approved 2026-11-23 with my choices in it; see the next entry.)*
 - 2026-11-23: **Commit `2383c67` approved**, with its three choices: `ann_width` ≤ 0 with a point source stops with a `ValueError`; "no room" means the fitted inner edge inside the largest cone radius; and the per-band messages.
   - **Next, step 1:** re-extract W2246 from the `c1003` cubes:
     - centring at 8.0 µm with CRETA's centring; `point_source = True`, r_ap = 0.4263″ at 5.4 µm (1.5 FWHM);
@@ -1081,7 +1081,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-23: **CRETA's background annulus is fixed in arcsec** (`doBackgroundSubtraction`, `cube_handler.py`).
   - One annulus (`r_ann_in`, `ann_width`) is used at every wavelength and in every cube, even for a point source. The lines that would scale it with wavelength for point sources are commented out.
   - With a cone that grows with wavelength, the annulus must start beyond the largest cone radius and still fit inside the smallest field.
-  - Not acted on. *(2026-11-23: changed for point sources by commit `9017022`, awaiting my review; see "Awaiting my OK".)*
+  - Not acted on. *(2026-11-23: changed for point sources by commit `9017022`, approved 2026-11-23.)*
 - 2026-11-23: **WISE W4 overestimates red sources** (WISE All-Sky Explanatory Supplement, sec. IV.4.h, last updated 2017-08-07; read on IRSA).
   - For F_ν ∝ ν^−α with α ≥ 1, the catalogued W4 flux needs about an 8–10% correction downward; the Supplement's example decreases it by 8%. The stated cause is the uncertain calibration of W4's relative spectral response.
   - Brown et al. (2014, PASA 31, 49) explain the residuals by scaling the W4 response's wavelengths by 1.033, which puts W4's effective wavelength at 22.8 µm (nominal isophotal 22.08 µm). They caution that this may not be unique.

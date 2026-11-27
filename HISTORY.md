@@ -347,7 +347,7 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
   - Related to G11: the single extraction looks for the PSF centroids in `centroids/`, while the repo folder is `PSF_centroids/`.
   - Related to G11: the writers for missing PSF tables (`userAPI.py:130`, `:152`, `:187`) write to paths relative to the current directory.
 - **G14: the dust emissivity jumps in temperature** (logged 2026-11-17; found in M4 stage 2). `grain_totemissivity` (`dustgrainfunc.py`, non-FASTTEMP branch) interpolates log j linearly in log T between the two grid temperatures nearest to T (`np.argsort(tdiff)[:2]`), not the two that bracket T. The grid (`cafe_helper.py`: `geomspace(33, 1780, 30) − 30`) is not uniform in log T, so in part of each interval the code extrapolates from the pair on one side, and j jumps where the pair changes, at T = √(T₍ᵢ₋₁₎T₍ᵢ₊₁₎): 28 temperatures. Median jump over R1's observed range: a factor 17 at 6.35 K, 46% at 12.5 K, 13% at 19.1 K, 5% at 26.6 K, 1% at 56 K, 0.2% at 649.5 K. Fits stop on the jumps (M4 stage 2: R2's HOT_TMP at 649.49 K; R1's lowest χ² with COO_TMP at 6.35 K). Same code and grid in GOALS `master` (`ca10c84`). Failing case: `tests/M4/emissivity_jumps.py` (work folder). *(Fixed on `dev` 2026-11-18, commit `93a90dc`, approved 2026-11-18; test `tests/M4/test_G14_emissivity.py`. No PR to GOALS.)*
-- **G15: `mask_spec` drops every channel with flux < 0** (logged 2026-11-19; first noted 2026-11-18, see "Biases"). Both branches (cube, `cafe_lib.py:91`; 1-D, `:104`, at `84dc4c1`) add `(data.fluxes < 0)` to the mask, which was never intended. In a faint spectrum or spaxel whose noise reaches below 0, the fit sees only the channels where the noise is positive and fits data biased high, more so the fainter the source. Same code in GOALS `master` (`ca10c84`, `cafe_lib.py:90`, `:103`). Failing case and test in `tests/mask_spec/` (work folder): at S/N 1 per channel `mask_spec` dropped 16% of the channels and the level fitted to the rest was 1.29× the truth (2.02× at S/N 0.5, 1.03× at S/N 2, 1.00 from S/N 5 up); three CAFE fits of a faint synthetic spectrum (S/N 1) gave a continuum 1.23–1.28× the truth before the fix and 0.95–0.99× after. *(Fixed on `dev` 2026-11-19, commit `3fd7e7e`, awaiting my approval. No PR to GOALS.)*
+- **G15: `mask_spec` drops every channel with flux < 0** (logged 2026-11-19; first noted 2026-11-18, see "Biases"). Both branches (cube, `cafe_lib.py:91`; 1-D, `:104`, at `84dc4c1`) add `(data.fluxes < 0)` to the mask, which was never intended. In a faint spectrum or spaxel whose noise reaches below 0, the fit sees only the channels where the noise is positive and fits data biased high, more so the fainter the source. Same code in GOALS `master` (`ca10c84`, `cafe_lib.py:90`, `:103`). Failing case and test in `tests/mask_spec/` (work folder): at S/N 1 per channel `mask_spec` dropped 16% of the channels and the level fitted to the rest was 1.29× the truth (2.02× at S/N 0.5, 1.03× at S/N 2, 1.00 from S/N 5 up); three CAFE fits of a faint synthetic spectrum (S/N 1) gave a continuum 1.23–1.28× the truth before the fix and 0.95–0.99× after. *(Fixed on `dev` 2026-11-19, commit `3fd7e7e`, approved 2026-11-19. No PR to GOALS.)*
 - **G16: `get_model_fluxes` stops with a `NameError` when `PAH_FLX = 0` and lines are in the fit** (logged 2026-11-24; found by reading, from the W2246 test's finding 3).
   - With the PAH component off, `extPAH` was set only when `comps` was True (`cafe_lib.py:872` at `c946aab`).
   - But `fLIN = extPAH ×` the Gaussians (`:1013`) needs it in both paths, so the fit's objective (`comps=False`) raised `UnboundLocalError`.
@@ -680,10 +680,10 @@ Result 2026-11-06:
 
 ### M5 — Fits with real photometry *(approved 2026-11-19)*
 
-- **Step 1 (approved 2026-11-19): NGC7469 NIRSpec + MIRI with CRETA's single extraction** (see "Decisions"). *(Done 2026-11-19, waiting for my review; no fits. Work folder: `tests/M5/`, `extractions/NGC7469_NIRSpec+MIRI/`.)*
+- **Step 1 (approved 2026-11-19): NGC7469 NIRSpec + MIRI with CRETA's single extraction** (see "Decisions"). *(Done 2026-11-19, approved 2026-11-19; no fits. Work folder: `tests/M5/`, `extractions/NGC7469_NIRSpec+MIRI/`.)*
   - **Result:** 20,714 channels, 0.966–28.603 µm (observed).
     - CRETA's warning that the three NIRSpec bands "contain all NaNs" is false: it looks only at each band's first plane (see "Biases").
-- **Step 2 (approved 2026-11-19): 10 plain fits of the NIRSpec + MIRI spectrum** (see "Decisions"). *(Done 2026-11-19, waiting for my review. Work folder: `tests/M5/` (`resolution_check.py`, `m5_fit.py`, `run_fit.sh`, `m5_summary.py`), fits in `out/j<j>/`, logs in `logs/`.)*
+- **Step 2 (approved 2026-11-19): 10 plain fits of the NIRSpec + MIRI spectrum** (see "Decisions"). *(Done 2026-11-19, approved 2026-11-20. Work folder: `tests/M5/` (`resolution_check.py`, `m5_fit.py`, `run_fit.sh`, `m5_summary.py`), fits in `out/j<j>/`, logs in `logs/`.)*
   - **Setup:**
     - `NGC7469_NIRSpec+MIRI_SingleExt_r1.5as_cube.fits` (step 1), z = 0.0163, `read_spec(ignore_DQ=True, flux_scale = 1 + j × 10⁻⁷)`, j = 0…9; 17,730 channels fitted.
     - Inpars: `tests/M5/params/inpars_jwst_nirspec-miri_AGN_M5.ini`, a copy of the shipped `inpars_jwst_nirspec-miri_AGN.ini` with two lines changed: `Source_HOT = 'AGN'`, `STR_FLX = 0.2, True, 0., 2.` (STR_TAU stays fixed at 0).
@@ -702,7 +702,7 @@ Result 2026-11-06:
     - With the 1–5 µm data the fit is in neither of R1's states: the AGN disc, at 0 in R1, takes 46%, HOT is at its upper temperature bound, and STB is small.
   - **χ² per band** (best fit): ch4-long 27% (χ²/N 79), G140H 20%, G235H 15%, ch3-short 12% (χ²/N 39); every other band ≤ 5%.
   - Cost (information only): 6.3–16.7 min per fit, 38 min for the 10 at 3 at a time; peak memory 0.8 GB.
-- **Fixes (a) and (b), and the HOT_TMP check (approved 2026-11-20)** (see "Decisions"). *(Done 2026-11-20, waiting for my review. Work folder: `tests/M5/` (`dq_check.py`, `extract.py` with an output-folder argument, `dq_compare.py`, `resolving_power_test.py`, `hot_tmp_check.py`, `line_pedestal_check.py`); the redone extraction in `extractions/NGC7469_NIRSpec+MIRI_dqfix/`; logs in `logs/`.)*
+- **Fixes (a) and (b), and the HOT_TMP check (approved 2026-11-20)** (see "Decisions"). *(Done 2026-11-20, approved 2026-11-20. Work folder: `tests/M5/` (`dq_check.py`, `extract.py` with an output-folder argument, `dq_compare.py`, `resolving_power_test.py`, `hot_tmp_check.py`, `line_pedestal_check.py`); the redone extraction in `extractions/NGC7469_NIRSpec+MIRI_dqfix/`; logs in `logs/`.)*
   - **(a), commit `a1ff60a`:** `getApertureDQList` takes the maximum DQ over the pixels the aperture overlaps (`mask.cutout(DQ)[mask.data > 0]`).
     - Not `ApertureMask.get_values` as proposed: that weights each pixel by its overlap, so a half-covered pixel with DQ 513 gives about 250. The pixels are the same.
     - Synthetic DQ planes (21 × 21, r = 3 px): flagged pixels only in the square's corners give DQ 513 before the fix (the failing case) and 0 after. A flagged pixel inside the circle, or partly covered, gives 513 and a NaN flux; one outside gives 0.
@@ -728,7 +728,7 @@ Result 2026-11-06:
       - AGN SED: silicate mass kept 59% at 571.6 K, 9% at 750 K, ≈ 0 from 865 K. Carbon mass kept 72% at 571.6 K, 44% at 1027.2 K, 32% at 1148.3 K, 10% at 1322 K, none at 1521.3 K. The ISRF is similar.
       - HOT's shape as the fit sees it (AGN): its ν F_ν peak stays at 2.2–2.3 µm from 800 to 1148 K. F_ν(2 µm)/F_ν(5 µm) is 1.42 at 800 K, 1.66 at 1027.2 K and 1.71 at 1148.3 K. Above that it falls again (1.46 at 1200 K, 1.04 at 1322 K), as only the large grains are left. From 1521.3 K on, HOT is a flat F_ν (see "Biases"). ISRF: 1.77 at 1027.2 K, 1.84 at 1148.3 K.
       - So the bound sits near the hottest-looking HOT the model can make: raising it gains at most 3–4% in F_ν(2)/F_ν(5), up to 1148 K. No T_bb gives grains above 1400 K, because carbon is cut at the silicates' 1400 K and its own 1750 K (`sSubCar`) is unused (see "Biases"). *(Carbon is cut at 1750 K since `076adbd`; see below.)*
-- **Review of (a) and (b); carbon at 1750 K; HOT_TMP up to 1750 K in a work-folder copy (approved 2026-11-20)** (see "Decisions"). *(Done 2026-11-20, waiting for my review. Work folder: `tests/M5/` (`resolving_power_test.py` section 4, `band_table_test.py`, `carbon_sublimation_test.py`, `hot1750_summary.py`; `m5_fit.py` and `run_fit.sh` take a run set); fits in `out/hot1750_j<j>/`; logs in `logs/`.)*
+- **Review of (a) and (b); carbon at 1750 K; HOT_TMP up to 1750 K in a work-folder copy (approved 2026-11-20)** (see "Decisions"). *(Done 2026-11-20, approved 2026-11-20. Work folder: `tests/M5/` (`resolving_power_test.py` section 4, `band_table_test.py`, `carbon_sublimation_test.py`, `hot1750_summary.py`; `m5_fit.py` and `run_fit.sh` take a run set); fits in `out/hot1750_j<j>/`; logs in `logs/`.)*
   - **`bandname` keyword, commit `5f3a533`:** `bandname=None` is the last keyword of `CAFE_param_generator` and of `init_feats`. `None` keeps today's rule (the first table whose range holds the line). The five call sites in `cafe.py` pass it by keyword.
     - Fix (b)'s test passes unchanged. Without `bandname`, the old arguments give the old NIRSpec + MIRI starting object bit for bit (511 parameters).
   - **NIRSpec tables in `SB_and_AGN`, commit `173f758`:** `g140h` and `g235h` before `g395h`.
@@ -801,7 +801,7 @@ Result 2026-11-06:
     - So both extractions stayed at M3's position, while CRETA's metadata says `Centering: True`.
   - **Stitching ratios** (CRETA's, band n+1 / band n over their overlap, ch1-short → ch4-long):
     - The negative one is ch1-medium → ch1-long (6.53–6.63 µm). Every band from ch1-long on is scaled through it, so the stitched spectrum changes sign from ch1-long on.
-  - **CRETA's per-plane annulus for point sources, commit `9017022`** (2026-11-23, my request; waiting for my review; see "Awaiting my OK").
+  - **CRETA's per-plane annulus for point sources, commit `9017022`** (2026-11-23, my request; approved 2026-11-23; see "Decisions").
     - **The change:** with `point_source = True` and background subtraction on, each plane's annulus starts at `r_ann_in` scaled with wavelength like the cone, and ends at the largest circle around the source inside the cube's field (`getFieldRadii`).
       - A plane whose annulus has fewer than 50 valid pixels, or no room, gets a NaN background and flux.
       - Extended sources keep the fixed annulus.
@@ -817,7 +817,7 @@ Result 2026-11-06:
       - The annulus fits in all 12 bands, in every plane with data: at least 98 valid pixels (ch4-long), 172–690 in the others.
       - The largest multiple with at least 50 pixels everywhere is 2.2, set by ch4-long.
     - *(Approved 2026-11-23; see "Decisions".)*
-  - **CRETA scales point-source cones with the PSF's FWHM, commit `2818075`** (2026-11-23, my request; waiting for my review; see "Awaiting my OK").
+  - **CRETA scales point-source cones with the PSF's FWHM, commit `2818075`** (2026-11-23, my request; approved 2026-11-23; see "Decisions").
     - **The change:** r(λ) = r_ap × FWHM(λ) / FWHM(λ_ap) for the cone, and so for the annulus's inner radius, with the FWHM law chosen from each cube's `INSTRUME`.
       - MIRI MRS follows Law et al. 2023, with FWHM(λ_ap) from MIRI; a `lambda_ap` below 4.9 µm stops with a `ValueError`.
       - NIRSpec keeps FWHM ∝ λ, as before. Extended sources are unchanged.
@@ -837,7 +837,7 @@ Result 2026-11-06:
       - The annulus fits all 12 bands in every plane with data, with at least 213 valid pixels (ch4-long; 252–687 in the others).
       - Every band would also allow a multiple of 3 (the largest tested).
     - *(Approved 2026-11-23 with its three choices; the synthetic cubes under `tests/M5/fwhm/` deleted, my request.)*
-  - **CRETA's fixed-width background ring for point sources, commit `2383c67`** (2026-11-23, my request; waiting for my review; see "Awaiting my OK").
+  - **CRETA's fixed-width background ring for point sources, commit `2383c67`** (2026-11-23, my request; approved 2026-11-23; see "Decisions").
     - **The change:** for a point source, the ring is `ann_width` wide at every wavelength.
       - Its inner edge is `r_ann_in` at `lambda_ap`, scaled like the cone.
       - Where the ring would leave the largest circle around the source inside the field, it moves inward just enough to fit, but never inside the cone. A plane with no room outside the cone gets a NaN background and flux.
