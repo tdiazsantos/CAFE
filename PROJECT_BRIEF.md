@@ -1009,16 +1009,23 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
         - (c0): every spectrum within 0.1% of today's (largest difference 0). (b), (d) and (e) as before.
       - Regression, NGC7469, centring off (the same four comparisons): fluxes and errors agree within 0.1% (largest difference 0); wavelengths, band names, radii and DQ are equal; the header changes are those listed above.
       - The GOALS real-data runs were not repeated with the 0.1-pixel criterion.
-  - **Stitching check in CRETA's single extraction, commit `712ca70`** (2026-11-27, my decisions under "Decisions"; waiting for my review). Work folder: `tests/M5/stitch_check/` (`test_stitch_check.py`, `regression.py`); logs `tests/M5/logs/test_stitch_check_{before,after}.txt` and `stitch_check_regression.txt`.
-    - Synthetic MIRI cubes: ch1-short, ch1-medium, ch1-long and ch2-short, with 0.13″ pixels and 0.002 µm planes. A 1 mJy point source, flat in wavelength, times a known factor per band; no noise in the data. ERR is 1 MJy/sr per pixel (ratio S/N about 1,500) or 1,000 MJy/sr (S/N 1.5). An r = 0.5″ cylinder, no centring, no background, stitching reference ch1-short.
-    - Before (`839f000`): CRETA runs every case to the end, with no error and no warning; 8 of 13 checks fail (the 5 that pass check what both versions do).
-    - After: 14 PASS, 0 FAIL.
+  - **Stitching check in CRETA's single extraction, commits `712ca70` and `7c08580`** (2026-11-27, my decisions under "Decisions"; waiting for my review). Work folder: `tests/M5/stitch_check/` (`test_stitch_check.py`, `regression.py`); logs `tests/M5/logs/test_stitch_check_{before,712ca70,after}.txt` and `stitch_check_regression.txt`. *(Rerun 2026-11-27 for `7c08580`, with the S/N from the scatter of the flux and the case with the reference in the middle; it replaces the first run's 14 checks.)*
+    - Synthetic cubes on one wavelength grid (0.002 µm planes, 0.13″ pixels): MIRI ch1-short, ch1-medium, ch1-long and ch2-short, and NIRSpec G395H (4.50–5.27 µm). A 1 mJy point source, flat in wavelength, times a known factor per band; no noise. ERR 1 MJy/sr. An r = 0.5″ cylinder, no centring, no background, stitching reference ch1-short.
+    - The low-S/N case multiplies each plane by 1 + 4 s, with s a sawtooth from −1 to 1 with a period of 41 channels, the same at each wavelength in both bands. Each overlap holds one full period, so its median is the channel with s = 0: the ratio stays 1.2, with S/N 1.5.
+    - Before (`839f000`): CRETA runs every case to the end, with no error and no warning; 9 of 16 checks fail (the 7 that pass check what both versions do).
+    - `712ca70` (S/N from the error arrays): 14 PASS, 2 FAIL. The two low-S/N checks fail: with ERR 1 MJy/sr the S/N is high and no warning is printed.
+    - `7c08580`: 16 PASS, 0 FAIL.
       - A ratio of 2.5 stops CRETA with `Stitching ratio ch1_MEDIUM / ch1_SHORT of the r = 0.5" aperture: 2.5, outside 0.5-2 (stitch_check)`, and no spectrum is written.
       - With `stitch_check = False`: the same message, once, as a warning. The spectrum equals the one from before the check (largest difference 0), and ch1-long / ch1-medium (1.1) gives no warning.
-      - A ratio of 1.2 with ERR 1,000 MJy/sr: a warning with S/N 1.5, equal to the S/N computed from the csv (1.515).
+      - A ratio of 1.2 with the sawtooth scatter: a warning with S/N 1.5, equal to the S/N computed from the scatter of the csv's flux (1.527).
       - No overlap (ch1-short, ch2-short), and no valid data in the overlap (ch1-medium's overlap planes with DQ = 1): a warning that the ratio is not measured and set to 1.
+      - Reference in the middle (G395H 0.25, ch1-short 1, ch1-medium 2.5, ch1-long 0.75, `stitch_check = False`): one warning per join, naming ch1_SHORT / G395H with 4, ch1_MEDIUM / ch1_SHORT with 2.5, and ch1_LONG / ch1_MEDIUM with 0.3.
     - Regression, NGC7469, centring off, `stitch_check` by default: the 12 MIRI cubes at 0.5″ with and without background, and NIRSpec + MIRI at 1.5″. No stitching warning. Every flux and error is identical (largest difference 0), and the headers are identical; only the csv's PSF-path line differs, as it names the checkout.
+      - Rerun 2026-11-27 on the code of `7c08580` and `a220844`: the same result.
     - The aperture-correction branch of `checkStitchRatios` is not tested (that path is a separate item; see "CRETA aperture-correction path").
+  - **Reworded error messages, commit `a220844`** (2026-11-27, waiting for my review). `tests/M5/messages/test_messages.py`; logs `tests/M5/logs/test_messages_{712ca70,after}.txt`.
+    - Inputs: a parameter file with `lambda_cent` (on the synthetic cubes of the stitching check), and `getRpixPointSource` for a MIRI cube with λ_ap = 4.5 µm.
+    - On `712ca70` both errors are raised with the old text (2 FAIL); after, with the new text (2 PASS).
 
 ### M6 — Cube-fit performance and parallelisation
 - **First item (logged 2026-11-19): R2's fits at the 50 K wall.** In the M4 baseline, 2 of 10 R2 plain fits ended at the 50 K wall between the COO and WRM ranges (WRM_TMP at its lower bound, COO_TMP 48.3 K), with χ² 2.6× the best (see "Biases", 2026-11-18). M6's cube fits will show how often this happens. The candidate remedy is the ratio constraint on the dust temperatures under "Later".
@@ -1424,7 +1431,8 @@ cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/e
 cd /Users/tanio/pywork/cafe_work/tests/M5/centring && ~/miniforge3/envs/cafe-dev/bin/python -W ignore real_compare.py > ../logs/centring_real_compare.txt   # M5: the report on real_runs.py's outputs
 cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python tests/M5/centring/real_runs.py regression > tests/M5/logs/centring_regression_runs_fixes.txt 2>&1   # M5: the NGC7469 regression only, after the fixes of ee068a1 (sections: regression, goals; default both)
 cd /Users/tanio/pywork/cafe_work/tests/M5/centring && ~/miniforge3/envs/cafe-dev/bin/python -W ignore real_compare.py regression > ../logs/centring_regression_compare_fixes.txt   # M5: its report (fluxes and errors within 0.1%, the other arrays equal; sections as for real_runs.py)
-cd /Users/tanio/pywork/cafe_work/tests/M5/stitch_check && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/stitch_check_before ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_stitch_check.py /Users/tanio/pywork/cafe_work/cmp/stitch_check_before before > ../logs/test_stitch_check_before.txt 2>&1   # M5: stitching check on synthetic cubes, failing case (cmp/stitch_check_before: git archive of 839f000's CRETA and CAFE); then the same with PYTHONPATH and checkout /Users/tanio/Sync/pywork/CAFE and "after" (log test_stitch_check_after.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5/stitch_check && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/stitch_check_before ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_stitch_check.py /Users/tanio/pywork/cafe_work/cmp/stitch_check_before before > ../logs/test_stitch_check_before.txt 2>&1   # M5: stitching check on synthetic cubes, failing case (cmp/stitch_check_before: git archive of 839f000's CRETA and CAFE); then the same with PYTHONPATH and checkout /Users/tanio/Sync/pywork/CAFE and "after" (log test_stitch_check_after.txt), and with cmp/stitch_check_712ca70 (git archive of 712ca70's CRETA and CAFE) and "712ca70" (log test_stitch_check_712ca70.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5/messages && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_messages.py /Users/tanio/Sync/pywork/CAFE > ../logs/test_messages_after.txt 2>&1   # M5: the reworded lambda_cent and lambda_ap errors; the same with cmp/stitch_check_712ca70 (log test_messages_712ca70.txt)
 cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python tests/M5/stitch_check/regression.py > tests/M5/logs/stitch_check_regression.txt 2>&1   # M5: NGC7469 regression for the stitching check, 839f000 against the repo
 cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore regions.py > ../logs/goals_regions.txt   # M5 GOALS: main sources, extra-nuclear candidates, sizes at 5.4 um; figures/<field>.png
 cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore scatter_check.py /Users/tanio/pywork/cafe_work/extractions/NGC7469_NIRSpec+MIRI_dqfix/ NGC7469_NIRSpec+MIRI_SingleExt_r1.5as_cube.fits 0.0163 > logs/scatter_check_NGC7469.txt   # M5: channel-to-channel scatter / CRETA's errors per band, read as fit_spec reads it
@@ -2046,10 +2054,16 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-27: **Stitching check in CRETA's single extraction.**
   - For every aperture, CRETA checks each band-to-band stitching ratio. A ratio outside 0.5–2 (which includes ≤ 0) stops CRETA with an error naming the two bands, the aperture, the ratio and the keyword `stitch_check`.
   - New keyword `stitch_check`, True by default. With False, the same message is printed as a warning and CRETA continues. It goes into the shipped single-extraction parameter files and the README.
-  - A ratio with S/N below 3 only prints a warning, whatever `stitch_check` is. The S/N comes from the errors of the overlapping channels, with the same estimate as in the W2246 runs.
+  - A ratio with S/N below 3 only prints a warning, whatever `stitch_check` is. The S/N comes from the errors of the overlapping channels, with the same estimate as in the W2246 runs. *(Changed 2026-11-27: from the scatter of the flux; see the next entry.)*
   - Where CRETA can't measure a ratio (the cubes don't overlap, or one has no valid data in the overlap) and uses 1, it only prints a warning naming the bands and the aperture.
   - The grid extraction stays unchanged; how it handles stitching is decided in M6 (see M6).
   - *(Done 2026-11-27: commit `712ca70`, waiting for my review; tests in M5, "Stitching check".)*
+- 2026-11-27: **The stitching ratio's S/N comes from the scatter of the flux.** Each band's median over its N valid overlap channels has the error 1.2533 × std / √N. One synthetic case puts the stitching reference in the middle of the band list, as in NIRSpec + MIRI runs with ch1-short as reference: at every join, the check must name the right two bands and their ratio. I review `712ca70` and this commit together.
+  - *(Done 2026-11-27: commit `7c08580`, waiting for my review; tests in M5, "Stitching check".)*
+- 2026-11-27: **Printed messages follow the comment rule** (CLAUDE.md §11, `b5dc267`): they say what the code expects or does, never what it used to do or what is planned. The two found (`creta.py:117`, `cube_preproc.py:238`) are reworded; every other message added or changed on `dev` since `legacy-2026-11` was checked.
+  - *(Done 2026-11-27: commit `a220844`, waiting for my review; test in M5, "Reworded error messages".)*
+- 2026-11-27: **DESIGN.md carries no milestone tags**; the history stays here and in git. *(Done 2026-11-27: commit `c624e2e`, waiting for my review.)*
+- 2026-11-27: **The brief records decisions and findings about CAFE and CRETA; particularities of the test data are not recorded**: the tests evaluate the code, not the data (CLAUDE.md §7, `0404599`).
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
@@ -2350,10 +2364,14 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - Review of `8468f03` with `ee068a1`. *(Approved 2026-11-27, with `bef6a67` and `7304835`; no rerun of the GOALS offsets.)*
   - With the new stitching rule, the G395H → ch1-short join stops in the four GOALS fields with the G395H flux-level problem (ratios 0.0085–0.0088, and 62 in VV114); NGC7469's 0.79 passes. Resolving the flux levels (previous entry) comes first. *(2026-11-27: with `712ca70`, CRETA itself stops there unless `stitch_check = False`.)*
 - 2026-11-27: **Commit `712ca70` (the stitching check)**, with its diff, reasons and tests (see M5, "Stitching check"). Not pushed.
-  - Review, hunk by hunk.
-  - **The S/N estimate** is read as the W2246 runs' S/N from CRETA's errors: each median's error is 1.2533 × median(Err) / √N, the "S/N (Err)" column there. W2246's stop rule used the S/N from the channel scatter (1.2533 × std / √N), which was 2–6× lower. Switching is a one-line change.
+  - Review, hunk by hunk, together with `7c08580`.
+  - **The S/N estimate** is read as the W2246 runs' S/N from CRETA's errors: each median's error is 1.2533 × median(Err) / √N, the "S/N (Err)" column there. W2246's stop rule used the S/N from the channel scatter (1.2533 × std / √N), which was 2–6× lower. Switching is a one-line change. *(Decided 2026-11-27: from the scatter, `7c08580`.)*
   - **`stitch_check` is read like the other True/False keywords:** any value other than `True` (e.g. `true`) counts as False, so a misspelt value turns the stop into a warning (still printed). Not guarded.
   - **DESIGN.md** gets one line on the check, beyond the README and the parameter files named in the request.
+- 2026-11-27: **Commits `7c08580`, `a220844`, `b5dc267`, `c624e2e` and `0404599`**, with their diffs and reasons. Not pushed.
+  - Review, hunk by hunk.
+  - **`dustgrainfunc.py:247`** ("Custom SED arrays are disabled: sourceType must be the name of a source SED …") is kept: it says what the code does. If "disabled" reads as history, the proposed text is "sourceType must be the name of a source SED (…): custom SED arrays are not accepted."
+  - **DESIGN.md still holds history without milestone names:** the introduction's dates and commit ranges, the three change-log sections at the end (commits by date), and the G numbers. The introduction and the change logs stop at `688a02a` (2026-11-19), so later changes are described in the text but not listed. Not changed.
 
 ### Biases and small issues flagged
 - 2026-11-04: The repo lives inside a Syncthing folder, which already has `.sync-conflict` files. A sync in the middle of a git operation could corrupt `.git`. Not acted on.
@@ -2442,6 +2460,8 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-23: **CRETA's stitching takes ratios of fluxes near 0** (`stitchSpectrum`).
   - Each band's factor is a product of overlap ratios. A ratio of two near-zero mean fluxes is meaningless, and a negative one flips the sign of every band scaled through it.
   - W2246: ch1-medium → ch1-long, −1.68 (stage3) and −5.32 (`c1003`). Not acted on. *(2026-11-27: the single extraction now stops on a ratio outside 0.5–2 and warns on S/N < 3, `712ca70`.)*
+- 2026-11-27: **The stitching S/N counts real spectral structure as noise** (`checkStitchRatios`, `7c08580`). A slope or a line in the overlap raises the scatter, so a bright source with strong features can get an S/N warning it does not need. It never stops CRETA. Not acted on.
+- 2026-11-27: **An overlap with one valid channel has zero scatter** (`checkStitchRatios`). Its median's relative error is 0; with one such band on each side, the S/N is infinite and no S/N warning is printed. Not guarded.
 - 2026-11-23: **CRETA's background annulus is fixed in arcsec** (`doBackgroundSubtraction`, `cube_handler.py`).
   - One annulus (`r_ann_in`, `ann_width`) is used at every wavelength and in every cube, even for a point source. The lines that would scale it with wavelength for point sources are commented out.
   - With a cone that grows with wavelength, the annulus must start beyond the largest cone radius and still fit inside the smallest field.
