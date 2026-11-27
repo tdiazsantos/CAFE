@@ -222,6 +222,8 @@ DESIGN.md describes each where it applies.
 - `a220844`: CRETA's printed messages say what the code expects.
 - `0fa77e5`: `dustgrainfunc`'s custom-SED error says what `sourceType` must be.
 - `657f29d` ((c)): `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the AGN, as `inpars_jwst_miri_AGN.ini` does.
+- `ed12ff2`: `inpars_jwst_nirspec-miri_SB_and_AGN.ini` heats HOT with the AGN, as the two AGN files do.
+- `c2c4e64`: `HOT_TMP`'s upper limit is 1521.3 K in the seven shipped inpars files, and their comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed.
 
 ## Bugs
 
