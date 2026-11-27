@@ -100,4 +100,5 @@
 - A comment on a variable's definition may say what it holds and its units.
 - Comments never record a particular choice or decision made now (e.g. "for now", "only HST and ALMA", "as decided", "monochromatic only until…"), since those can be broadened later. Decisions and their reasons belong in `PROJECT_BRIEF.md`.
 - Comments never refer to milestones or other stages of development; that history belongs in PROJECT_BRIEF.md.
+- Printed messages follow the same rule.
 - The rule applies retroactively, to every comment added or changed on `dev` since `legacy-2026-11`.
