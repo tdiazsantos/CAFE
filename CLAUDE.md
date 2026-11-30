@@ -100,6 +100,7 @@
 ## 10. Test reports (decided 2026-11-15)
 - Every test report starts with its setup: the spectrum file and z, the inpars and opt files, the photometry with its values and origin, and the number of free parameters.
 - The fake-photometry setup is only for functional checks that compare code versions on identical input. Never use it to judge parameter values or fit stability.
+- Each spectrum is fitted once. The repeated-fit stability check (flux × (1 + j × 10⁻⁷)) runs only when I ask for it.
 
 ## 11. Code comments (decided 2026-11-25)
 - Code comments describe the code's intent, briefly.
