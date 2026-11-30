@@ -106,7 +106,7 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 ### M8 — Point-source cubes prepared before CRETA *(added 2026-11-24; starts only after my approval)*
 
 - Rebuild point-source cubes from the stage-2 cal files with `adaptive_trace_model`, apply the 1-D residual-fringe correction (Law & Clarke 2026, arXiv:2603.26916), and test it.
-- **A NIRSpec IFU FWHM law, our own** (2026-11-25, my decision): fit it to the calibration-star cubes (PIDs 1128, 1219, 1222, 1536, 1537 and 3399) with the rest of the PSF work. Until then CRETA keeps FWHM ∝ λ. The published laws are under "Later".
+- **A NIRSpec IFU FWHM law, our own** (2026-11-25, my decision): fit it to the calibration-star cubes (PIDs 1128, 1219, 1222, 1536, 1537 and 3399) with the rest of the PSF work. Until then, CRETA's NIRSpec point-source apertures don't scale with wavelength (see "Decisions", 2026-11-30). The published laws are under "Later".
 - **The PSF-based aperture correction is part of M8** (2026-11-24, my decision). Compute it with the same cone and the same background annulus as the data: MIRI's real PSF wings put some of the source's light in the annulus, so the PSF must lose the same annulus background (decided for W2246, 2026-11-23).
 - Why (W2246 test, M5, finding 4):
   - MAST's MRS cubes skip both steps.
@@ -127,8 +127,8 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 
 - Tests and CI.
 - **A NIRSpec FWHM law for CRETA's point-source cones** (logged 2026-11-23; my choice to make).
-  - Until then, NIRSpec cones scale with λ (FWHM ∝ λ), and a MIRI cube needs `lambda_ap` ≥ 4.9 µm (`2818075`).
-  - With a NIRSpec law, any `lambda_ap` works, and the cone is continuous at the NIRSpec–MIRI join. Today, with λ_ap = 5.4 µm, it steps by 3% at 5.0 µm.
+  - Until then, a NIRSpec point-source aperture keeps `user_r_ap` at every wavelength (2026-11-30), and a MIRI cube needs `lambda_ap` ≥ 4.9 µm (`2818075`).
+  - With a NIRSpec law, any `lambda_ap` works, and the cone is continuous at the NIRSpec–MIRI join. Today, with λ_ap = 5.4 µm, it steps by 5% at 5.0 µm.
   - **Published laws** (read-only search, 2026-11-24, my request; λ in µm, FWHM in arcsec). No measured law like Law et al. 2023's for MIRI exists from STScI or the NIRSpec team: JDox, the pipeline docs, Jakobsen et al. 2022, and Böker et al. 2022 and 2023 give none.
     - **D'Eugenio et al. 2024** (Nature Astronomy 8, 1443; arXiv:2308.06317, Methods, Eqs. 2–4, Fig. 7; equations checked on the arXiv text):
       - Empirical: matching NIRCam images of two galaxies (GS-10578, GS-3073) to synthetic images from drizzled PRISM cubes (0.03″ spaxels).
@@ -145,8 +145,8 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
       - Both laws are flat below about 3 µm and rise towards 5 µm; neither is ∝ λ.
       - FWHM at 2 / 3 / 4 / 5 µm: D'Eugenio along the slices 0.120 / 0.122 / 0.137 / 0.192″, across 0.091 / 0.099 / 0.125 / 0.172″; Pascalau 0.180 / 0.182 / 0.197 / 0.212″.
       - So the two differ by about 1.8× at 2 µm.
-      - CRETA's FWHM ∝ λ, anchored at 5 µm, would give about 2–3× smaller cones than either at 1–2 µm.
-    - *(Decided 2026-11-25: keep FWHM ∝ λ for now; fit our own law from the calibration-star cubes in M8, with the rest of the PSF work.)*
+      - FWHM ∝ λ (CRETA's NIRSpec law until 2026-11-30), anchored at 5 µm, would give about 2–3× smaller cones than either at 1–2 µm.
+    - *(Decided 2026-11-25: keep FWHM ∝ λ for now; fit our own law from the calibration-star cubes in M8, with the rest of the PSF work. Changed 2026-11-30: no NIRSpec scaling until then; see "Decisions".)*
 - R1's two end states (M4 stage 3, logged 2026-11-18): A (HOT 665 K, STB ≈ 0) and B, 773 lower (HOT at its 200 K lower bound, STB_FLX 0.58, COO 16 K), whose net gain comes from MIRI channel 4C (24.4–28.8 µm observed; 39% of R1's χ²). Look at channel 4C's data and what drives B. R1 fitted without channel 4C stays here too (decided 2026-11-19).
 - S1c with several noise seeds (M4 stage 3, logged 2026-11-18), to tell a bias in COO_TMP, COO_TAU and WRM from the noise of one realisation.
 - A NIRSpec + MIRI spectrum (from M4, logged 2026-11-18), for NGC7469 also for the HOT–STB degeneracy (decided 2026-11-19). What the pre-sync folder holds (checked 2026-11-19, read-only):
@@ -786,7 +786,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - For W2246, r_ap = 0.2842″ at 5.4 µm (one FWHM) and r_ann_in = 0.5684″ (two FWHM): say how they fit in all 12 bands.
   - *(Done 2026-11-23: commit `2818075`, approved 2026-11-23 with my choices in it; see the next entry.)*
 - 2026-11-23: **Commit `2818075` approved**, with its three choices:
-  - NIRSpec cones keep r_ap × λ/λ_ap, even when λ_ap lies in MIRI;
+  - NIRSpec cones keep r_ap × λ/λ_ap, even when λ_ap lies in MIRI *(changed 2026-11-30: r_ap at every wavelength)*;
   - a MIRI cube with `lambda_ap` below 4.9 µm stops with a `ValueError`;
   - the boundary is MIRI MRS's shortest wavelength, 4.9 µm.
   - A NIRSpec FWHM law is still to be chosen (see "Later"). With it, any `lambda_ap` works and the cone is continuous at the NIRSpec–MIRI join.
@@ -869,7 +869,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - **Photometry for now: HST and ALMA only, monochromatic only, so no filter curves.** Plan first, no code: a calibration floor per instrument, points beyond 1000 µm rest not used, and the reference wavelength of a monochromatic point (see "Awaiting my OK").
 - 2026-11-25: **Commit `6e7aee1` (G16) approved as it is.** With `PAH_FLX = 0` the lines are not dimmed, in both paths of `get_model_fluxes`.
 - 2026-11-25: **NIRSpec FWHM law and photometry.**
-  - **NIRSpec FWHM law:** CRETA keeps FWHM ∝ λ for now. We fit our own law from the calibration-star cubes in M8, with the rest of the PSF work.
+  - **NIRSpec FWHM law:** CRETA keeps FWHM ∝ λ for now. We fit our own law from the calibration-star cubes in M8, with the rest of the PSF work. *(Changed 2026-11-30: no NIRSpec scaling until then; see the entry of that date.)*
   - **No calibration floor for photometric points:** the literature errors already include the calibration uncertainty.
   - **The photometry file keeps its five columns.** Column 1 is a unique label that identifies the filter: instrument and filter in one string without spaces (e.g. `HST_WFC3IR_F160W`, `ALMA_B7`). Future filter curves will be keyed on it.
   - **Photometry is HST and ALMA, monochromatic only.**
@@ -896,7 +896,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - **In each field, two regions:** the main source, and one extra-nuclear region of interest inside both the NIRSpec and the MIRI fields.
   - **CRETA single extractions with NIRSpec + MIRI:**
     - r = 0.25″;
-    - `point_source = True` for a point source, accepting that NIRSpec's cone stays ∝ λ until M8, so it is under one pixel in G140H;
+    - `point_source = True` for a point source, accepting that NIRSpec's cone stays ∝ λ until M8, so it is under one pixel in G140H *(changed 2026-11-30: NIRSpec's aperture keeps r_ap at every wavelength)*;
     - `point_source = False` (a 0.25″ cylinder) for the rest;
     - no aperture correction; stitching reference ch1-short.
   - **Inpars:**
@@ -969,6 +969,8 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - The rest of each `HOT_TMP` line stays. The sublimation cuts in `grainSizeDF` stay: silicates above 1400 K, carbonaceous grains above 1750 K.
   - The comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed from the seven files.
 - 2026-11-27: **The GOALS extractions on the MAST cubes have no local background** (`background_sub = False` in all 11 regions). The MIRI cubes are master-background subtracted, and an annulus this close to the nuclei would include the galaxies' own emission; NIRSpec stays without a background subtraction.
+- 2026-11-30: **CRETA uses no NIRSpec FWHM law.** In NIRSpec cubes, a point-source aperture doesn't scale with the FWHM: the cone's radius `user_r_ap` and the background ring's inner edge `r_ann_in`, given at `lambda_ap`, hold at every wavelength. MIRI cubes keep their scaling with the MRS FWHM law (Law et al. 2023). It replaces FWHM ∝ λ (`2818075`; 2026-11-25), and our own NIRSpec law, fitted in M8, replaces it.
+  - *(Done 2026-11-30: commit `e7689df`; tests in `HISTORY.md`, M5.)*
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
