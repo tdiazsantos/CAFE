@@ -973,6 +973,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - *(Done 2026-11-30: commit `e7689df`; tests in `HISTORY.md`, M5. Approved 2026-11-30, with `27c7d86` and `22fffcb`.)*
 - 2026-11-30: **`e7689df`, `27c7d86` and `22fffcb` approved.** The shipped single-extraction parameter files describe `point_source` and `lambda_ap` with the README's wording, in their own commit, with no test.
   - *(Done 2026-11-30: commit `527e70a`.)*
+- 2026-11-30: **New project rule: each spectrum is fitted once** (CLAUDE.md §10, `dc7831b`). The repeated-fit stability check (flux × (1 + j × 10⁻⁷)) runs only when I ask for it. The GOALS fits started on 2026-11-30 keep their three fits per region, as I asked that day.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
