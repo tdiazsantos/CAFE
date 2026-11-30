@@ -218,9 +218,9 @@ Both extractions read their parameters from the parameter file (`single_params.t
      - the single extraction looks for the PSF centroids in `centroids/`, while the repo folder is `PSF_centroids/`;
      - the writers for missing PSF tables write relative to the current directory;
      - with `convolve`, the grid calls `fixConvolved` before the PSF cubes are loaded (G10).
-   - **Point source** (`point_source = True`): the cone's radius is `user_r_ap` at `lambda_ap`, scaled with the PSF's FWHM, r(λ) = r_ap × FWHM(λ) / FWHM(λ_ap), so it stays a fixed number of FWHM (`getRpixPointSource`).
+   - **Point source** (`point_source = True`): the cone's radius is `user_r_ap` at `lambda_ap`, scaled with the PSF's FWHM where the cube's instrument has an FWHM law, r(λ) = r_ap × FWHM(λ) / FWHM(λ_ap), so it stays a fixed number of FWHM (`getRpixPointSource`).
      - The FWHM law is chosen from each cube's `INSTRUME`. MIRI MRS: FWHM = 0.033″ (λ/µm) + 0.106″ (Law et al. 2023, Eq. 1), with FWHM(λ_ap) from MIRI. A `lambda_ap` below 4.9 µm, where only NIRSpec has data, stops the extraction with a `ValueError`.
-     - NIRSpec: the radius scales with λ, assuming FWHM ∝ λ; no measured NIRSpec FWHM law is used.
+     - NIRSpec: no FWHM law, so the cone's radius is `user_r_ap` at every wavelength: a cylinder.
      - Extended sources keep the same radius at every wavelength.
    - **Centering** (single extraction, `centering = True`): the cubes of each instrument (`INSTRUME`) are centered on their own data and extracted at that center.
      - `lambdaBasedCentering` sums the 5 planes nearest the instrument's wavelength (`lambda_cent_miri`, `lambda_cent_nirspec` [µm]) in the first of its cubes that covers it, and runs `centroid_2dg` in an 11 × 11 pixel box at the user's position. The box is then re-placed on the last centroid until the centroid moves by < 0.1 pixel (`CENTER_CONVERGENCE_PIX`), at most 10 times (`MAX_BOX_REPLACEMENTS`; a warning if it has not converged).
@@ -234,7 +234,7 @@ Both extractions read their parameters from the parameter file (`single_params.t
    - **Background** (single extraction, `background_sub = True`): each plane loses the sigma-clipped median of an annulus around the source; zeros and NaN don't count. The median goes into the output's `Background` column [MJy/sr].
      - Extended source: the annulus runs from `r_ann_in` to `r_ann_in + ann_width` [arcsec], the same at every wavelength.
      - Point source: a ring `ann_width` wide [arcsec] at every wavelength; `ann_width` must be > 0.
-       - Its inner edge is `r_ann_in`, set at `lambda_ap` and scaled like the cone (with the PSF's FWHM), so it is a fixed multiple, `r_ann_in / user_r_ap`, of the cone radius.
+       - Its inner edge is `r_ann_in`, set at `lambda_ap` and scaled like the cone, so it is a fixed multiple, `r_ann_in / user_r_ap`, of the cone radius (in NIRSpec, `r_ann_in` at every wavelength).
        - In a plane where the ring would leave the largest circle around the source inside the cube's field (`getFieldRadii`: the pixels with data in the cube's median image), it moves inward just enough to fit.
        - It never moves inside the cone. A plane where the ring cannot fit outside the cone gets a NaN background, and so a NaN flux.
        - CRETA prints, per band, how many planes have the ring pulled in and how many have no room for it.

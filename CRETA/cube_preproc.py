@@ -228,12 +228,13 @@ class cube_preproc:
 
         return all_ri
     
-   #%% Get the radius in pixels: r_ap at l_ap, scaled with the PSF's FWHM, so the aperture stays a fixed number of FWHM
+   #%% Get the radius in pixels: r_ap at l_ap, scaled with the PSF's FWHM in MIRI cubes, so the aperture stays a fixed
+   # number of FWHM there, and r_ap at every lambda in NIRSpec cubes
    # @r_ap: the user radius in arc sec
    # @ps: the channel's pixel scale
    # @l_i: the target lambda
    # @instrument: the cube's instrument (INSTRUME). MIRI: the MRS FWHM law, with FWHM(l_ap) from MIRI, so l_ap must lie
-   #     in MIRI's range. NIRSpec: FWHM proportional to lambda.
+   #     in MIRI's range. NIRSpec: no FWHM law.
    ##
   
     def getRpixPointSource(self, r_ap, ps, l_i, l_ap, instrument):
@@ -243,7 +244,7 @@ class cube_preproc:
                                  'aperture with the MRS FWHM law, which needs lambda_ap within the MRS range')
             fwhm_ratio = (MIRI_MRS_FWHM_SLOPE * l_i + MIRI_MRS_FWHM_INTERCEPT) / (MIRI_MRS_FWHM_SLOPE * l_ap + MIRI_MRS_FWHM_INTERCEPT)
         else:
-            fwhm_ratio = l_i / l_ap
+            fwhm_ratio = 1.
         return (np.array(r_ap)/ps) * fwhm_ratio
     
              #%%   

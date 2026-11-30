@@ -46,8 +46,8 @@ Single Extraction parameters:
 ```user_r_ap```: Radius of the circular aperture [arcsec].<br/>
 ```user_ra```: Center RA coordinates [hh:mm:ss or degrees].<br/>
 ```user_dec```: Center Dec coordinates [dd:mm:ss or degrees].<br/>
-```point_source```: Point source (cone) or extended source (cylinder) extraction.<br/>
-```lambda_ap```: When point source extractions, the reference wavelength for the aperture radius [um]. The radius scales with the PSF's FWHM, so the aperture stays a fixed number of FWHM: for MIRI MRS, FWHM = 0.033" (lambda/um) + 0.106" (Law et al. 2023), which needs ```lambda_ap``` within MIRI MRS (from 4.9 um); for NIRSpec, FWHM proportional to wavelength. Ignored otherwise.<br/>
+```point_source```: Point source or extended source (cylinder) extraction. A point source gets a cone in the MIRI cubes and a cylinder in the NIRSpec cubes (see ```lambda_ap```).<br/>
+```lambda_ap```: When point source extractions, the reference wavelength for the aperture radius [um]. In the MIRI cubes the radius scales with the PSF's FWHM, so the aperture stays a fixed number of FWHM: FWHM = 0.033" (lambda/um) + 0.106" (Law et al. 2023), which needs ```lambda_ap``` within MIRI MRS (from 4.9 um). The NIRSpec cubes have no FWHM law: their radius is ```user_r_ap``` at every wavelength. Ignored otherwise.<br/>
 ```apperture_correction```: Whether to perform aperture correction.<br/>
 ```centering```: Whether to center the extraction on the source. The cubes of each instrument are centered on their own data: a centroid in a 11x11 pixel box around the user given coordinates, with the box re-placed on the centroid until the centroid moves by less than 0.1 pixel. The MIRI and the NIRSpec cubes are then extracted at their own positions, and CRETA reports the NIRSpec - MIRI offset (printout, csv header, metadata and ```_cube.fits``` header).<br/>
 ```lambda_cent_miri```, ```lambda_cent_nirspec```: When centering is requested, the wavelengths at which the MIRI and the NIRSpec cubes are centered [um]; each is needed only when that instrument's cubes are extracted. Ignored otherwise.<br/>
