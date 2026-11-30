@@ -69,6 +69,8 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 - **GOALS JWST-only tests of CAFE (2026-11-26, my request; see "Decisions")**: NIRSpec + MIRI single extractions of two regions in each of five fields, to check that CAFE handles a range of spectra.
 - **Physics questions for me, decided with the GOALS fits in hand** (2026-11-27; the fits don't wait for them):
   - The line strengths are tied to `WRM_TAU` through the PAH extinction: `extPAH` dims the lines, and the shipped inpars files tie `PAH_TAU` to `WRM_TAU` (W2246 test, finding 3).
+  - The SB and SB_and_AGN inpars name different line tables, whose MASK and DOUBLE flags differ (2026-11-30). SB fits 63 H₂ and 51 H recombination lines against 21 and 16, and gives broad components to 24 more lines, among them faint high-order H I and H₂ O-branch lines (work-folder test log, GOALS fits).
+  - `init_feats` lets a candidate line into the fit whenever its starting peak is positive (its estimate ≥ 10⁻¹⁰ Jy; `cafe_helper.py`), so faint undetected lines enter (2026-11-30; see "Biases", 2026-11-16, for the lines it leaves out).
 
 ### M6 — Cube-fit performance and parallelisation
 
