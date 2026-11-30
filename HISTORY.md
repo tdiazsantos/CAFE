@@ -225,6 +225,7 @@ DESIGN.md describes each where it applies.
 - `ed12ff2`: `inpars_jwst_nirspec-miri_SB_and_AGN.ini` heats HOT with the AGN, as the two AGN files do.
 - `c2c4e64`: `HOT_TMP`'s upper limit is 1521.3 K in the seven shipped inpars files, and their comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed.
 - `e7689df`: CRETA: in NIRSpec cubes, point-source apertures keep `user_r_ap` and `r_ann_in` at every wavelength; MIRI keeps the MRS FWHM law.
+- `527e70a`: the shipped single-extraction parameter files describe `point_source` and `lambda_ap` with the README's wording.
 
 ## Bugs
 
