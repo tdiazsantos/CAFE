@@ -2,8 +2,8 @@ cubes = g395h #, ch1-short, ch1-medium, ch1-long, ch2-short, ch2-medium, ch2-lon
 user_r_ap = 0.564                 # [arcsec] Circular aperture radius
 user_ra = 23h03m15.6265s         # RA of the extraction location
 user_dec = 08d52m26.168s         # Dec of the extraction location
-point_source = False            # [True/False] True = Cone extraction. False = Cylinder extraction
-lambda_ap = 5.4                 # [microns] The user-specified aperture size (user_r_ap) will be defined at this wavelength (ignored if point_source=False; cylinder extraction)
+point_source = False            # [True/False] Point source or extended source (cylinder) extraction. A point source gets a cone in the MIRI cubes and a cylinder in the NIRSpec cubes (see lambda_ap)
+lambda_ap = 5.4                 # [microns] When point source extractions, the reference wavelength for the aperture radius. In the MIRI cubes the radius scales with the PSF's FWHM, so the aperture stays a fixed number of FWHM: FWHM = 0.033" (lambda/um) + 0.106" (Law et al. 2023), which needs lambda_ap within MIRI MRS (from 4.9 um). The NIRSpec cubes have no FWHM law: their radius is user_r_ap at every wavelength. Ignored otherwise.
 aperture_correction = False     # [True/False]
 centering = False               # [True/False] Center each instrument's cubes on their own data around user_ra,user_dec, at lambda_cent_miri and lambda_cent_nirspec  
 lambda_cent_nirspec = 5.12      # [microns] The wavelength at which to center the NIRSpec cubes (needed with centering=True and NIRSpec cubes)
