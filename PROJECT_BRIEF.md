@@ -970,7 +970,9 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - The comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed from the seven files.
 - 2026-11-27: **The GOALS extractions on the MAST cubes have no local background** (`background_sub = False` in all 11 regions). The MIRI cubes are master-background subtracted, and an annulus this close to the nuclei would include the galaxies' own emission; NIRSpec stays without a background subtraction.
 - 2026-11-30: **CRETA uses no NIRSpec FWHM law.** In NIRSpec cubes, a point-source aperture doesn't scale with the FWHM: the cone's radius `user_r_ap` and the background ring's inner edge `r_ann_in`, given at `lambda_ap`, hold at every wavelength. MIRI cubes keep their scaling with the MRS FWHM law (Law et al. 2023). It replaces FWHM ∝ λ (`2818075`; 2026-11-25), and our own NIRSpec law, fitted in M8, replaces it.
-  - *(Done 2026-11-30: commit `e7689df`; tests in `HISTORY.md`, M5.)*
+  - *(Done 2026-11-30: commit `e7689df`; tests in `HISTORY.md`, M5. Approved 2026-11-30, with `27c7d86` and `22fffcb`.)*
+- 2026-11-30: **`e7689df`, `27c7d86` and `22fffcb` approved.** The shipped single-extraction parameter files describe `point_source` and `lambda_ap` with the README's wording, in their own commit, with no test.
+  - *(Done 2026-11-30: commit `527e70a`.)*
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;
