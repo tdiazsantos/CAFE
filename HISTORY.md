@@ -224,6 +224,7 @@ DESIGN.md describes each where it applies.
 - `657f29d` ((c)): `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the AGN, as `inpars_jwst_miri_AGN.ini` does.
 - `ed12ff2`: `inpars_jwst_nirspec-miri_SB_and_AGN.ini` heats HOT with the AGN, as the two AGN files do.
 - `c2c4e64`: `HOT_TMP`'s upper limit is 1521.3 K in the seven shipped inpars files, and their comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed.
+- `e7689df`: CRETA: in NIRSpec cubes, point-source apertures keep `user_r_ap` and `r_ann_in` at every wavelength; MIRI keeps the MRS FWHM law.
 
 ## Bugs
 
@@ -1160,6 +1161,11 @@ Result 2026-11-06:
   - **Reworded error messages, commit `a220844`** (2026-11-27, approved 2026-11-27). `tests/M5/messages/test_messages.py`; logs `tests/M5/logs/test_messages_{712ca70,after}.txt`.
     - Inputs: a parameter file with `lambda_cent` (on the synthetic cubes of the stitching check), and `getRpixPointSource` for a MIRI cube with λ_ap = 4.5 µm.
     - On `712ca70` both errors are raised with the old text (2 FAIL); after, with the new text (2 PASS).
+  - **No NIRSpec FWHM law in CRETA, commit `e7689df`** (2026-11-30, my decision under "Decisions"). Work folder: `tests/M5/nirspec_fixed/` (`test_nirspec_radius.py`, `regression.py`, `params/`); logs `tests/M5/logs/test_nirspec_radius_{before,after}.txt` and `nirspec_fixed_regression.txt`.
+    - Synthetic cubes: NIRSpec G140H, G235H and G395H (0.97–5.27 µm, 0.10″ pixels) and MIRI ch1-short (0.13″ pixels), 61 × 61 pixels, 0.05 µm planes, with a uniform surface brightness S = λ/µm MJy/sr and no noise. A point-source extraction with r_ap = 0.25″ at 5.4 µm at the field's centre: no centring, no background, stitching reference ch1-short. Radii are checked within 0.05% (an aperture's area goes as its radius squared, so this is the 0.1% flux criterion), fluxes within 0.1%.
+    - Before (`6992fa3`): 4 of 7 checks fail. NIRSpec's R_ap runs from 0.045″ to 0.244″ instead of 0.25″, and its flux follows. The ring's inner edge (r_ann_in = 0.5″, ann_width = 0.3″) runs 0.090–0.173″ in G140H and 0.266–0.488″ in G395H. MIRI's three checks pass.
+    - After: 7 PASS. NIRSpec's R_ap is 0.25″ and the ring's inner edge 0.5″ at every wavelength. The uniform field's flux is S π R_ap² within 2 × 10⁻⁶ in both instruments. MIRI's radii follow the MRS law as before.
+    - Regression, NGC7469, centring off, `stitch_check` by default: the three earlier runs (12 MIRI cubes at 0.5″ with and without background; NIRSpec + MIRI at 1.5″; all cylinders) and two MIRI point-source runs (0.5″ at 5.4 µm, without and with the ring, r_ann_in = 1.0″, ann_width = 0.3″). No stitching warning. Every flux and error is identical (largest difference 0), and the headers are identical; only the csv's PSF-path line differs, as it names the checkout.
 - *(The W2246 to-do "when its PSF arrives, compute the aperture correction with the same cone and annulus" is closed (2026-11-24, my decision). The PSF-based aperture correction becomes part of M8 and won't wait for PSFs here.)*
 
 - **`phot['weight']` in the caller's dict** (2026-11-27, my request: check whether it can change a result). `cafe_grinder` writes the photometric weights into the photometry dict it receives (`fit_spec`'s `phot_dict`, kept as `self.phot_dict`), then rebinds `phot` to a normalised copy. Only `chisquare` reads `'weight'` (`cafe_lib.py:424`), from that copy, made right after the weights are computed in the same call; nothing else reads the key, and the products don't hold it. So it cannot change a result. Not fixed.
