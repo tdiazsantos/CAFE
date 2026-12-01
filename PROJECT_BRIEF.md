@@ -197,6 +197,30 @@ Check that scikit-learn works in an env (the call CRETA makes; known truth: slop
 ```
 Result 2026-11-04: slope 3 and intercept 2 to within 1e-14 in both envs (rounding error only). `pip check`: clean in `cafe-dev`; in `cafe-legacy` only the `imagecodecs` note (see "Biases").
 
+**starlight** (2026-12-01; rules in CLAUDE.md §12). The ssh access check, run from the Mac (fails rather than asking for a password):
+```
+ssh -o BatchMode=yes starlight.physics.uoc.gr 'hostname; whoami'
+```
+`cafe-dev` on starlight, from the repository copy's `environment-dev.yml` (conda 24.1.2 of `~/miniconda3`; all 346 packages from conda-forge). Resolved versions: python 3.12.16, numpy 2.5.5, scipy 1.18.1, astropy 8.0.3, specutils 2.5.0, photutils 3.1.1, lmfit 1.3.4, matplotlib 3.11.2, pandas 3.1.2, asdf 6.0.0, scikit-learn 1.9.1.
+```
+ssh -o BatchMode=yes starlight.physics.uoc.gr 'mkdir -p ~/cafe_work && cd ~/cafe_work && ~/miniconda3/bin/conda env create -y -f ~/Sync/pywork/CAFE/environment-dev.yml > env_create.log 2>&1'
+```
+The repository copy against the Mac's, by checksum (from the Mac; no output from `diff` means identical; Syncthing's ignored cache names are left out):
+```
+cd /Users/tanio/Sync/pywork/CAFE && find CAFE CRETA -type f ! -name .DS_Store ! -path "*__pycache__*" ! -path "*.pytest_cache*" -print0 | xargs -0 shasum -a 256 | LC_ALL=C sort -k2 > /Users/tanio/pywork/cafe_work/tests/starlight/mac_sums.txt
+ssh -o BatchMode=yes starlight.physics.uoc.gr 'cd ~/Sync/pywork/CAFE && find CAFE CRETA -type f ! -name .DS_Store ! -path "*__pycache__*" ! -path "*.pytest_cache*" -print0 | xargs -0 sha256sum' | LC_ALL=C sort -k2 > /Users/tanio/pywork/cafe_work/tests/starlight/starlight_sums.txt
+diff /Users/tanio/pywork/cafe_work/tests/starlight/mac_sums.txt /Users/tanio/pywork/cafe_work/tests/starlight/starlight_sums.txt
+```
+Inputs to the starlight work folder, keeping their paths (the Mac's rsync 2.6.9 takes one remote source per call when copying back):
+```
+cd /Users/tanio/pywork/cafe_work && rsync -aR tests/M5/goals_mast/out_nirspec_fixed/region01/region01_SingleExt_r0.25as_cube.fits tests/starlight/plot_spec_ini_check.py starlight.physics.uoc.gr:cafe_work/
+cd /Users/tanio/Sync/pywork/CAFE/CAFE && rsync -aR inp_parfiles/inpars_jwst_nirspec-miri_AGN.ini opt_parfiles/default_opt.cafe starlight.physics.uoc.gr:cafe_work/
+```
+The setup check: CAFE imports from the repository copy and `plot_spec_ini` runs on region 1 (no fit):
+```
+ssh -o BatchMode=yes starlight.physics.uoc.gr 'cd ~/cafe_work/tests/starlight && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=$HOME/Sync/pywork/CAFE ~/miniconda3/envs/cafe-dev/bin/python plot_spec_ini_check.py $HOME/Sync/pywork/CAFE $HOME/cafe_work > plot_spec_ini_check.log 2>&1'
+```
+
 **M0 smoke-test snapshots** (read-only export from the pre-sync repo; M1.2 replaces them with worktrees)
 ```
 mkdir -p /Users/tanio/pywork/cafe_work/smoke/goals-master-39e298b /Users/tanio/pywork/cafe_work/smoke/fork-master-377cfef

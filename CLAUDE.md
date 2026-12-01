@@ -109,3 +109,17 @@
 - Comments never refer to milestones or other stages of development; that history, like bugs and test records, belongs in `HISTORY.md`.
 - Printed messages follow the same rule.
 - The rule applies retroactively, to every comment added or changed on `dev` since `legacy-2026-11`.
+
+## 12. starlight (decided 2026-12-01)
+- **Host:** `starlight.physics.uoc.gr`, reached from the Mac (starburst) by ssh with a key.
+- **What runs where:**
+  - Every CAFE fit runs on starlight, including the short fits in synthetic tests. The Mac (starburst) runs CRETA extractions and the tests that do not fit: unit tests on synthetic data, checks that files load, and plots of starting models.
+  - Fits meant to be compared with each other run on the same machine. When a fit is compared with a reference fit made on the Mac, the reference is first rerun on starlight.
+  - At most 6 fits run at a time on starlight.
+  - No code changes are made on starlight.
+- **Repository copy:** `/home/tanio/Sync/pywork/CAFE`, a Syncthing copy of the Mac's repository (Syncthing folder `Sync`, Receive Only on starlight).
+  - Nothing is ever written into it from starlight: no code changes, no outputs, no Python cache files. Every run sets `PYTHONDONTWRITEBYTECODE=1` and uses the starlight work folder as its current directory.
+  - No git command is run in it on starlight, not even a read-only one: git can write into `.git`, and the copy would then differ from the Mac's (Syncthing marks it as locally changed).
+  - Before each test run, the files in its `CAFE/` and `CRETA/` are checked against the Mac's by checksum, and the Mac's commit is recorded with the run.
+- **Work folder:** `/home/tanio/cafe_work`, for runs, outputs and copied inputs. A test's inputs (spectra, inpars and opt files) are copied there from the Mac with rsync. When a run on starlight finishes, its outputs are copied with rsync to the Mac's work folder, `/Users/tanio/pywork/cafe_work`, under the same relative path. The copy on starlight is kept.
+- **Environment:** `cafe-dev`, made from the repository's `environment-dev.yml` with starlight's conda (`~/miniconda3/envs/cafe-dev`). Run code with `PYTHONPATH=/home/tanio/Sync/pywork/CAFE` and pass `cafe_dir=/home/tanio/Sync/pywork/CAFE/CAFE/`.
