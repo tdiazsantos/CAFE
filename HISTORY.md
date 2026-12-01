@@ -226,6 +226,7 @@ DESIGN.md describes each where it applies.
 - `c2c4e64`: `HOT_TMP`'s upper limit is 1521.3 K in the seven shipped inpars files, and their comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed.
 - `e7689df`: CRETA: in NIRSpec cubes, point-source apertures keep `user_r_ap` and `r_ann_in` at every wavelength; MIRI keeps the MRS FWHM law.
 - `527e70a`: the shipped single-extraction parameter files describe `point_source` and `lambda_ap` with the README's wording.
+- `ac4724d`: in the six shipped inpars files that `4ab23ea` changed, `COO_TMP` and `WRM_TMP` are back to GOALS master's lines (0 to ∞, with master's starting values); `HOT_TMP` keeps its 200 K lower bound.
 
 ## Bugs
 
