@@ -103,6 +103,7 @@ Milestone split decided 2026-11-15 (my decision): M4 to M7 below. **Each milesto
 - `Spectrum1D`, which specutils 2 deprecates (#16).
 - The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
 - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` (logged 2026-11-20): it cannot be loaded (see "Biases"). Bringing it to the current format needs my choices then (line lists, PAH and opacity tables, OPC/Vgrad settings). `read_inst`'s case-insensitive matching (option (i), chosen 2026-11-20 for this file) waits with it.
+- The `Orion_H2O` switch (opt files, `[SWITCHES]`; logged 2026-12-01): set to True, it loads `opacity/ice_opacity_idl_orion.txt`, which does not exist, and the fit stops (see DESIGN.md). It is False in the three shipped opt files.
 - The other items logged for the clean-up in this brief and in `HISTORY.md` (e.g. keywords the parameter file overrides, the README's keyword tables, the line table's row order, G13, G18).
 
 ### M8 — Point-source cubes prepared before CRETA *(added 2026-11-24; starts only after my approval)*
@@ -1001,6 +1002,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
   - *(Done 2026-11-30: commit `527e70a`.)*
 - 2026-11-30: **`dc7831b` and `d265194` approved.**
 - 2026-12-01: **`COO_TMP` and `WRM_TMP` go back to GOALS master's lines** in the six shipped inpars files that `4ab23ea` changed; `HOT_TMP` keeps its 200 K lower bound. With `COO_TMP` capped at 50 K, region 1's fit (NGC7469, GOALS MAST extraction) stalls far from its minimum (`COO_TMP` = 51.7 K) and never converges (work-folder test log, GOALS fits). The temperature-ratio constraint stays planned in M6.
+- 2026-12-01: **Water-ice, HAC and CO ro-vibrational absorption are switched on in the three NIRSpec + MIRI inpars files** (`inpars_jwst_nirspec-miri_AGN.ini`, `_SB.ini` and `_SB_and_AGN.ini`). In each, `ICE3_TAU`, `ICE6_TAU`, `HAC_TAU` and `CORV_TAU` are set to `0.1, True, 0., 2.`. These features are common in obscured nuclei, and without them the files cannot fit them. `CO2_TAU`, `CRYSI_233_TAU` and the Gaussian opacity table (`gauss_opacity.ecsv`) stay as they are.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;

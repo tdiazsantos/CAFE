@@ -81,6 +81,10 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
   - The dust temperatures' ranges do not keep the components in order. In every shipped inpars file, `COO_TMP` and `WRM_TMP` run from 0 to ∞, so COO and WRM can swap temperatures and WRM can end hotter than HOT. `HOT_TMP` runs from 200 K to 1521.3 K, except in `inpars_jwst_miri_IIZw096.ini`, where it runs from 100 K.
     - `HOT_TMP` is the heating temperature (T_bb), not the grains' temperature; `grainSizeDF` removes the grains above their sublimation temperatures. Its upper limit in every shipped file, 1521.3 K, is the emissivity grid's last point below its top (1750 K): between the two, HOT is interpolated toward the top, where no carbon grain survives.
   - In the shipped inpars files, every free optical depth of COO, WRM, HOT and STB starts at 0.1. Where DSK is free, `DSK_TAU` is free from 0.1 with an upper bound of 0.5, except in `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini`, where it is fixed at 0.
+  - The additional absorption features:
+    - In `inpars_jwst_nirspec-miri_AGN.ini`, `_SB.ini` and `_SB_and_AGN.ini`, `ICE3_TAU`, `ICE6_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 2, and `CO2_TAU` and `CRYSI_233_TAU` are fixed at 0.
+    - In the MIRI-only files, all six are fixed at 0.
+    - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` frees `HAC_TAU` from 0 and has no `CORV_TAU`.
   - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` is in an older format and cannot be loaded: `make_parobj` stops with `KeyError: 'PAH_INPUT'`. It also names line tables that are not in `tables/`, and lacks options that `make_feat_pars` reads.
 
 **inopts (`.cafe`)** has these sections:
@@ -88,6 +92,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 - `[FIT OPTIONS]`: `FTOL`, `SPEC_UNC_FLOOR`, `NPROC`, `FIT_CHK`, `MAX_LOOPS`, …
   - `SPEC_UNC_FLOOR` is the spectral error floor, as a fraction of the observed flux: 0.01 in the three shipped opt files, and 0.01 for opt files without it; 0 for none.
 - `[SWITCHES]`
+  - `Orion_H2O = True` would stop the fit. It makes `cafe_helper.py` load `ICE3_TAU`'s profile from `tables/opacity/ice_opacity_idl_orion.txt`, which does not exist; `opacity/` holds `ice_opacity_orion_3um.txt` and `orion_3umfeat_raw.txt` instead. The switch is False in the three shipped opt files.
 - `[OUTPUT FILE OPTIONS]`
 - `[PLOT OPTIONS]`
 - `[MODEL OPTIONS]`, e.g. `FITPHOT`
