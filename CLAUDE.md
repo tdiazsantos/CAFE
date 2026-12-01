@@ -81,6 +81,7 @@
 - The brief records decisions and findings about CAFE and CRETA. Particularities of the test data are not recorded: the tests evaluate the code, not the data.
 - History, bugs and test records belong in `HISTORY.md`.
 - DESIGN.md states the code's known limitations and open bugs; only its history goes to HISTORY.md.
+- Records hold only what matters: decisions with their reason and what they apply to, open questions, planned work, bugs and test results. No entries for approvals, no notes on outdated entries (replace them instead), and no detail below what matters (§4).
 - If something is unclear or ambiguous, ask before acting (personal rule).
 
 ## 8. Bringing in my local changes (decided 2026-11-14)
