@@ -1000,6 +1000,7 @@ All entries are dated. Record a decision only after I approve it. Log biases as 
 - 2026-11-30: **`e7689df`, `27c7d86` and `22fffcb` approved.** The shipped single-extraction parameter files describe `point_source` and `lambda_ap` with the README's wording, in their own commit, with no test.
   - *(Done 2026-11-30: commit `527e70a`.)*
 - 2026-11-30: **`dc7831b` and `d265194` approved.**
+- 2026-12-01: **`COO_TMP` and `WRM_TMP` go back to GOALS master's lines** in the six shipped inpars files that `4ab23ea` changed; `HOT_TMP` keeps its 200 K lower bound. With `COO_TMP` capped at 50 K, region 1's fit (NGC7469, GOALS MAST extraction) stalls far from its minimum (`COO_TMP` = 51.7 K) and never converges (work-folder test log, GOALS fits). The temperature-ratio constraint stays planned in M6.
 - 2026-11-06: **Exception to the testing rule, for the six M2 fixes only.** They are evident fixes: check them by reading and the import smoke test only, with no data tests.
   - Before this, a few data tests had started. They stay in the work folder:
     - `tests/m2/test_numpy_attrs.py`, a static scan for NumPy attributes that the installed NumPy lacks: 4 hits before #1 (the `np.NaN` lines), 0 after;

@@ -78,9 +78,8 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
   - `read_inst` upper-cases the names in `RESOLUTIONS` and looks for each as a substring of the file names in `tables/resolving_power/`, case-sensitively, so a file whose name holds lower-case letters (e.g. `R_JWST_NIRSpec_G395H.txt`) is never matched.
 - `[PAH & LINE OPTIONS]`
 - `[CONTINUA INITIAL VALUES AND OPTIONS]`. Each line is `value, vary[, min, max[, expr]]`.
-  - The dust temperatures have non-overlapping ranges, which keep the components in order: COO 3–50 K, WRM 50–200 K, HOT 200–1521.3 K. This holds in every shipped inpars file except `inpars_jwst_miri_IIZw096.ini`, whose HOT runs from 100 K.
+  - The dust temperatures' ranges do not keep the components in order. In every shipped inpars file, `COO_TMP` and `WRM_TMP` run from 0 to ∞, so COO and WRM can swap temperatures and WRM can end hotter than HOT. `HOT_TMP` runs from 200 K to 1521.3 K, except in `inpars_jwst_miri_IIZw096.ini`, where it runs from 100 K.
     - `HOT_TMP` is the heating temperature (T_bb), not the grains' temperature; `grainSizeDF` removes the grains above their sublimation temperatures. Its upper limit in every shipped file, 1521.3 K, is the emissivity grid's last point below its top (1750 K): between the two, HOT is interpolated toward the top, where no carbon grain survives.
-    - In `inpars_jwst_miri_IIZw096.ini`, COO and WRM both run from 0 to ∞ with no order between them, so the two can swap temperatures.
   - In the shipped inpars files, every free optical depth of COO, WRM, HOT and STB starts at 0.1. Where DSK is free, `DSK_TAU` is free from 0.1 with an upper bound of 0.5, except in `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini`, where it is fixed at 0.
   - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` is in an older format and cannot be loaded: `make_parobj` stops with `KeyError: 'PAH_INPUT'`. It also names line tables that are not in `tables/`, and lacks options that `make_feat_pars` reads.
 
