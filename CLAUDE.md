@@ -124,3 +124,4 @@
   - Before each test run, the files in its `CAFE/` and `CRETA/` are checked against the Mac's by checksum, and the Mac's commit is recorded with the run.
 - **Work folder:** `/home/tanio/cafe_work`, for runs, outputs and copied inputs. A test's inputs (spectra, inpars and opt files) are copied there from the Mac with rsync. When a run on starlight finishes, its outputs are copied with rsync to the Mac's work folder, `/Users/tanio/pywork/cafe_work`, under the same relative path. The copy on starlight is kept.
 - **Environment:** `cafe-dev`, made from the repository's `environment-dev.yml` with starlight's conda (`~/miniconda3/envs/cafe-dev`). Run code with `PYTHONPATH=/home/tanio/Sync/pywork/CAFE` and pass `cafe_dir=/home/tanio/Sync/pywork/CAFE/CAFE/`.
+  - starlight has only cafe-dev. If a fit needs cafe-legacy, that environment is first built on starlight from the repository's environment-legacy.yml.
