@@ -6,7 +6,7 @@
 
 ## 1. Start of every session
 - Read `PROJECT_BRIEF.md` (goal, milestones, current state, decisions & biases) and `DESIGN.md` (how the code works).
-- Read `HISTORY.md` (change log, bugs, test records) when needed, not at every session start.
+- Read `HISTORY.md` (milestones, bugs, test records) when needed, not at every session start.
 - Work only on the current milestone, in order. M0 is the starting point and needs no approval. **Start every later milestone only after I explicitly approve it.** Finish and test each milestone, then stop and wait.
 
 ## 2. Git and GitHub
@@ -37,7 +37,7 @@
   - If a change made with co-authorship later goes to GOALS, make the commits for the GOALS PR fresh from `upstream/master`, without any Claude trailer, and check every commit for Claude trailers before pushing.
 - Stage files by explicit path only. **Never** use `git add -A`, `git add .` or `git commit -a`. The pre-sync folder holds many untracked personal and data files.
 - Commit in small steps, one logical change per commit, with plain messages that say what changed and why.
-- `HISTORY.md` is a project file and never goes to GOALS. Update it with every group of commits.
+- `HISTORY.md` is a project file and never goes to GOALS. Update it in the same group of commits when a change fixes a bug (its entry in Bugs), completes a test (its test record) or closes a milestone (its summary). git's log is the per-commit change log.
 
 ## 3. Minimal changes in M1
 - In M1 you may change code for exactly two reasons:
@@ -74,7 +74,7 @@
 - `cafe-legacy`: numpy<2 and scipy<1.14 with matching versions. It runs the fork and local versions unchanged, because they call `scipy.integrate.simps` and `np.trapz`.
 - Environment files: `environment-dev.yml` and `environment-legacy.yml` in the project folder. They are project files and never go to GOALS.
 - To run a specific version, use `PYTHONPATH=<checkout>` with the matching env, and pass `cafe_dir=<checkout>/CAFE/` to `specmod`/`cubemod`. Don't reinstall packages to switch versions.
-- Record the exact commands you use (env creation, test runs, regression runs) in `PROJECT_BRIEF.md` → "Commands" once they work.
+- Record the exact commands you use (env creation, test runs, regression runs) in `PROJECT_BRIEF.md` → "Commands" once they work. Commands holds the commands in use; a finished test's commands move with its record to `HISTORY.md`.
 
 ## 7. Decisions and biases
 - Biases, decisions and defaults awaiting my OK go into `PROJECT_BRIEF.md` → "Decisions & biases", dated (personal rule). Record a decision there only after I have approved it.
