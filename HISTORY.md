@@ -1,8 +1,8 @@
 # CAFE and CRETA — history
 
-The history of CAFE and CRETA on my fork's `dev` branch: the change log by milestone, the bugs, and the records of the tests. `PROJECT_BRIEF.md` holds the goal, the plan, the decisions and the open items; `DESIGN.md` describes the code as it is. The steps taken only to make the tests possible are in the work folder's `tests/TEST_LOG.md`.
+The history of CAFE and CRETA on my fork's `dev` branch: a summary of each milestone, the bugs, and the records of the tests. `PROJECT_BRIEF.md` holds the goal, the plan, the decisions and the open items; `DESIGN.md` describes the code as it is. The steps taken only to make the tests possible are in the work folder's `tests/TEST_LOG.md`.
 
-Pointers to "Decisions", "Biases", "Commands" and "Awaiting my OK" lead to the brief; pointers to "GOALS bugs found after M2" lead to "Bugs" below.
+Pointers to "Decisions", "Biases", "Commands" and "Awaiting my OK" lead to the brief, except that an entry moved from the brief's "Biases" is now under "Findings from the brief's "Biases"" in its milestone's test records here; pointers to "GOALS bugs found after M2" lead to "Bugs" below.
 
 ## Start: state at start, M0, M1 and the freeze
 
@@ -65,6 +65,13 @@ Pointers to "Decisions", "Biases", "Commands" and "Awaiting my OK" lead to the b
 
 **Exit:** wait for my go-ahead.
 
+**M0 smoke-test snapshots** (read-only export from the pre-sync repo; M1.2 replaces them with worktrees)
+```
+mkdir -p /Users/tanio/pywork/cafe_work/smoke/goals-master-39e298b /Users/tanio/pywork/cafe_work/smoke/fork-master-377cfef
+git -C /Users/tanio/Sync/pywork/CAFE_presync_2026-11 archive 39e298b | tar -x -C /Users/tanio/pywork/cafe_work/smoke/goals-master-39e298b
+git -C /Users/tanio/Sync/pywork/CAFE_presync_2026-11 archive 377cfef | tar -x -C /Users/tanio/pywork/cafe_work/smoke/fork-master-377cfef
+```
+
 ### M1 — Code comparison (no code changes)
 
 1. **Snapshot** *(done 2026-11-04)*. In the pre-sync repo, branch `local-wip-2026-11` (commit `135aa70`, parent `f50bd6e`) holds my 25 modified tracked files exactly as they were, including the 7 tracked `.pyc` files. No untracked files; not pushed.
@@ -74,7 +81,7 @@ Pointers to "Decisions", "Biases", "Commands" and "Awaiting my OK" lead to the b
 
 **Exit:** wait for my decision on what happens next. *(Decided 2026-11-05; the next steps are under "Decisions".)*
 
-### Freeze (end of M1) *(complete 2026-11-06)*
+### Freeze (end of M1), 2026-11-06
 
 Decided 2026-11-06 and corrected the same day. A new session follows step 4.
 
@@ -123,114 +130,74 @@ env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/pywork/cafe
 ```
 Result 2026-11-05: 18/18 import, 0 failed. The output is identical to the GOALS master run apart from the path (`logs/smoke_sync-local.txt`).
 
-## Change log
+### Findings from the brief's "Biases", 2026-11-04 to 2026-11-06
 
-Until 2026-11-27, DESIGN.md's introduction listed the changes on `dev`:
+- 2026-11-04: The cube fitting order uses a flux sum as its "SNR" (candidate issue 7), which favours bright spaxels over high-SNR ones. Not acted on.
+- 2026-11-04: `read_spec` writes `./dummy.fits` into the current directory.
+- 2026-11-04: GOALS has open PRs that may overlap the M1 sync PR: #98 (hexagon aperture for extraction, 2026-10-24), #93 (draft, YAML conversion), #56 (PAH EQW), #47 (tutorial notebook). Not acted on.
+- 2026-11-04: Invalid escape sequence `'\,'` in strings: GOALS `cafe_lib.py:1499–1514` (SyntaxWarning on 3.12), fork `cafe_lib.py:1137–1140`. A future Python will make this an error. For a later milestone.
+- 2026-11-04: Correction to an M0 statement. `cafe-legacy` has had scikit-learn 1.9.1 since it was created, because conda-forge's photutils 1.10.0 build requires `scikit-learn>=1.0`. So the first sklearn decision's "neither env has it" was wrong for `cafe-legacy`. The old `cafe_env` (pip-installed photutils) had no scikit-learn.
+- 2026-11-06: After a `git stash` / `git stash pop` in the worktree `cmp/m2-fixes`, its index was empty: every file was listed as deleted and untracked. No data was lost. The working tree matched the stash byte for byte, and the commits were intact. `git read-tree HEAD` rebuilt the index. The cause is unknown; the worktree's git data lives in the Syncthing-synced `.git` (see the first entry). `git stash` is no longer used here.
 
-> This describes my fork's **`dev`** branch: GOALS-survey/CAFE `master` plus the changes of 2026-11-14 to 2026-11-15 (up to `1fc4f5a`), 2026-11-16 to 2026-11-18 (up to `c071ab1`) and 2026-11-19 (up to `688a02a`), all listed at the end. The parts outside the first of these come from a first read of GOALS `master` @ `39e298b`, not a full review. Keep it current as the code changes.
+## Milestones
+
+What each milestone planned and did, and what changed on `dev` (behaviour and shipped defaults), with its commit range. git's log on `dev` holds every commit with its reason. The decisions still in force are in the brief, "Decisions"; the tests are under "Test records" below.
+
+### M0, M1 and the freeze, 2026-11-04 to 2026-11-06
+
+- **Repositories at the start:** GOALS `master` @ `39e298b` (2026-06-08); my fork's `master` @ `377cfef` (2025-02-10); the pre-sync folder on branch `make_contparcube` @ `f50bd6e` (2024-04-05) with uncommitted edits, committed on 2026-11-04 as `local-wip-2026-11` (`135aa70`). After my PRs, GOALS `master` and my fork's `master` went `7299306` (PR #99), `3147e2a` (#100), `788be50` (#101) and `ca10c84` (#102).
+- **M1 (2026-11-04 to 2026-11-05):** first planned as a check, sync and freeze with regression runs (GOALS master's tables and input files for every version, so that differences reflect code only). Reduced the same day to a comparison of the `.py` files only (diffs read line by line, and the AST check that GOALS's reformat `d60a4be` changes no behaviour), with no code changes, no tests and no fits; my local tables, inpars, opt and CRETA parameter files stayed personal. The snapshot `135aa70` includes the 7 tracked `CRETA/__pycache__/*.pyc` files, so it is exact. Report: `reports/M1_py_differences_2026-11-05.md` (work folder).
+- **After the M1 report (2026-11-05 to 2026-11-06):**
+  - my fork's `master` fast-forwarded to GOALS `master` (`377cfef`→`39e298b`);
+  - branch `sync-local-2026-11` from GOALS `master` with my small local fixes (`waveOpt` sorting, `float32` contcube wavelengths, the hidden-file filter in `read_inst`, two `sourceSED` fixes) and three no-effect changes (`phot_dict` to `get_model_fluxes`, `w.celestial` in CRETA, the `save_result` removal), written in GOALS's layout without the debugging leftovers. Under a one-off exception to the testing rule, checked only with the import smoke test. The live `ipdb.set_trace()` at `dustgrainfunc.py:247` stayed out (it became M2's #14);
+  - PR #99, "Small (inconsequential) fixes": 8 commits `fd50066`..`c086c34`, 5 files, +11/−57, approved by me hunk by hunk, opened with my text (`reports/PR_sync-local-2026-11_body.md`) and merged by me on GitHub (merge `7299306`, 2026-11-06 09:52 UTC). My fork's `master` then fast-forwarded to `7299306`.
+- **Freeze (2026-11-06):** first planned with the tag on `135aa70` and the old folder renamed `CAFE_legacy`; corrected the same day:
+  - tag `legacy-2026-11` on `7299306`, the stable synced version (tag object `81315ba`); the earlier tag on `135aa70` was deleted locally and on my fork;
+  - work in progress on branch `local-wip-2026-11` (`135aa70`), pushed to my fork as a backup;
+  - the old folder renamed `CAFE_presync_2026-11` (read only); a fresh clone of my fork at `/Users/tanio/Sync/pywork/CAFE`, with `dev` from `master` holding the project and environment files (3 commits, tip `5812048`), and push to `upstream` disabled in both clones;
+  - Claude attribution: off until M3; from M3, commit attribution on for commits that stay on my fork, never on anything for GOALS (CLAUDE.md §2).
+- **Changes on GOALS `master`:** PR #99, as above.
 
 ### M2 — Bugs in the synced version (GOALS), 2026-11-06
 
-Fixed on GOALS `master` through my PRs (bug numbers of the M2 bug list), and merged into `dev` with `c2915e9` (2026-11-14).
-- PR #100 (merge `3147e2a`):
-  - `151ea38` (#1): CRETA uses `np.nan` instead of `np.NaN`.
-  - `360d6e3` (#2): `'snr'` is `fit_cube`'s default fitting pattern.
-  - `a0c8cf5` (#3): a fit that reaches `max_nfev` gives a warning instead of stopping.
-  - `c6d6245` (#4): `read_spec` applies `wave_min` and `wave_max`.
-  - `7221d60` (#5): `plot_cafefit` reads the `'gamma'` key.
-  - `40cac7c` (#9): CRETA's paths get their missing trailing slash.
-- PR #101 (merge `788be50`):
-  - `a2d2ba1` (#8): `cafe_grinder` lets lmfit's own error through.
-  - `ae383a7` (#12): CRETA filters hidden files without editing the list it loops over.
-  - `357303c` (#14): `grainEQTemp` raises a clear error instead of calling ipdb.
-  - `f76a4c0` (#17): raw strings for the temperature labels in `cafeplot`.
-- PR #102 (merge `ca10c84`):
-  - `02fae32` (#13): the PAH peak's lower bound when `EPSPEAK_PAH` is set.
-  - `74385d6` (#6): the fitting-sequence image sums all wavelength channels.
-  - `f3d81f2` (#7): a line's strength is saved as an integrated flux in W m⁻².
+- **Plan:** the bugs of the M1 report and the candidate list sorted into (a) bugs in the synced version and (b) bugs only in my local changes (`reports/M2_bug_list_2026-11-06.md`, work folder). Each (a) fix minimal and tested, on a branch from `upstream/master`, then a PR to GOALS after my line-by-line review, with my own 2–3-sentence description and no Claude attribution. The six fixes of the first round, being evident, were checked by reading and the import smoke test only (a one-off exception to the testing rule; the data tests already started stayed in `tests/m2/`).
+- **Rounds:**
+  - first: #1, #2, #4, #5, #9 and #3 (a spaxel at `max_nfev` prints a warning and the refit loop continues, instead of stopping the cube; changed twice in review). PR #100, "Additional small fixes to CAFE and CRETA", 6 commits, merge `3147e2a`;
+  - second: #8, #12, #14, #17, evident fixes checked by reading, a static check and the import smoke test. PR #101, "More small fixes to CAFE and CRETA", 4 commits, merge `788be50`;
+  - last, physics decisions #13, #6 (a temporary `nansum` image for the fitting sequence) and #7 (a line's strength as an integrated flux, as `line_table` computes it). PR #102, "Last small fixes to CAFE", 3 commits, merge `ca10c84`.
+  - Deferred: #11 to M3 (with `norm_factor`); #10, #16, #18 and the rest to later; #15 (`NPROC`) to cube-fit performance.
+  - After each merge, my fork's `master` fast-forwarded to GOALS `master`, and the branches, worktrees and stale refs were removed with my OK. Branch names describe their content from PR #100 on.
+- **Changes on GOALS `master` (merged into `dev` with `c2915e9`, 2026-11-14):** CRETA uses `np.nan`; `'snr'` is `fit_cube`'s default pattern; a fit at `max_nfev` warns instead of stopping; `read_spec` applies `wave_min` and `wave_max`; `plot_cafefit` reads `'gamma'`; CRETA's paths get their trailing slash (PR #100). `cafe_grinder` lets lmfit's error through; CRETA filters hidden files without editing the list it loops over; `grainEQTemp` raises a clear error instead of calling ipdb; raw strings for `cafeplot`'s temperature labels (PR #101). The PAH peak's lower bound when `EPSPEAK_PAH` is set; the fitting-sequence image sums all channels; a line's strength is saved in W m⁻² (PR #102).
 
-### M3 — My local changes, 2026-11-14 to 2026-11-15
+### M3 — My local changes, 2026-11-14 to 2026-11-15 (`c2915e9..6b9136c`)
 
-#### Changes on `dev`, 2026-11-14 to 2026-11-15
+- **Plan:** `dev` merged GOALS `master` (`c2915e9`), then my local changes from `local-wip-2026-11`, the local-only bugs and #11, in groups (`reports/M3_plan_2026-11-14.md`, work folder), each change shown hunk by hunk with its reason and approved before the next group. Decisions D1–D8 taken as each group came up (see "Decisions" in the brief, and the settled entries under "Test records", M3).
+- **On the way:**
+  - a short GOALS round for G3 and G1 on `GOALS-photometry-fixes-2026-11`, never pushed: on 2026-11-14 the plan changed to no more pushes or PRs to GOALS, and the two commits went onto `dev`;
+  - the photometric weighting tested on W2246 (option C kept), and the spectral error budget tested on synthetic known-truth spectra (the 1% floor chosen);
+  - the normalisation, after which the non-unique convergence (rounding-level inputs end elsewhere) became a finding for M4;
+  - CRETA's grid fixed (G4–G9, G12); G10, G11 and their related problems became one item, "CRETA aperture-correction path", for when CRETA's PSF cubes are found;
+  - the naming rule (CLAUDE.md §9), applied to M3's code;
+  - at the end, the milestone split: M4 spectra alone, M5 photometry, M6 cube-fit performance, M7 clean-up.
+- **Changes on `dev`:** `read_spec(flux_scale, ignore_DQ)`; `fitParsErr` in the `.asdf`; extinguished and intrinsic profiles in the continuum cube (`fCON`), built on the fit's grid with the photometry; `fFTS0`; the fit figure's y-range includes the photometry; photometric weights R₀·Δλ/λ; the spectral error floor (`SPEC_UNC_FLOOR`); the per-spectrum normalisation; CRETA's `stitch_band`. GOALS bugs fixed: G1, G3, G4–G9, G12. Variables renamed under the naming rule.
 
-My local changes brought in, and the GOALS bugs fixed on `dev` along the way (G numbers as in "Bugs"). DESIGN.md describes each where it applies.
-- `6d62e73`, `b51b5b9`: `read_spec(flux_scale=…, ignore_DQ=…)`.
-- `b95e58f`: `fitParsErr` in the `.asdf`.
-- `2263c17`: extinguished and intrinsic profiles in the continuum cube; `fCon` → `fCON`.
-- `2063569`: the continuum cube is built on the fit's model grid with the photometry.
-- `44f0d34`: `fFTS0` in `CompFluxes_0`.
-- `ee33a5d`: the fit figure's y-range includes the photometry.
-- `d7f07bb`: photometric weights R₀·Δλ/λ in the fit.
-- `88d648b` (G3): `synphot` converts the model to f_λ on a copy, not in place once per filter.
-- `39c930a` (G1): `read_phot` sorts the photometry by wavelength.
-- `1f6bca0`: the spectral error floor, `SPEC_UNC_FLOOR`.
-- `476c6ef`: the normalisation in `cafe_grinder` (replaces my local `norm_factor`).
-- `be4201c`: CRETA's `stitch_band`, the reference band for stitching.
-- `5c7085a`, `56b4c75` (G4): CRETA's grid and PSF-grid photometry pass the celestial WCS.
-- `d41e6b1` (G7): `pyplot.get_cmap` for the grid plot colours.
-- `1e66caf` (G8): the grid aperture centres come from the aperture.
-- `82539c1` (G6): the grid keeps the PSF cubes out of its data file list and loads them in the order of `cubes`.
-- `744dc2a` (G9): the grid measures the PSF cubes with the data's aperture, `r_ap`.
-- `8177bb6` (G5): `parameter_file=False` raises a `ValueError`; the keyword-only path is removed.
-- `1fc4f5a` (G12): the single extraction's metadata records the background annulus from the parameter file.
-- `2297264`: `singleExtraction` names the background annulus `bkg_ann_r_in`, `bkg_ann_width`.
-- `5b0b051`: CRETA's stitching reference and grid centres are named by what they hold.
-- `2ae9cb4`: the fit driver's normalisation, floor and weight variables are named by what they hold.
-- `7f2988c`: the `.asdf` parameter-error loop variable is `par`.
+### M4 — Fitting a JWST spectrum alone, 2026-11-16 to 2026-11-19 (`6b9136c..9b381cd`)
 
-### M4 — Fitting a JWST spectrum alone, 2026-11-16 to 2026-11-19
+- **Plan (with the plan's recommended choices):** NGC7469's MIRI spectrum (R1), NGC3256 nuc1 from my extraction (R2) and synthetic S1; 10 fits per setup with rounding-level input perturbations; S1's noise at the floored errors; Δχ² < 1 in the floored χ² as "the same fit". Stage 1 plain fits; stage 2 diagnostics (tighter FTOL and restarts on R1, R2 with `FIT_CHK` off, S1 rebuilt with only the lines the fit keeps); stage 3 reruns of R1, R2 and S1c (plain, restart, `x_scale='jac'` + restart; stop when 5 restarts together lower χ² by < 1) after G14 and the temperature ranges; then the baseline (plain fits of R1 and R2 as M6's reference).
+- **On the way:** the freeze of parameters that no longer affect the model; G14; non-overlapping dust temperature ranges (reverted for COO and WRM on 2026-12-01); no change to the shipped fit settings, no restarts and no `x_scale` by default (from the stage 3 cost tables); the `flux0` fix, then `flux0` as the median |flux|; `mask_spec` keeping channels < 0 (G15) and the new `init_feats` peak estimate. Closed 2026-11-19, with R2's fits at the 50 K wall as M6's first item and the M4 baseline to be rerun at the start of M6.
+- **Changes on `dev`:** `check_fit_pars` fixes the parameters that no longer affect the model; `grain_totemissivity` interpolates between the bracketing grid temperatures (G14); dust temperature ranges in the shipped inpars (since reverted for COO and WRM); `flux0` is the median |flux| of the 20 channels around λ₀; `mask_spec` keeps channels < 0 (G15); `init_feats` estimates a line's peak from its profile above a continuum that avoids the other candidate lines.
 
-#### Changes on `dev`, 2026-11-16 to 2026-11-18
+### M5 — Fits with real photometry, since 2026-11-19 (from `9b381cd`)
 
-DESIGN.md describes each where it applies.
-- `672749d` (replaces `d6bd782`): `check_fit_pars` fixes the parameters that no longer affect the model.
-- `93a90dc` (G14): `grain_totemissivity` interpolates between the grid temperatures that bracket T.
-- `4ab23ea`: non-overlapping dust temperature ranges in the shipped inpars files except IIZw096; COO starts at 40 K in the two AGN files.
-- `c071ab1`: `flux0` is the median of the 20 channels around the reference wavelength.
-
-#### Changes on `dev`, 2026-11-19
-
-DESIGN.md describes each where it applies.
-- `3fd7e7e` (G15): `mask_spec` keeps channels with flux < 0.
-- `5e70c62`: `init_feats` estimates a line's peak from its Gaussian profile over the channels within 1 FWHM, above a continuum that avoids the other candidate lines.
-- `688a02a`: `flux0` is the median |flux| of its 20 channels, so channels < 0 cannot make it ≤ 0.
-
-### M5 — Fits with real photometry, since 2026-11-19
-
-#### Changes on `dev` since `688a02a`
-
-- `a1ff60a`: CRETA takes an aperture's DQ over the pixels the aperture covers, not its whole bounding box.
-- `9e8ccd5`: each line gets the resolving power of the band its data come from.
-- `5f3a533`: `bandname` is an optional last keyword of `CAFE_param_generator`.
-- `173f758`: the SB_and_AGN inpars file lists the G140H and G235H resolving-power tables.
-- `fb585da`: a band in the data without a resolving-power table stops the fit with an error.
-- `076adbd`: carbon grains sublimate at 1750 K instead of the silicates' 1400 K.
-- `9ffc4b7`: in the shipped inpars files, free optical depths start at 0.1, `DSK_TAU` is fixed at 0 and `HOT_TMP`'s upper bound goes from 1027.2 K to 1750 K.
-- `72e9edd`: `DSK_TAU` is free from 0.1, with an upper bound of 0.5, wherever DSK is free.
-- `9017022`: CRETA: a per-plane background annulus for point sources, out to the field's edge.
-- `2818075`: CRETA: point-source cones scale with the PSF's FWHM, per instrument.
-- `2383c67`: CRETA: a fixed-width background ring for point sources that fits the field.
-- `6e7aee1` (G16): `get_model_fluxes` no longer stops with a `NameError` when `PAH_FLX = 0` with lines.
-- `95aef4d`: `read_phot` refuses repeated labels, widths other than 0 and points beyond 1000 µm rest.
-- `52ac944`: `read_phot`'s messages say what the checks are for.
-- `71ae6e1` (G17): `read_phot` reads a photometry file with a single point.
-- `fd0ebbf`: comments describe intent, not current choices; `read_phot`'s `filter_widths`.
-- `8468f03`: CRETA centres each instrument's cubes on their own data.
-- `ee068a1`: fixes to the per-instrument centring of `8468f03`.
-- `712ca70`: CRETA's single extraction checks its stitching ratios (`stitch_check`).
-- `7c08580`: the stitching ratio's S/N comes from the scatter of the flux.
-- `a220844`: CRETA's printed messages say what the code expects.
-- `0fa77e5`: `dustgrainfunc`'s custom-SED error says what `sourceType` must be.
-- `657f29d` ((c)): `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the AGN, as `inpars_jwst_miri_AGN.ini` does.
-- `ed12ff2`: `inpars_jwst_nirspec-miri_SB_and_AGN.ini` heats HOT with the AGN, as the two AGN files do.
-- `c2c4e64`: `HOT_TMP`'s upper limit is 1521.3 K in the seven shipped inpars files, and their comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is removed.
-- `e7689df`: CRETA: in NIRSpec cubes, point-source apertures keep `user_r_ap` and `r_ann_in` at every wavelength; MIRI keeps the MRS FWHM law.
-- `527e70a`: the shipped single-extraction parameter files describe `point_source` and `lambda_ap` with the README's wording.
-- `ac4724d`: in the six shipped inpars files that `4ab23ea` changed, `COO_TMP` and `WRM_TMP` are back to GOALS master's lines (0 to ∞, with master's starting values); `HOT_TMP` keeps its 200 K lower bound.
-- `efb5fdb`: in the three NIRSpec + MIRI inpars files, `ICE3_TAU`, `ICE6_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 2.
-- `8c4a471`: in the same three files, `CO2_TAU` is free from 0.1, between 0 and 2.
-- `29b082e`: the same three files fit only the prominent lines, from four new tables (`lines.H_recombination_prominent.txt`, `lines.molecular_prominent.txt`, `lines.atomic_prominent_SB.txt`, `lines.atomic_prominent_AGN.txt`).
-- `4052193`: in the same three files, He I 1.0833 has a broad component in the SB line table and O I 1.1290 is back in the AGN one; the five absorption optical depths can reach 5; in `inpars_jwst_nirspec-miri_AGN.ini`, broad components can reach a FWHM of 5000 km/s.
+- **NGC7469 NIRSpec + MIRI (2026-11-19 to 2026-11-22):** CRETA's single extraction (the `wcsfix` NIRSpec cubes, all three gratings, centring at 5.4 µm, r = 1.5″, reference ch1-short); 10 plain fits, which found (a) CRETA's DQ over the square, (b) lines on the first table's resolving power, (c) HOT heated by the ISRF. (a) and (b) fixed; carbon grains kept to 1750 K; the shipped optical depths start at 0.1 and `DSK_TAU` became free up to 0.5 (run sets `hot1750`, `tau01`, `dskfree`). Closed 2026-11-22: NIRSpec removes M4's MIRI-only valley.
+- **W2246, MIRI only (2026-11-23 to 2026-11-24):** a test of CAFE and CRETA on a faint point source. It led to CRETA's per-plane background for point sources, its FWHM-scaled cone, and its fixed-width ring; to the spectrum-only fit setup; and to finding 1 (CRETA's errors too small). Closed 2026-11-24, with no more W2246 runs; the PSF-based aperture correction became part of the new M8.
+- **Photometry and comments (2026-11-24 to 2026-11-25):** G16; the photometry conventions (HST and ALMA, monochromatic, labels that identify the filter) and `read_phot`'s checks; G17; the comment rule (CLAUDE.md §11) and the audit of `dev`'s comments.
+- **GOALS JWST-only tests (since 2026-11-26):** 11 regions in five fields, NIRSpec + MIRI single extractions at r = 0.25″. They led to CRETA's per-instrument centring, its stitching check, the NIRSpec aperture without an FWHM law, the AGN heating of HOT in the two NIRSpec + MIRI AGN inpars, `HOT_TMP` ≤ 1521.3 K, the return of `COO_TMP` and `WRM_TMP` to GOALS master's ranges, the opacity features in the NIRSpec + MIRI inpars and their prominent-line tables. The fits moved to starlight on 2026-12-01 (CLAUDE.md §12).
+- **Changes on `dev`:**
+  - CRETA: the single extraction's DQ over the circle (`a1ff60a`); per-plane background, FWHM-scaled cones and the fixed-width ring for point sources (`9017022`, `2818075`, `2383c67`); NIRSpec apertures without an FWHM law (`e7689df`); per-instrument centring (`8468f03`, `ee068a1`); the stitching check and its S/N from the flux scatter (`712ca70`, `7c08580`); messages that say what the code expects (`a220844`).
+  - CAFE: each line's resolving power from its band, with `bandname` an optional keyword, and an error for a band without a table (`9e8ccd5`, `5f3a533`, `fb585da`); carbon grains sublimate at 1750 K (`076adbd`); G16 (`6e7aee1`); `read_phot` checks, G17 and their comments (`95aef4d`, `71ae6e1`, `52ac944`, `fd0ebbf`); `dustgrainfunc`'s custom-SED error (`0fa77e5`).
+  - Shipped inpars: the G140H and G235H tables in SB_and_AGN (`173f758`); optical depths from 0.1, `HOT_TMP` up to 1750 K (`9ffc4b7`), then 1521.3 K (`c2c4e64`); `DSK_TAU` free up to 0.5 (`72e9edd`); HOT heated by the AGN in `nirspec-miri_AGN` (`657f29d`) and `SB_and_AGN` (`ed12ff2`); `COO_TMP` and `WRM_TMP` back to GOALS master's lines (`ac4724d`); in the three NIRSpec + MIRI files, the water-ice, CO₂, HAC and CO absorption (`efb5fdb`, `8c4a471`), the prominent-line tables (`29b082e`), and He I broad in SB, O I 1.1290 in AGN, optical depths up to 5 and broad lines up to 5000 km/s in AGN (`4052193`).
+  - CRETA parameter files: `point_source` and `lambda_ap` described with the README's wording (`527e70a`).
 
 ## Bugs
 
@@ -337,7 +304,6 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
     - `cafe-dev`: with `stitch_band = ch1-short` each spaxel's stitched spectrum and errors are the default ones times one constant (0.58–1.74, spread ≤ 9×10⁻¹⁶), and ch1-short keeps its own flux.
     - Information: `cafe-dev` and `cafe-legacy` outputs differ, because photutils changed (see "Biases", 2026-11-15).
   - Smoke test: 0 failed.
-  - Approved 2026-11-15.
   - The same 3-D WCS went to `aperture_photometry` in `doPSFGridPhotometry` (`cube_handler.py:222`, the grid's aperture-correction path, where G6 also applies). **Fixed on `dev`**, commit `56b4c75` (2026-11-15): it passes `self.wcs.celestial`. Its real path stays untested until G6 is fixed. Test `tests/M3/test_psf_grid_photometry.py` (synthetic, known truth: a uniform cube with a 3-D RA/DEC/WAVE WCS and squares on pixel boundaries, called on a stand-in object): failing case first, in `cafe-dev` the code at `d58797b` raises the `TypeError`; after the fix the sums are the true ones (18, 32, 18) in both envs, and in `cafe-legacy` bit-identical to the code before.
   - `sliceGridExtractionPhotometry` (`:355–356`, not called) also passes the 3-D WCS: left for the dead-code clean-up (my decision, 2026-11-15).
 - **G5: CRETA with `parameter_file=False` cannot run** (logged 2026-11-15). `sel_cubes` and `files_sort` are set only when a parameter file is read (`creta.py:101–131`, `:777–792`, lines at `087c0a1`), so `singleExtraction` stops with a `NameError` at `params.append(str(sel_cubes))`, and `gridExtraction` when it loads the cubes. Not fixed.
@@ -360,8 +326,8 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
   - G11 (logged 2026-11-15): the aperture-correction code reads `self.creta_path`, which is never set; `__init__` sets `self.creta_dir`. `creta_path` came in with my commit `0327e64` ("directory-changes", 2023). With aperture correction, both extractions stop with `AttributeError: 'creta' object has no attribute 'creta_path'`: the grid at `creta.py:972` (run, after G9), the single at `:251` (by reading, the same expression).
   - Related to G11: the single extraction looks for the PSF centroids in `centroids/`, while the repo folder is `PSF_centroids/`.
   - Related to G11: the writers for missing PSF tables (`userAPI.py:130`, `:152`, `:187`) write to paths relative to the current directory.
-- **G14: the dust emissivity jumps in temperature** (logged 2026-11-17; found in M4 stage 2). `grain_totemissivity` (`dustgrainfunc.py`, non-FASTTEMP branch) interpolates log j linearly in log T between the two grid temperatures nearest to T (`np.argsort(tdiff)[:2]`), not the two that bracket T. The grid (`cafe_helper.py`: `geomspace(33, 1780, 30) − 30`) is not uniform in log T, so in part of each interval the code extrapolates from the pair on one side, and j jumps where the pair changes, at T = √(T₍ᵢ₋₁₎T₍ᵢ₊₁₎): 28 temperatures. Median jump over R1's observed range: a factor 17 at 6.35 K, 46% at 12.5 K, 13% at 19.1 K, 5% at 26.6 K, 1% at 56 K, 0.2% at 649.5 K. Fits stop on the jumps (M4 stage 2: R2's HOT_TMP at 649.49 K; R1's lowest χ² with COO_TMP at 6.35 K). Same code and grid in GOALS `master` (`ca10c84`). Failing case: `tests/M4/emissivity_jumps.py` (work folder). *(Fixed on `dev` 2026-11-18, commit `93a90dc`, approved 2026-11-18; test `tests/M4/test_G14_emissivity.py`. No PR to GOALS.)*
-- **G15: `mask_spec` drops every channel with flux < 0** (logged 2026-11-19; first noted 2026-11-18, see "Biases"). Both branches (cube, `cafe_lib.py:91`; 1-D, `:104`, at `84dc4c1`) add `(data.fluxes < 0)` to the mask, which was never intended. In a faint spectrum or spaxel whose noise reaches below 0, the fit sees only the channels where the noise is positive and fits data biased high, more so the fainter the source. Same code in GOALS `master` (`ca10c84`, `cafe_lib.py:90`, `:103`). Failing case and test in `tests/mask_spec/` (work folder): at S/N 1 per channel `mask_spec` dropped 16% of the channels and the level fitted to the rest was 1.29× the truth (2.02× at S/N 0.5, 1.03× at S/N 2, 1.00 from S/N 5 up); three CAFE fits of a faint synthetic spectrum (S/N 1) gave a continuum 1.23–1.28× the truth before the fix and 0.95–0.99× after. *(Fixed on `dev` 2026-11-19, commit `3fd7e7e`, approved 2026-11-19. No PR to GOALS.)*
+- **G14: the dust emissivity jumps in temperature** (logged 2026-11-17; found in M4 stage 2). `grain_totemissivity` (`dustgrainfunc.py`, non-FASTTEMP branch) interpolates log j linearly in log T between the two grid temperatures nearest to T (`np.argsort(tdiff)[:2]`), not the two that bracket T. The grid (`cafe_helper.py`: `geomspace(33, 1780, 30) − 30`) is not uniform in log T, so in part of each interval the code extrapolates from the pair on one side, and j jumps where the pair changes, at T = √(T₍ᵢ₋₁₎T₍ᵢ₊₁₎): 28 temperatures. Median jump over R1's observed range: a factor 17 at 6.35 K, 46% at 12.5 K, 13% at 19.1 K, 5% at 26.6 K, 1% at 56 K, 0.2% at 649.5 K. Fits stop on the jumps (M4 stage 2: R2's HOT_TMP at 649.49 K; R1's lowest χ² with COO_TMP at 6.35 K). Same code and grid in GOALS `master` (`ca10c84`). Failing case: `tests/M4/emissivity_jumps.py` (work folder). *(Fixed on `dev` 2026-11-18, commit `93a90dc`; test `tests/M4/test_G14_emissivity.py`. No PR to GOALS.)*
+- **G15: `mask_spec` drops every channel with flux < 0** (logged 2026-11-19; first noted 2026-11-18, see "Biases"). Both branches (cube, `cafe_lib.py:91`; 1-D, `:104`, at `84dc4c1`) add `(data.fluxes < 0)` to the mask, which was never intended. In a faint spectrum or spaxel whose noise reaches below 0, the fit sees only the channels where the noise is positive and fits data biased high, more so the fainter the source. Same code in GOALS `master` (`ca10c84`, `cafe_lib.py:90`, `:103`). Failing case and test in `tests/mask_spec/` (work folder): at S/N 1 per channel `mask_spec` dropped 16% of the channels and the level fitted to the rest was 1.29× the truth (2.02× at S/N 0.5, 1.03× at S/N 2, 1.00 from S/N 5 up); three CAFE fits of a faint synthetic spectrum (S/N 1) gave a continuum 1.23–1.28× the truth before the fix and 0.95–0.99× after. *(Fixed on `dev` 2026-11-19, commit `3fd7e7e`. No PR to GOALS.)*
 - **G16: `get_model_fluxes` stops with a `NameError` when `PAH_FLX = 0` and lines are in the fit** (logged 2026-11-24; found by reading, from the W2246 test's finding 3).
   - With the PAH component off, `extPAH` was set only when `comps` was True (`cafe_lib.py:872` at `c946aab`).
   - But `fLIN = extPAH ×` the Gaussians (`:1013`) needs it in both paths, so the fit's objective (`comps=False`) raised `UnboundLocalError`.
@@ -371,7 +337,7 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
     - before the fix: the `NameError`;
     - after it: the `comps=False` model equals the sum of the `comps=True` components exactly; fPAH = 0; extPAH = 1; fLIN equals the line's unextincted Gaussian exactly;
     - with `PAH_FLX = 1`, the model is bit-identical before and after.
-  - *(Fixed on `dev` 2026-11-24, commit `6e7aee1`; approved 2026-11-25. No PR to GOALS.)*
+  - *(Fixed on `dev` 2026-11-24, commit `6e7aee1`. No PR to GOALS.)*
 - **G17: `read_phot` stops on a photometry file with a single point** (logged 2026-11-25; found by reading).
   - `np.genfromtxt` returns a 1-D array for one row, so `tab[:,1]` raised an `IndexError` (`cafe.py:676` at `52ac944`).
   - Same code in GOALS `master` (`ca10c84`, `cafe.py:643–644`).
@@ -379,7 +345,7 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
   - Failing case and test in `tests/read_phot_checks/` (work folder):
     - before: an `IndexError` for a single valid point, and for a single point whose width the checks should refuse;
     - after: the single point reads with its exact values (0.75 µm, 2.5e-5 Jy, 1e-6 Jy at z = 1), the single bad point raises the width `ValueError`, and the five-point file reads exactly as before.
-  - *(Fixed on `dev` 2026-11-25, commit `71ae6e1`; approved 2026-11-25. No PR to GOALS.)*
+  - *(Fixed on `dev` 2026-11-25, commit `71ae6e1`. No PR to GOALS.)*
 - **G18: the single extraction's "contains all NaNs" warning tests one plane per band** (logged 2026-11-27; found in the stitching-check test).
   - `final_apers` (`creta.py:422–437` at `712ca70`) collects plane j of each band, j being the aperture's index, since `apers` is planes × apertures. The check then reads `final_apers[i]` as band i's spectrum.
   - So it reports band i as all NaN when that one plane is NaN, and says nothing when other planes are NaN. In the test, ch1-medium with 42 of 486 planes flagged was reported as all NaN.
@@ -401,7 +367,7 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
 
 ## Test records
 
-### M2 — Bugs in the synced version (GOALS) *(first round done 2026-11-06: PR #100 merged, fork `master` synced; physics decisions #6, #7, #11, #13 deferred. Second round done 2026-11-06: PR #101 merged. Last round: PR #102 merged 2026-11-06. **M2 done.**)*
+### M2 — Bugs in the synced version (GOALS)
 
 - **First step once I approve M2:** list which bugs from the M1 report (`reports/M1_py_differences_2026-11-05.md` in the work folder) and from "Candidate issues to verify in M1" are in the synced version (`legacy-2026-11` = GOALS `master`), and which exist only in my local changes. *(Done 2026-11-06: `reports/M2_bug_list_2026-11-06.md` in the work folder, items #1–#18 = a1–a18. Scope decided the same day; see "Decisions".)*
 - **Scope (2026-11-06):** fix #1, #2, #3, #4, #5 and #9 on one branch from `upstream/master`, one commit per fix. Tests stay in the work folder; the PR contains only the fixes. *(Fixes done 2026-11-06 on branch `m2-fixes-2026-11`, worktree `cmp/m2-fixes` in the work folder: 6 commits `151ea38`..`40cac7c` on `7299306`, 4 files, +17/−17. Checked by reading and the import smoke test. Full diff in `reports/M2_m2-fixes-2026-11.diff`. All 10 hunks approved line by line. Pushed to my fork with my OK. PR opened with my OK: https://github.com/GOALS-survey/CAFE/pull/100. I merged it on 2026-11-06 (merge commit `3147e2a`), and my fork's `master` was synced to it with my OK.)*
@@ -440,7 +406,7 @@ Result 2026-11-06:
 - After the fixes, all pass. The new strength over the `line_table` formula is exactly 2√(2 ln 2)/2.35482 = 1 + 1.9e-8, because `save_asdf` and `gauss_prof` use the rounded 2.35482. The new strength over the `gauss_prof` integral is 0.9999 (narrow-line approximation and `gauss_prof`'s sampled profile).
 - Smoke test: 18/18 import, 0 failed. The output is identical to `logs/smoke_GOALS-small-fixes.txt` apart from the path (`logs/smoke_GOALS-physics-fixes.txt`).
 
-### M3 — My local changes *(approved 2026-11-14; plan in `reports/M3_plan_2026-11-14.md`. **M3 complete 2026-11-15.**)*
+### M3 — My local changes
 
 - **Group 1 (I/O and products) done 2026-11-14** on `dev`, 4 commits `6d62e73`..`2263c17` (with the co-author trailer):
   - 1a `read_spec(flux_scale=…)`;
@@ -449,27 +415,26 @@ Result 2026-11-06:
   - 1d extinguished and intrinsic contcube profiles, with distinct keys and `'fCON'`.
   - 1e (`read_cretacube` `nz`, no effect) skipped as planned.
   - Tests in `tests/M3/` (work folder) all pass; failing cases first, including the local version for 1b and 1d.
-  - Shown to me hunk by hunk under the review rule (CLAUDE.md §2). Approved 2026-11-14 and pushed with my OK (`8e0291b`→`f45a02b`).
 - **Group 2 (photometry) done 2026-11-14** on `dev`, after my decision on D2 (option C). 4 commits `2063569`..`d7f07bb` (with the co-author trailer):
   - 2a: the contcube is built on the fit's model grid with photometry (`make_profcube` passes the fit's `phot_dict`);
   - 2b: `fFTS0` in `CompFluxes_0`;
   - 2c: the `cafeplot` y-range includes the photometry;
   - 2d + 2e (one commit, so that no step leaves the weights computed but unused): the weights R₀·Δλ/λ (option C), computed once per fit in `cafe_grinder` in five lines with `np.gradient`, applied in `chisquare`.
   - Tests in `tests/M3/` (work folder) all pass. The failing cases were run first, including the local un-sort on NumPy 1.26.
-  - Commits 1–3 approved 2026-11-14. Commit 4 redone the same day under CLAUDE.md §8: it was `57a8bf7`, with the 47-line `calc_phot_weights`. The weights are the same bit for bit in 2,001 cases, on NumPy 2.5.4 and 1.26.2.
+  - Commit 4 redone the same day under CLAUDE.md §8: it was `57a8bf7`, with the 47-line `calc_phot_weights`. The weights are the same bit for bit in 2,001 cases, on NumPy 2.5.4 and 1.26.2.
   - Simplification check of groups 1–2 (2026-11-14): nothing else in the ported lines has a simpler form worth a change. Left as they are: `ignore_DQ == True` (1b; the file's own idiom, as `trim == True`) and the named `fFTS_0` (2b; like its neighbours `fDST_0`, `fSRC_0`).
   - Real fits with photometry (2026-11-14): the tutorial spectrum with `inpars_jwst_miri_AGN.ini` and 5 points (the 3 test points plus the 2 FAKE points of my notebook; `inputs/phot5_obs.txt`).
     - With the shipped `photometry_opt.cafe` (`DoFilter = True`): broken by GOALS bug G3. The fit drove the model to about 0 (spectral χ²/N = 1.6×10⁷; model photometry 0).
     - Also run with `DoFilter = False` (`inputs/opt_fitphot.cafe`), so that group 2 is tested end to end. Spectral χ²/N = 20,690, as in the fixture fit without photometry (≈ 21,000). Weights 870–2,300.
     - In that fit, the photometry adds 8.4×10⁵ to χ², against 2.0×10⁸ from the spectrum (0.4%), so the spectrum still decides the fit. The model is 18× and 109× below PACS70 and PACS160 (cold and cirrus dust are fixed to 0 in this inpars file), and 2.5–2.9× above the two near-IR points. This is the error-floor question under "Awaiting my OK".
-  - New commit 4 approved 2026-11-14. Not pushed. The G3 and G1 fixes are on `dev` (see "GOALS bugs found after M2"). Group 3 waits for my go-ahead.
+  - Not pushed. The G3 and G1 fixes are on `dev` (see "GOALS bugs found after M2"). Group 3 waits for my go-ahead.
 - **Spectral error floor** (my decision 2026-11-15, see "Decisions") on `dev`, commit `1f6bca0` (with the co-author trailer):
   - `cafe_grinder` hands `chisquare` the spectral uncertainties sqrt(unc² + (f·F)²), with F the observed flux and f = `SPEC_UNC_FLOOR` from `[FIT OPTIONS]`: 0.01 in the three shipped opt files, and 0.01 for opt files without the option. `check_fit_pars` and the products keep the quoted uncertainties.
   - Test `tests/M3/test_spec_unc_floor.py` (synthetic, no fit): failing case first, 6 of 23 checks fail on `31d84a7` (the fit got the quoted errors whatever the floor, and the opt files had no such option); after the change, 23/23 pass.
   - The M3 suite (1a–1d, 2a–2c, 2de, G1, G3) passes, and the smoke test imports 18/18.
   - Synthetic known-truth fit with `photometry_opt.cafe` (floor 0.01 from the opt file): the parameters, parcube, contcube, `.asdf`, `_fitpars.ini`, figure and PAH table are identical to the work-folder variant at 1% run on the code before the change. The line table has the same rows; two empty rows (lines not fitted) come out in a different order, as they already did between the earlier runs.
   - Recovery at 1% (true mismatch 1.5%): COO_TMP +0.9%, WRM_TMP +1.4%, COO_TAU −8.5%, WRM_TAU +3.4%, STB_TAU −4.2%; far-IR bands (70–250 µm) / truth 0.982–0.995. Photometry's share of χ² 10.5%; spectral χ²/N 1.53 with the floored errors.
-  - Approved 2026-11-15, with the fallback kept (opt files without the option get 0.01).
+  - The fallback is kept: opt files without the option get 0.01.
 - **Group 3 (`norm_factor` and #11, D3a–e) started 2026-11-15:** D3 shown to me (options, current behaviour, recommendation). `dev` pushed with my OK (`f45a02b`→`1523059`). Decided 2026-11-15 (see "Decisions"); two commits, `fit_spec` then `fit_cube`, each shown and approved before the next.
   - Done as **one commit, `476c6ef`** (with the co-author trailer): `fit_spec` and `fit_cube` both fit through `cafe_grinder`, so the simplest form (CLAUDE.md §8) is one change there, which covers both, `init_parcube` and the neighbour initialisation. `cafe_grinder` divides the spectrum and photometry by the spectrum's median |flux|, scales the line/PAH peaks (value, min, max) and `cont_profs['flux0']` to match, and scales the peaks (with stderr) and `flux0` back after the fit, with a 7-line helper `scale_peaks`. Everything outside the fit stays physical.
   - Test `tests/M3/test_normalisation.py` (synthetic, no fit): failing case first, 17 of 33 checks fail on `6e81bfe`; after the change, 33/33 pass. Tests 2de and `test_spec_unc_floor.py` adapted to the normalised fit (their stubs now give `cont_profs` and a `Parameters` object, and expect the data divided by n). The M3 suite and the smoke test (18/18) pass.
@@ -477,7 +442,7 @@ Result 2026-11-06:
   - 1D fits at k = 10⁻⁴, 1, 10⁴: χ²/N 21,723, 21,880, 21,687 (before: 77,611, 21,659, 23,950); line/PAH peaks at 0: 6, 7, 6 (before: 57, 8, 8). The products agree exactly with profiles rebuilt from the physical spectrum (contcube vs compdict fCON, ratio 1.0).
   - Cube (`cube_scale.py`, the 3×3 M1 grid cube) at k = 10⁻⁴, 1, 10⁴: all 9 spaxels fit in each. The first spaxel's MIN/MAX are identical across k (parcube fully physical); the other spaxels' bounds differ by ~10⁻³, because they are set around their neighbours' results, which differ.
   - The fits at different k are not identical, although their inputs agree to rounding: the fit amplifies rounding-level differences (see "Biases", 2026-11-15). A repeat at k = 1 is bit-identical; k = 1.0000001 gives STB_FLX 3.7×, COO_TMP +13%, peaks 5.4% (median), χ²/N −1.4%. So the fit is independent of the source's flux level in its inputs, not in its fitted values.
-  - Approved 2026-11-15 with a wording change: the comment says the fit does not depend on the source's flux level (it said "flux units"), and the helper's docstring says the peaks are in Jy. Amended as `476c6ef` (it was `91475a3`, not pushed); the amended hunk is shown to me before the push.
+  - Changed in review: the comment says the fit does not depend on the source's flux level (it said "flux units"), and the helper's docstring says the peaks are in Jy. Amended as `476c6ef` (it was `91475a3`, not pushed); the amended hunk is shown to me before the push.
 - **Group 4 (`cafe_helper` physics choices D4, D5) started 2026-11-15:** shown to me with the options, the current behaviour and a recommendation (see "Awaiting my OK"). `dev` pushed with my OK (`1523059`→`7880a8d`, 5 commits, all mine, each with the co-author trailer). Decided 2026-11-15: D4 (a) and D5 (a), dev kept; my local versions are not brought in. **Group 4 done, with no code change.**
 - **Group 5 (CRETA `stitch_to_shortest`, D6) started 2026-11-15:** shown to me with the options, the current behaviour and a recommendation (see "Awaiting my OK"). Changed the same day to one general option for the reference band (see "Decisions").
   - Done as commit `be4201c` (with the co-author trailer), +18/−21 in `creta.py`, `cube_preproc.py` and the two generic parameter files. `stitch_band` in the parameter file names the reference band as in `cubes` (default: the last). `stitchSpectrum` multiplies band idx by `prod(ratios[idx:]) / prod(ratios[ref:])`. Single and grid extraction both pass the reference. The grid now stitches its last band like the others; it used to append it unstitched, which assumed the last band was the reference. `stitch_to_shortest` is not ported.
@@ -488,27 +453,25 @@ Result 2026-11-06:
     - ch2-medium left out (a gap): the default changes only the bands before the gap, by one common factor (the chain from ch2-long to ch4-long). The bands from ch2-long on are bit-identical.
     - A name not in `cubes` stops the extraction with `ValueError: 'ch2-mediun' is not in list`.
   - The grid extraction runs only in `cafe-legacy`: in `cafe-dev` it fails before reaching the stitching (G4). The single extraction ran in `cafe-dev`. Smoke test: 0 failed.
-  - Approved 2026-11-15. Next: fix G4 on `dev`; G5 and G6 stay logged for later (my decision, 2026-11-15).
-- **G4 fixed on `dev`** (my request, 2026-11-15): commit `5c7085a`; tests and the two further grid failures it uncovered (G7, G8) under "GOALS bugs found after M2". Approved 2026-11-15. Not pushed.
+  - Next: fix G4 on `dev`; G5 and G6 stay logged for later (my decision, 2026-11-15).
+- **G4 fixed on `dev`** (my request, 2026-11-15): commit `5c7085a`; tests and the two further grid failures it uncovered (G7, G8) under "GOALS bugs found after M2".
 - **`dev` pushed** 2026-11-15 with my OK (`7880a8d`→`beb8cf6`, the 5 commits shown to me).
 - **The M3 list is done, apart from the `DESIGN.md` update** (checked 2026-11-15 against `reports/M3_plan_2026-11-14.md`): groups 1–5 done (1e skipped as planned), D1–D8 decided, and the spectral error floor added.
-- **The grid extraction runs in `cafe-dev`** (my request, 2026-11-15): G7, G8 and the PSF-path half of G4 fixed on `dev`, 3 commits `56b4c75`, `d41e6b1`, `1e66caf` (with the co-author trailer); details and tests under "GOALS bugs found after M2". Approved 2026-11-15. Not pushed.
+- **The grid extraction runs in `cafe-dev`** (my request, 2026-11-15): G7, G8 and the PSF-path half of G4 fixed on `dev`, 3 commits `56b4c75`, `d41e6b1`, `1e66caf` (with the co-author trailer); details and tests under "GOALS bugs found after M2".
 - **`DESIGN.md` updated for all M3 changes** (2026-11-15, the last M3 step): the opt-file option, `read_spec`/`read_phot`, the normalisation, error floor and photometric weights in `cafe_grinder`, the products, a new section on CRETA's extraction and stitching (with the photutils dependence), and a list of the M3 commits. Updated again 2026-11-15 with G6, G9 and G5 and the cube flow's "M4 target" (my request). Waiting for my review. Not pushed.
 - **Before M3 is marked complete: G5 and G6** (my request, 2026-11-15).
-  - G6 fixed on `dev`, commit `82539c1`, approved 2026-11-15. G9 fixed, commit `744dc2a` (a typo fix: `r` was meant to be `r_ap`). G5 option (a), commit `8177bb6` (my decision). Details under "GOALS bugs found after M2". G9 and G5 wait for my approval. Not pushed.
+  - G6 fixed on `dev`, commit `82539c1`. G9 fixed, commit `744dc2a` (a typo fix: `r` was meant to be `r_ap`). G5 option (a), commit `8177bb6` (my decision). Details under "GOALS bugs found after M2". G9 and G5 wait for my approval. Not pushed.
   - The "CRETA aperture-correction path" item (G10, G11 and G11's two related problems) stays open, to be fixed and tested end to end together once CRETA's PSF cubes are found (my decision, 2026-11-15).
   - `dev` pushed 2026-11-15 with my OK (`beb8cf6`→`1926c7b`, 12 commits).
-  - G12 fixed on `dev`, commit `1fc4f5a` (my request, 2026-11-15); details under "GOALS bugs found after M2". `DESIGN.md`'s M3 list gets it. Approved 2026-11-15.
-  - Naming rule (CLAUDE.md §9, my decision 2026-11-15) applied: `r_in` and `width` in `singleExtraction` renamed `bkg_ann_r_in` and `bkg_ann_width`, commit `2297264` (8 lines; no change in behaviour), approved 2026-11-15. The generic names that M3's commits introduced were listed with proposed names ("Awaiting my OK"); decided 2026-11-15 (see "Decisions") and applied, one commit per file area:
+  - G12 fixed on `dev`, commit `1fc4f5a` (my request, 2026-11-15); details under "GOALS bugs found after M2". `DESIGN.md`'s M3 list gets it.
+  - Naming rule (CLAUDE.md §9, my decision 2026-11-15) applied: `r_in` and `width` in `singleExtraction` renamed `bkg_ann_r_in` and `bkg_ann_width`, commit `2297264` (8 lines; no change in behaviour). The generic names that M3's commits introduced were listed with proposed names ("Awaiting my OK"); decided 2026-11-15 (see "Decisions") and applied, one commit per file area:
     - CRETA, commit `5b0b051`: `ref_band` and `stitchSpectrum`'s `ref` → `stitch_ref_idx`; `ratio` → `band_to_ref_multiplier`; `xx, yy` → `x_center_pix, y_center_pix`. Tests: the five real extractions (`single_all`, `single_all_ch1s`, `single_gap`, `grid_all`, `grid_all_ch1s`) give the same files as on `45a06f8` (FITS data and metadata, `.csv`, parameter-file copy), and `test_stitch_band.py` passes 26/26.
-    - `5b0b051` (CRETA) approved 2026-11-15, with `1fc4f5a` (G12).
     - First CAFE commits (`dd2c22e`, `b4d547a`, both bit-identical on the seeded real fit) replaced the same day under the naming rule's addition (my decision): `par` stays `par`; `scale_peaks` takes `spec_norm_factor` and divides by it; `wave` and `R_0` stay, with the original comment. History rewritten from `5b0b051` (local commits only).
     - `a763bd4` (`scale_peaks` dividing by `spec_norm_factor`) replaced the same day (my decision): `scale_peaks(params, scaling_factor)` multiplies the peaks (value, bounds, stderr) by `scaling_factor`; the calls are `scale_peaks(params, 1 / spec_norm_factor)` going in and `scale_peaks(result.params, spec_norm_factor)` coming back; `par` stays. History rewritten again from `5b0b051` (local commits only). Its seeded run had moved the fit's end point; that run used the fake-photometry setup, so it showed only that the fit moved, not which end point is better (CLAUDE.md §10).
     - CAFE fit driver, commit `2ae9cb4` (`cafe.py`): `factor` → `scaling_factor` (`scale_peaks`); `norm` → `spec_norm_factor`, `k, v` → `comp_name, comp_flux0`, `floor` → `spec_unc_floor`, `spec_fit` → `spec_with_unc_floor`, `s` → `spec_phot_sort_idx`, `dl` → `spec_phot_delta_wave` (`cafe_grinder`); `par`, `wave` and `R_0` stay. The arithmetic is as before the renames.
-    - CAFE output, commit `7f2988c` (`cafe_io.py`, was `b113094`, approved 2026-11-15): `p` → `par` in the `fitParsErr` comprehension.
+    - CAFE output, commit `7f2988c` (`cafe_io.py`, was `b113094`): `p` → `par` in the `fitParsErr` comprehension.
     - Static check (`static_names.py`; stdlib `ast`, `symtable`, `tokenize`, as no linter is installed) of `scale_peaks`, `cafe_grinder`, `save_asdf`, `stitchSpectrum`, `singleExtraction` and `gridExtraction`: no undefined names, no leftover old names, no shadowing by an M3 name, and every M3 name bound once. In `cafe_grinder`, `spec` and `phot` are rebound on purpose to their normalised copies (the caller's dicts are not changed, except that `phot['weight']` is written into the caller's photometry dict before the rebinding; nothing in the products uses it), and `params` as before M3. The other hits are older code: G13 (below); `gridExtraction` reads `PSF_all` before it is set (G10, in the aperture-correction item); keyword arguments overwritten from the parameter file (API clean-up); local `time`, `user`, `preprocess` and a local import of `drude_int_fluxes` shadowing module names; generator-expression variables reusing loop-variable names.
     - Functional check against `45a06f8` (setup: `NGC7469_SingleExt_r1.5as_MIRI.dat`, z = 0.0163; shipped `inpars_jwst_miri_AGN.ini` and `photometry_opt.cafe`; the 5 fake points of `inputs/phot5_obs.txt`: IRAC1 3.55 µm 0.08 ± 0.008 Jy, PACS70 30 ± 3 Jy and PACS160 15 ± 1.5 Jy (synthetic M3 test points), FAKE1 2.5 µm 0.08 ± 0.01 Jy and FAKE2 32 µm 3.0 ± 0.2 Jy (from my notebook's `NGC7469_phot.dat`); 92 parameters free at the end; `PYTHONHASHSEED=0`): all 7 products bit-identical (`rename_compare.py`, 7/7). The synthetic M3 suite passes, 0 FAIL lines. Smoke test: 0 failed.
-    - `2ae9cb4` approved 2026-11-15.
     - Tests (real single extractions, `cafe-dev`; `g12_meta.py`): with background subtraction on (`single_all_bkgsub.txt`: `r_ann_in = 0.8`, `ann_width = 0.3`), the output after the rename is bit-identical to the code before it (`7396590`, worktree `cmp/rename_before`), data, `_cube.fits` and metadata string; `single_all_bkgmeta` and `single_all` likewise against the G12 runs. Smoke test: 0 failed.
       - Command of the after run (moved from the brief's "Commands"; the before run used the removed worktree `cmp/rename_before`):
         ```
@@ -531,11 +494,88 @@ Result 2026-11-06:
     cd /Users/tanio/pywork/cafe_work/tests/M3/out/realfit_phot5_goalsfix && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/GOALS-photometry-fixes ~/miniforge3/envs/cafe-dev/bin/python ../../realfit_phot5.py /Users/tanio/pywork/cafe_work/cmp/GOALS-photometry-fixes
     ```
   - Diff in `reports/GOALS-photometry-fixes-2026-11.diff`; draft PR title and description in `reports/PR_GOALS-photometry-fixes-2026-11_body.md` (work folder).
-  - Both hunks approved 2026-11-14. Not sent to GOALS (no more GOALS PRs; CLAUDE.md §2). Cherry-picked onto `dev` as `88d648b` (G3) and `39c930a` (G1), with the same changed lines.
+  - Not sent to GOALS (no more GOALS PRs; CLAUDE.md §2). Cherry-picked onto `dev` as `88d648b` (G3) and `39c930a` (G1), with the same changed lines.
   - The local branch is deleted; it was never pushed. Its worktree folder `cmp/GOALS-photometry-fixes` is detached at `c0bd2c6` and kept until I OK its removal. *(Removed 2026-11-27 with my OK: it held nothing that is not on `dev`, where its two commits are `88d648b` and `39c930a`.)* The draft PR text in `reports/` is obsolete.
   - On `dev` (`39c930a`): all M3 tests plus G1 and G3 pass (69 checks, with 2de and G3 also in `cafe-legacy`). Smoke test: 18/18, unchanged.
   - Real fit on `dev` with `photometry_opt.cafe` and the 5 points: it converges in 4,296 steps. Spectral χ²/N = 21,060; model photometry 0.27, 0.24, 3.41, 1.32 and 0.11 Jy.
   - With the D2 weights, the photometry adds 1.08×10⁶ to a χ² of 2.04×10⁸ (0.5%). Compared with the same fit without weights (on the GOALS branch), the photometry's unweighted χ² falls from 1,130 to 948, and the spectral χ² rises by 1.7%. The far-IR points are still 22× and 131× above the model: the error-floor question, and cold and cirrus dust are fixed to 0 in this inpars file.
+
+#### Commands
+
+**M3 shared fixture and tests** (work folder; code on `PYTHONPATH`, `cafe-dev`)
+```
+cd /Users/tanio/pywork/cafe_work/tests/M3/fixture
+env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../make_fixture.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/1a && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../test_1a_flux_scale.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/1b && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../test_1b_ignore_DQ.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_1c_fitParsErr.py /Users/tanio/Sync/pywork/CAFE out/1c
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_1d_contcube.py /Users/tanio/Sync/pywork/CAFE out/1d /Users/tanio/pywork/cafe_work/cmp/local-wip
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_2a_profcube_phot.py /Users/tanio/Sync/pywork/CAFE out/2a
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_2b_fFTS0.py /Users/tanio/Sync/pywork/CAFE out/2b
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_2c_plot_ylim.py /Users/tanio/Sync/pywork/CAFE out/2c
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_2de_phot_weights.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/local-wip ~/miniforge3/envs/cafe-legacy/bin/python test_2d_local_unsort.py
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_G1_unsorted_phot.py /Users/tanio/Sync/pywork/CAFE out/G1
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_G3_synphot_dofilter.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/realfit_phot5 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../realfit_phot5.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/realfit_phot5_nofilter && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../realfit_phot5.py /Users/tanio/Sync/pywork/CAFE /Users/tanio/pywork/cafe_work/tests/M3/inputs/opt_fitphot.cafe
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/realfit_phot5_dev_fixed && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../realfit_phot5.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/weighting/W2246_C && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../weighting_W2246.py /Users/tanio/Sync/pywork/CAFE C
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/weighting/W2246_B && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../weighting_W2246.py /Users/tanio/Sync/pywork/CAFE B
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python floor_rule.py out/weighting/W2246_C/summary.npz
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/weighting/W2246_Cfloor && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../weighting_W2246.py /Users/tanio/Sync/pywork/CAFE Cfloor 0.056
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python synth_make.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/synth/C && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../synth_fit.py /Users/tanio/Sync/pywork/CAFE C
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/synth/Cfloor && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../synth_fit.py /Users/tanio/Sync/pywork/CAFE Cfloor
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/synth/Cscale && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../synth_fit.py /Users/tanio/Sync/pywork/CAFE Cscale
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/synth/Cfloor_0.0075 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../synth_fit.py /Users/tanio/Sync/pywork/CAFE Cfloor 0.0075
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/synth/Cfloor_0.03 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../synth_fit.py /Users/tanio/Sync/pywork/CAFE Cfloor 0.03
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/synth/Cfloor_0.01 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../synth_fit.py /Users/tanio/Sync/pywork/CAFE Cfloor 0.01   # run on 31d84a7, before the floor option
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/synth/dev_floor_0.01 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../synth_fit.py /Users/tanio/Sync/pywork/CAFE C   # 1f6bca0: the floor from photometry_opt.cafe
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python synth_compare.py C Cfloor_0.0075 dev_floor_0.01 Cfloor Cfloor_0.03 Cscale
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_spec_unc_floor.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/scale/k_1e-4 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../scale_dep.py /Users/tanio/Sync/pywork/CAFE 1e-4   # likewise k_1 with 1, k_1e4 with 1e4
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python scale_compare.py k_1 k_1e-4 k_1e4
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_normalisation.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/scale/inputs_check && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../scale_inputs.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/scale/norm_k_1e-4 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../scale_dep.py /Users/tanio/Sync/pywork/CAFE 1e-4   # likewise norm_k_1, norm_k_1e4, norm_k_1_repeat (k = 1) and norm_k_1p1e-7 (k = 1.0000001)
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/cube_scale/k_1e-4 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../cube_scale.py /Users/tanio/Sync/pywork/CAFE 1e-4   # likewise k_1 and k_1e4
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python scale_compare.py norm_k_1 norm_k_1e-4 norm_k_1e4 norm_k_1_repeat norm_k_1p1e-7
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python cube_compare.py k_1 k_1e-4 k_1e4
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/d4 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../d4_pah_window.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/d5 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../d5_phot_grid.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/d6 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../d6_stitch.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_stitch_band.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python stitch_run.py /Users/tanio/Sync/pywork/CAFE single single_all.txt after_single_all   # likewise single_gap, single_all_ch1s, single_gap_ch1s, single_all_typo; before_* on 087c0a1
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-legacy/bin/python stitch_run.py /Users/tanio/Sync/pywork/CAFE grid grid_all.txt after_grid_all   # likewise grid_all_ch1s; cafe-legacy because of G4
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python stitch_compare.py
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python stitch_run.py /Users/tanio/Sync/pywork/CAFE grid grid_all.txt g4_before_dev   # G4 failing case, on beb8cf6 (log: logs/g4_before_dev_grid_all.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python g4_run_dev.py /Users/tanio/Sync/pywork/CAFE grid grid_all.txt g4_after_dev_grid_all   # likewise grid_all_ch1s; test-side stand-ins for G7 and G8
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-legacy/bin/python stitch_run.py /Users/tanio/Sync/pywork/CAFE grid grid_all.txt g4_after_legacy_grid_all   # likewise grid_all_ch1s, and single single_all.txt g4_legacy_single_all
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python g4_compare.py
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_psf_grid_photometry.py /Users/tanio/Sync/pywork/CAFE d58797b   # likewise in cafe-legacy
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python stitch_run.py /Users/tanio/Sync/pywork/CAFE grid grid_all.txt g8_after_dev_grid_all   # likewise grid_all_ch1s, and both in cafe-legacy (g8_after_legacy_*); no stand-ins
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python grid_dev_compare.py
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python g6_run.py /Users/tanio/Sync/pywork/CAFE grid_all.txt g6_after_dev   # G6; aperture correction with inputs/psf_sim/ (g6_before_dev on 25af335)
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python g6_lists.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python g6_run.py /Users/tanio/Sync/pywork/CAFE grid_all.txt g9_after_dev   # G9; and stitch_run.py grid grid_all.txt g9_after_dev_grid_all
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python stitch_run.py /Users/tanio/Sync/pywork/CAFE single single_all_bkgmeta.txt g12_after_bkgmeta   # G12; likewise single_all.txt g12_after_single_all (g12_before_bkgmeta on eb89a4f)
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python g12_meta.py g12_after_bkgmeta single_all_bkgmeta.txt after_single_all
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python g12_meta.py rn_after_bkgsub single_all_bkgsub.txt rn_before_bkgsub
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/rename/after_phot5_seed0 && env PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../../realfit_phot5.py /Users/tanio/Sync/pywork/CAFE   # names; before_phot5_seed0 with a git archive export of 45a06f8 as checkout; before_phot5, after_phot5 without the seed
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python rename_compare.py before_phot5_seed0 after_phot5_seed0   # likewise final_phot5_seed0 (2ae9cb4)
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python static_names.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python stitch_run.py /Users/tanio/Sync/pywork/CAFE single single_all.txt rnm_after_single_all   # names; likewise single_all_ch1s, single_gap, grid_all, grid_all_ch1s; rnm_before_* on 45a06f8
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_parameter_file.py /Users/tanio/Sync/pywork/CAFE 744dc2a   # G5; and stitch_run.py single single_all.txt g5_after_single_all, grid grid_all.txt g5_after_grid_all
+```
+- **Weighting test (2026-11-15):** `weighting_W2246.py` replaces only the χ² that `cafe_grinder` hands to lmfit (variants C, B, Cfloor). The W2246 tables reach `dev`'s code through `tests/M3/cafe_dir_W2246/` (symlinks to `dev`'s tables plus the five W2246 tables from the pre-sync folder), passed as `cafe_dir`.
+- **Fixture:** made 2026-11-14 with code `21e0cbf`, which equals GOALS `master` `ca10c84`. It is the NGC7469 tutorial spectrum fitted with `inpars_jwst_miri_AGN.ini` and `default_opt.cafe` (z = 0.0163), in 42.5 s.
+- **How the product tests use it:** they run the real `fit_spec` with only `cafe_grinder` replaced by the fixture's parameters (`tests/M3/common.py`), so all products are written by the code under test.
+- **Test 1b:** uses a copy of the M1 CRETA cube with DQ = 1 on 10 channels of the centre spaxel. The original cube has no flagged channels.
+- **Group 2 tests:**
+  - `stub_fit_spec(..., phot=True)` adds 3 synthetic photometric points outside the spectrum (`inputs/phot3_obs.txt`) and uses `inputs/opt_fitphot.cafe` (`default_opt.cafe` with `FitPhot = True`).
+  - Test 2de uses synthetic data only (no fit; lmfit's `Minimizer` and `get_model_fluxes` are replaced by stubs) and checks the weights that `cafe_grinder` sets. It also passes in `cafe-legacy` (NumPy 1.26).
+  - The "before" runs use the detached worktree `cmp/dev-before` in the work folder.
 
 #### Results recorded with the commands
 
@@ -544,7 +584,23 @@ Result 2026-11-06:
 - **Group 2 tests:**
   - Result 2026-11-14 on `d7f07bb`, after the redo of commit 4: all 8 M3 tests pass (54 checks), and test 2de also in `cafe-legacy`. Smoke test: 18/18, the same output as group 1 (`logs/smoke_dev_M3g2b.txt`).
 
-#### Settled entries of "Awaiting my OK"
+#### Findings from the brief's "Biases"
+
+- 2026-11-14: Photometric weights (D2, now in `cafe_grinder`), end points: the first and last points of the combined spectral + photometric wavelength list get the full gap to their one neighbour as Δλ, while interior points get half the distance between their two neighbours. So an end photometric point (e.g. the longest far-IR band) gets about twice its share. Not acted on.
+- 2026-11-14: Photometric weights (D2), R₀: it is estimated from the mean sampling over the whole spectrum, assuming 2 channels per resolution element. In the tutorial spectrum R₀ = 2,513, while the sampling at 24 µm gives 2,000. Not acted on.
+- 2026-11-14: `cafeplot`'s residual panel uses the combined spectral + photometric arrays. So it joins the photometric residuals to the spectral ones with a line, and its ±4σ y-range includes them. Display only; seen in the M3 group 2 real fit. Not acted on.
+- 2026-11-14: The contcube `WAVE` table is float32 (since M1 item H7). In the tutorial spectrum, the sub-band overlaps hold wavelengths only 2×10⁻⁷ µm apart, which float32 cannot separate. So 179 adjacent `WAVE` entries are equal; the fit's float64 grid is strictly increasing. This was already in the fixture contcube, before group 2. Not acted on.
+- 2026-11-15: Spectral error floor: the parameters' uncertainties come from the fit, so they reflect the floored χ² (lmfit rescales the covariance by χ²/dof, `scale_covar=True`). That covers the parcube `STDERR` and the relative-error tests in `check_fit_pars` (`REL_ERR_*`); only its 0.5σ peak test uses the quoted spectral errors. Not acted on.
+- 2026-11-15: The line table's empty rows (lines not fitted) come out in a different order from run to run; the rows themselves are the same. Seen in the synthetic fits. Not acted on. *(Cause found 2026-11-15: `line_table` builds its list of lines with `list(set(...))` (`cafe_io.py:897`), so their order follows Python's per-process string hashing; the fitted rows are then in wavelength order, the empty ones are not. With `PYTHONHASHSEED` fixed, two runs give identical tables. Reproducibility only; for the clean-up.)* *(2026-11-16, M4: the order also differed between fits with `PYTHONHASHSEED=0` when different lines ended at zero.)*
+- 2026-11-15: **The fit amplifies rounding-level differences in its inputs.** The tutorial fit (normalised, `476c6ef`) is bit-identical when repeated, but with inputs that differ only by rounding (2×10⁻¹⁶; flux_scale 1.0000001) it ends elsewhere: STB_FLX 3.7×, HOT_FLX 0.79×, COO_TMP +13%, STB_TAU −35%, line/PAH peaks 5.4% (median of 77; 24 differ by >10%), χ²/N 21,583 vs 21,880. So it does not converge to a unique minimum (FTOL = 10⁻⁵, degenerate components such as STB/HOT/COO, ~100 free parameters). Consequences: any change in floating-point order (code, library versions, machine) can move results by this much; regression-test tolerances must allow for it (my decision); and differences of this size between fits, such as those among the synthetic floor variants 0.75–3% in the optical depths, may be within this spread. Logged as an important finding for M4 (see M4); fit settings are my decision. Not acted on.
+- 2026-11-15: Two residual dependences on the source's flux level after the normalisation, both outside the fit: `init_feats` drops a line whose initial peak guess is below 10⁻¹⁰ Jy (an absolute threshold; only matters for sources that faint), and a spectrum whose median |flux| is 0 would divide by 0 (an all-zero spectrum). Neither seen in real data. Not acted on.
+- 2026-11-15: **CRETA's extracted fluxes and errors depend on the photutils version.** Same code (`5c7085a`) and NGC7469 cubes, `cafe-dev` (photutils 3.1.1) against `cafe-legacy` (1.10.0), from `g4_compare.py`:
+  - Rectangular apertures (the grid's spaxels): photutils 1.10 has no exact overlap for rectangles. With `method='exact'` it samples 32×32 subpixels, so areas come in steps of 1/1024 px² (a 2.46 px square at (20.37, 19.61) gets 6.0947 px² instead of 6.0516). 3.1.1 computes the exact area. Grid fluxes, dev/legacy: 0.972–1.032 (median 1.000). The circular aperture of the single extraction agrees to 10⁻¹⁵.
+  - Errors: 1.10 sums σ²·w over the aperture, 3.1.1 sums σ²·w² (w = the fraction of the pixel inside the aperture), so 3.1.1 gives smaller errors wherever partial pixels count. Errors, dev/legacy: grid 0.68–0.95 (median 0.85); single 0.89–0.99 (median 0.98). Which is right depends on how correlated the cube's pixels are (the cubes are resampled): a physics choice, mine to make.
+  - Not acted on.
+- 2026-11-14: `CAFE_prof_generator` assumes the photometry is sorted by wavelength. It extends the model grid from `phot_dict['wave'][0]` and `[-1]`, and `read_phot` doesn't sort. With an unsorted photometry file, the grid may stop short of the bluest or reddest band. Not acted on. *(Logged as GOALS bug G1 the same day, with a failing case; see "GOALS bugs found after M2".)*
+
+#### Questions settled during M3
 
 - M3 decisions, from `reports/M3_plan_2026-11-14.md` (2026-11-14). For each, when we reach its group: show me the options, the current GOALS behaviour and your recommendation.
   - D3a–e: flux normalisation and #11: a relative lower-bound test in `check_fit_pars`; what `scale_flux_params` scales (line and PAH `_Peak` value, stderr and bounds; not `o_*_Peak` or `_FLX`); a parcube fully in physical units; products from continuum profiles rebuilt from the unscaled spectrum; whether `norm_factor` is still needed after #11.
@@ -622,11 +678,11 @@ Result 2026-11-06:
   - Not tested: floors between 0 and 0.75%, where the photometry's leverage falls from 6.7% to 0.26%; other noise realisations (differences of ~1% between the runs may be noise).
   - Cost (information only): 30,004 fit steps at 0.75%, 8,227 at 1.5%, 7,405 at 3%.
 
-### M4 — Fitting a JWST spectrum alone *(approved 2026-11-16; **closed 2026-11-19**)*
+### M4 — Fitting a JWST spectrum alone
 
 - **Important finding (logged 2026-11-15): the fit does not converge to a unique minimum.** In the tutorial fit (`476c6ef`), inputs that differ only by rounding (2×10⁻¹⁶) move STB_FLX by 3.7×, COO_TMP by 13% and the line/PAH peaks by ~5% (median), while a repeat is bit-identical (see "Biases", 2026-11-15).
   - Fit settings (`FTOL`, `MAX_LOOPS`, `FIT_CHK`, `max_nfev`, method) stay my decision (CLAUDE.md §4).
-- **Stage 1 plan** (approved 2026-11-16; see "Decisions"). `dev` @ `fa348d8` in `cafe-dev`, no code change. Tests in `tests/M4/` (work folder); they only record what lmfit returns. `PYTHONHASHSEED=0`. Every setup uses the shipped `default_opt.cafe` (FTOL 10⁻⁵, `SPEC_UNC_FLOOR` 0.01, `FIT_CHK` True, `MAX_LOOPS` 5, `FitPhot` False) and no photometry.
+- **Stage 1 plan** (see "Decisions"). `dev` @ `fa348d8` in `cafe-dev`, no code change. Tests in `tests/M4/` (work folder); they only record what lmfit returns. `PYTHONHASHSEED=0`. Every setup uses the shipped `default_opt.cafe` (FTOL 10⁻⁵, `SPEC_UNC_FLOOR` 0.01, `FIT_CHK` True, `MAX_LOOPS` 5, `FitPhot` False) and no photometry.
   - R1 (AGN): the NGC7469 tutorial spectrum `NGC7469_SingleExt_r1.5as_MIRI.dat`, z = 0.0163, `inpars_jwst_miri_AGN.ini`; 129 parameters free at the start.
   - R2 (starburst): NGC3256 nuc1, my extraction `my_notebooks/extractions/NGC3256_nuc1_SingleExt_r0.15as_cube.fits` (pre-sync folder; MIRI, 0.15″ cone), z = 0.009354, `inpars_jwst_miri_SB.ini`; 88 free at the start.
   - S1 (known truth): R1's plain-fit model on R1's wavelengths, plus one realisation of Gaussian noise at the floored errors √(σ_quoted² + (0.01 F)²). Fitted with the quoted errors and R1's inpars and options, from the inpars' starting values.
@@ -643,11 +699,11 @@ Result 2026-11-06:
   - Waiting for my review. Stage 2 not started.
 - **M4 order from here** (decided 2026-11-17; stop after each step):
   1. The zero-flux freeze (see "Decisions", 2026-11-17), and a check whether opacity features need the same. Diff hunk by hunk with reason paragraphs and tests; wait for my approval.
-     - *(Done 2026-11-17, approved 2026-11-17: commit `d6bd782`, `check_fit_pars` fixes every other parameter of a component whose `_FLX` is at 0, by name prefix.)*
+     - *(Done 2026-11-17: commit `d6bd782`, `check_fit_pars` fixes every other parameter of a component whose `_FLX` is at 0, by name prefix.)*
      - Synthetic test (`test_zero_flux_freeze.py`; all 7 shipped inpars, every component, with and without error bars): 98/126 cases before (`STB_100`, `STB_010`, `PAH_MIX`, `PAH_COV` left free), 126/126 after.
      - R2 rerun (10 fits): refits 30 → 10; fits ending without error bars 3 → 0; none uses all 5 loops. The χ² spread is unchanged (Δχ² up to 3,110): the freeze does not touch the convergence problem. R1 and S1 can't change: no `_FLX` reached its lower bound there.
      - Opacity features (`o_`) need nothing new: when their peak reaches 0, `check_fit_pars` already fixes their Wave and Gamma (the branch shared with lines and PAHs). Two related questions were decided 2026-11-17 (see "Decisions").
-     - *(Follow-up done 2026-11-17, approved 2026-11-17: commit `672749d`. One rule after the other checks replaces `d6bd782`'s block: every free parameter that no longer affects the model is fixed (all other parameters of a component whose `_FLX` is 0; the MIX and COV of a component whose `_TAU` is 0, also when the TAU is set by an expression), except one that another component's expression uses.)*
+     - *(Follow-up done 2026-11-17: commit `672749d`. One rule after the other checks replaces `d6bd782`'s block: every free parameter that no longer affects the model is fixed (all other parameters of a component whose `_FLX` is 0; the MIX and COV of a component whose `_TAU` is 0, also when the TAU is set by an expression), except one that another component's expression uses.)*
      - Synthetic test, extended (`test_zero_flux_freeze.py`; cases FLX, TAU reaching 0, TAU fixed at 0, a synthetic tie `HOT_COV = COO_COV`, and none at 0; 7 inpars, with and without error bars): 294/490 cases before (on `d6bd782`: `WRM_TAU` fixed when `WRM_FLX` is 0; MIX and COV left free when a TAU is 0; the tie not respected), 490/490 after. Import smoke test: 0 failed.
      - R1, R2 and S1 can't change, so no rerun: in their logs the only TAU at 0 is `HOT_TAU` (R1 j = 1, 2, 9 and every R2 fit), and `HOT_MIX` and `HOT_COV` are fixed in all 7 inpars; `WRM_FLX` never reached 0; and the components fixed at 0 in their inpars have all their other parameters fixed there too.
   2. From the stage 1 fits (no new runs): which `_FLX` ended at their 0 or 2 bounds, and how far each component's reference wavelength is from the observed range, so that I can decide whether the `flux0` fix comes before the stage 2 diagnostics.
@@ -657,7 +713,7 @@ Result 2026-11-06:
      - Reference wavelengths against the observed range (rest frame; R1 and S1 4.88–28.14 µm, R2 4.85–27.64 µm): COO 24, WRM 14, DSK 10 and PAH 6.22 µm inside. Outside, with `flux0` = the edge channel: HOT 3.5 µm (1.39× below the first channel), STB 2 µm (2.4×), STR 1.6 µm (3.0×); CLD 70 µm (2.5× above the last channel), CIR 450 µm (16×).
      - The model uses `_FLX` only through `_FLX × flux0`, so `flux0` sets the scale of `_FLX` and where its upper limit 2 lies, not the lower bound 0. In stage 1 the limit 2 never bound, and STB's zero in R2 does not depend on `flux0`.
   3. Stage 2 (convergence diagnostics on R1 and R2) and the S1 rebuild.
-     - *(Done 2026-11-17, approved 2026-11-19. Report: `reports/M4_stage2_2026-11-17.md` (work folder). `dev` @ `3fd0498`; diagnostic option copies in `tests/M4/inputs/`, no default changed; 10 fits per set, as in stage 1.)*
+     - *(Done 2026-11-17. Report: `reports/M4_stage2_2026-11-17.md` (work folder). `dev` @ `3fd0498`; diagnostic option copies in `tests/M4/inputs/`, no default changed; 10 fits per set, as in stage 1.)*
      - Sets: R1 restart (each `minimize` restarted from its end point until a restart lowers χ² by < 1), R1 FTOL 10⁻⁸ (SciPy's default `ftol`), R2 the same with `FIT_CHK` off, S1b plain and restart. `x_scale='jac'` (with restarts) on R2 and R1, as both were inconclusive: R2's end points stayed in separate groups, R1's chains were still falling when they stopped.
      - R1: the default fit stops on `ftol` partway along a long, shallow valley (HOT_FLX up, STB_FLX down, COO_TMP and COO_TAU down, STB_TAU up). Restarts take every fit 534–1,837 below stage 1 (COO_TMP 23.4 K in all 10) and were still falling ~2 per restart when they stopped; FTOL 10⁻⁸ stops on `xtol` 82–262 above them.
      - R2: two separate minima, with the cool and warm dust temperatures swapped (30.5/59.4 K and 59.4/29.5 K, Δχ² ≈ 3,000); restarts and FTOL 10⁻⁸ leave each fit where it is. `x_scale='jac'` reaches the better one in all 10 fits; 8 of them end lower than any fit without it (best 288,938, 123 below the best without it).
@@ -665,12 +721,12 @@ Result 2026-11-06:
      - S1b (S1 rebuilt so the truth has only lines the fit keeps; χ²(truth)/N 0.986): the shipped settings reach the minimum to within the noise (χ²(fit) − χ²(truth) = −139 to −135, expected ≈ −128 ± 16); every key parameter within 1 stderr of the truth; component fluxes within 1% except fHOT 0.96–0.97 and fSTB 1.06; line and PAH peaks median 0.999.
      - HOT_FLX against STB_FLX at equal χ²: R1, 3 fits within Δχ² < 1: rank correlation −1.0, fHOT + fSTB 6–10× steadier than either, but HOT_FLX spans only 0.788–0.790. Across all R1 fits (−0.99) the trade-off runs along the valley, with χ² changing. R2: STB_FLX at 0 in 29 of 40 fits. S1b: −0.83 (6 fits), with the sum as variable as the parts (~1%).
   4. The G14 fix (decided 2026-11-18; see "Decisions"), and a proposal of non-overlapping dust T ranges for each shipped inpars file. No inpars file changes until I choose them.
-     - *(Done 2026-11-18, approved 2026-11-18: commit `93a90dc`, `grain_totemissivity` takes the two grid temperatures that bracket T (`np.searchsorted`; the end pair outside the grid). No PR to GOALS.)*
+     - *(Done 2026-11-18: commit `93a90dc`, `grain_totemissivity` takes the two grid temperatures that bracket T (`np.searchsorted`; the end pair outside the grid). No PR to GOALS.)*
      - Failing case `emissivity_jumps.py` on `5ddb29d` (real E_COO, E_WRM, E_HOT on R1's wavelengths): 28 jumps, median a factor 17 at 6.35 K, 46% at 12.5 K, 5% at 26.6 K. After: 10⁻⁸–10⁻⁷ across each former jump (the slope over 2×10⁻⁹ in T); j at every grid temperature and at 1, 2.5, 1800 and 3000 K bit-identical to before.
      - Synthetic test `test_G14_emissivity.py` (known answer: the grid values, the log–log line between the bracketing grid temperatures, the end-pair line outside the grid; two sets of grain fractions): 526/586 cases before (the 28 points just above each former jump and 2 inside the extrapolated bands fail, by up to 54%), 586/586 after. Import smoke test: 0 failed.
      - T ranges proposed (see "Awaiting my OK").
-     - *(Done 2026-11-18, approved 2026-11-18: commit `4ab23ea`, COO 3–50 K, WRM 50–200 K, HOT 200–1027.2 K in the six shipped inpars files other than IIZw096; COO starts at 40 K in the two AGN files. Checked: all parse with these bounds and every start lies inside its range.)*
-  5. Stage 3: rerun R1, R2 and S1 regenerated (S1c), with the fixed model and the new ranges, before the `flux0` fix (plan approved 2026-11-18; see "Decisions").
+     - *(Done 2026-11-18: commit `4ab23ea`, COO 3–50 K, WRM 50–200 K, HOT 200–1027.2 K in the six shipped inpars files other than IIZw096; COO starts at 40 K in the two AGN files. Checked: all parse with these bounds and every start lies inside its range.)*
+  5. Stage 3: rerun R1, R2 and S1 regenerated (S1c), with the fixed model and the new ranges, before the `flux0` fix (see "Decisions").
      - *(Done 2026-11-18, reviewed 2026-11-18. Report: `reports/M4_stage3_2026-11-18.md` (work folder). `dev` @ `ffb257a`, shipped `default_opt.cafe`; 90 fits: R1, R2 and S1c × plain, restart (stop when 5 successive restarts together lower χ² by < 1), `x_scale='jac'` + restart, 10 each.)*
      - S1c: truth = R1's stage 3 plain fit (j = 0) with [Al VI] 9.12, [Ar V] 13.10 and broad Na VIII 5.18 µm at 0 (`init_feats` drops them on S1c's data); after that, every true line (74 peaks > 0) is in the fit's set.
      - G14 and the ranges: no end temperature on a former jump (90 fits). R2 no longer swaps (all at COO 30.5, WRM 59.4 K); its plain fits now agree (9 of 10 within Δχ² < 1 of each other; spread 3,103 in stage 1).
@@ -679,7 +735,7 @@ Result 2026-11-06:
      - S1c: plain fits 9 of 10 at −143 to −127 below χ²(truth) (expected ≈ −127 ± 16), one at −85; restart and `x_scale` sets −147 to −136. The converged fits agree with each other but sit 2–3 stderr from the truth in COO_TMP, COO_TAU and WRM (one noise realisation). HOT_FLX and STB_FLX anticorrelated within equal-χ² groups (ρ −0.96 to −1.0): fHOT 0.75–0.96, fSTB 0.70–1.23 of the truth.
      - Cost (information): 3 h 05 min at 4 at a time, 12.0 h of fit time.
   6. The `flux0` fix (decided 2026-11-18): each component's `flux0` is the median flux of the 20 channels around its reference wavelength, one-sided at the data edges. Diff hunk by hunk with its reason paragraph and its test; then stop. No more diagnostics in M4.
-     - *(Done 2026-11-18, approved 2026-11-18: commit `c071ab1`, `make_cont_profs` (`cafe_helper.py`) takes each `flux0` as the median of the 20 channels around λ₀ (10 below, 10 at or above; the first or last 20 near or beyond an edge); DESIGN.md updated. No PR to GOALS.)*
+     - *(Done 2026-11-18: commit `c071ab1`, `make_cont_profs` (`cafe_helper.py`) takes each `flux0` as the median of the 20 channels around λ₀ (10 below, 10 at or above; the first or last 20 near or beyond an edge); DESIGN.md updated. No PR to GOALS.)*
      - Test `tests/M4/test_flux0.py` (work folder; `make_cont_profs` on synthetic spectra F ∝ λ², shipped AGN inpars and options): on `880551b` it fails 3 of 4 checks, on `c071ab1` it passes 4/4. flux0 equals the median of the expected 20 channels (inside, below, above, and 1–2 channels from an edge); noise-free within 10⁻⁴ of F(λ₀); at 10% noise its scatter falls from 0.062–0.078 (one channel) to 0.025–0.028; zeros at λ₀ or at the first channel no longer set `flux0` to 0. Import smoke test: 0 failed.
      - On R1 and R2 (information, no fit): new / old `flux0` is 0.99–1.02 for every component except CLD and CIR, which use the last channels (1.077 in R1, 0.963 in R2; both fixed at 0 in the shipped inpars).
   7. The baseline, the last M4 step (decided 2026-11-18): plain fits only with the shipped settings, R1 and R2, 10 each with `read_spec(flux_scale = 1 + j × 10⁻⁷)`, j = 0…9, as the reference for M6. Report the χ² spread and the key parameters; then bring DESIGN.md up to date with all M4 changes, show what a push of `dev` to my fork would publish, and stop.
@@ -688,7 +744,64 @@ Result 2026-11-06:
      - R2: 8 of 10 within Δχ² 26 of the best (288,938.07; 3 within 2.1), every key dust parameter within 0.2%, model 0.006 of the floored error per channel (median); 146–174 below stage 3's plain fits. **2 of 10 (j = 1, 8) end 450,295 higher, with WRM_TMP at its 50 K lower bound and COO_TMP 48.3 K** (WRM_TAU 26.9, HOT 217 K); see "Biases", 2026-11-18.
      - Times (information; the machine also ran 8 Cloudy jobs, so not a timing baseline): R1 5.5–18.2 min, R2 6.6–9.2 min per fit.
 
-#### Settled entries of "Awaiting my OK"
+#### Commands
+
+**M4 stage 1** (work folder `tests/M4/`; setups in `m4_setups.py`; each fit single-threaded, `PYTHONHASHSEED=0`, `cafe-dev`, `dev` on `PYTHONPATH`; outputs in `out/<setup>/j<j>/`, logs in `logs/`)
+```
+cd /Users/tanio/pywork/cafe_work/tests/M4 && ./run_one.sh R1 0   # one fit: <setup> <j> [<run folder>]
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python s1_make.py   # S1, after R1 j0
+cd /Users/tanio/pywork/cafe_work/tests/M4 && xargs -P 2 -L 1 ./run_one.sh < queue_stage1.txt   # the other 30 fits, with the repeat "R1 0 j0_repeat"
+cd /Users/tanio/pywork/cafe_work/scratch/m4_plan && env PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../tests/M4/s1_line_check.py /Users/tanio/Sync/pywork/CAFE
+cd /Users/tanio/pywork/cafe_work/tests/M4 && ./m4_report.sh   # summary tables, figures and the report (with findings_stage1.md)
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_zero_flux_freeze.py /Users/tanio/Sync/pywork/CAFE   # step 1 synthetic test (logs/freeze_rules_{before,after}_raw.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M4 && xargs -P 4 -L 1 ./run_one.sh < queue_freeze_R2.txt   # step 1: R2 with the freeze (out/R2/freeze_j<j>)
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python freeze_compare.py   # R2 before / after the freeze
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python step2_flx_bounds.py /Users/tanio/Sync/pywork/CAFE > logs/step2_flx_bounds.txt   # step 2: _FLX bounds, reference wavelengths
+cd /Users/tanio/pywork/cafe_work/scratch/m4_stage2 && env PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../tests/M4/s1b_make.py /Users/tanio/Sync/pywork/CAFE S1b ../../tests/M4/out/R1/j0   # stage 2: S1b and its truth
+cd /Users/tanio/pywork/cafe_work/tests/M4 && xargs -P 3 -L 1 ./run_stage2.sh < queue_stage2_R.txt   # stage 2: R1 restart/tight, R2 nochk_restart/nochk_tight (also queue_stage2_S1b.txt, queue_stage2_R2_xjac.txt, queue_stage2_R1_xjac.txt)
+cd /Users/tanio/pywork/cafe_work/scratch/m4_stage2 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../tests/M4/emissivity_jumps.py /Users/tanio/Sync/pywork/CAFE ../../tests/M4/logs/emissivity_values_after_G14.npz ../../tests/M4/logs/emissivity_values_before_G14.npz   # G14's jumps; j at the grid temperatures against the pre-fix values
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python test_G14_emissivity.py /Users/tanio/Sync/pywork/CAFE   # G14 synthetic test
+cd /Users/tanio/pywork/cafe_work/tests/M4 && ~/miniforge3/envs/cafe-dev/bin/python stage2_summary.py > logs/stage2_summary.txt && ./m4_report_stage2.sh   # stage 2 summary and report
+cd /Users/tanio/pywork/cafe_work/tests/M4 && ./stage3_launch.sh > logs/stage3_launch.txt 2>&1   # stage 3: R1 plain j0, then S1c (s1b_make.py <checkout> S1c ../../tests/M4/out/R1/s3_plain_j0, log logs/s1c_make.txt), then all 90 fits, 4 at a time (queue_worker.sh, run_stage3.sh <setup> <j> <variant>)
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python stage3_summary.py > logs/stage3_summary.txt && ./m4_report_stage3.sh   # stage 3 summary and report
+cd /Users/tanio/pywork/cafe_work/scratch/m4_flux0 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../tests/M4/test_flux0.py /Users/tanio/Sync/pywork/CAFE   # flux0 fix test (logs/test_flux0_{before,after}.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M4 && (for setup in R1 R2; do for j in 0 1 2 3 4 5 6 7 8 9; do echo "$setup $j"; done; done) | xargs -n 2 -P 3 ./run_baseline.sh   # M4 baseline: 20 plain fits, 3 at a time (out/<setup>/base_j<j>, logs/<setup>_base_j<j>.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python baseline_summary.py > logs/baseline_summary.txt && ./m4_report_baseline.sh   # baseline summary and report
+cd /Users/tanio/pywork/cafe_work/tests/M4 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python stage3_cost.py > logs/stage3_cost.txt   # stage 3 cost (nfev, wall time) and restart-chain convergence, read-only (2026-11-19)
+cd /Users/tanio/Sync/pywork/CAFE && mkdir -p /Users/tanio/pywork/cafe_work/cmp/dev_84dc4c1 && git archive 84dc4c1 CAFE | tar -x -C /Users/tanio/pywork/cafe_work/cmp/dev_84dc4c1   # before the mask_spec fix; cmp/dev_maskfix = the same with 3fd7e7e's cafe_lib.py
+cd /Users/tanio/pywork/cafe_work/tests/mask_spec && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python mask_level.py > logs/mask_level.txt   # G15: what mask_spec hands to the fit, S/N 0.5-10, before/after
+cd /Users/tanio/Sync/pywork/CAFE && mkdir -p /Users/tanio/pywork/cafe_work/tests/pah_flx_zero/checkout_before && git archive c946aab CAFE | tar -x -C /Users/tanio/pywork/cafe_work/tests/pah_flx_zero/checkout_before   # G16: the code before the fix (deleted after the test; recreate to rerun)
+cd /Users/tanio/pywork/cafe_work/tests/pah_flx_zero && for checkout in checkout_before /Users/tanio/Sync/pywork/CAFE; do label=$([ $checkout = checkout_before ] && echo before || echo after); env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$checkout ~/miniforge3/envs/cafe-dev/bin/python -W ignore pah_flx_zero_test.py $(cd $checkout && pwd) $label > log_$label.txt 2>&1; done   # G16: before, the NameError (exit 1); after, the checks pass (exit 0); then compare model_pah_flx_1_before.npy and _after.npy (identical)
+cd /Users/tanio/Sync/pywork/CAFE && mkdir -p /Users/tanio/pywork/cafe_work/tests/read_phot_checks/checkout_before && git archive ca3f3f0 CAFE | tar -x -C /Users/tanio/pywork/cafe_work/tests/read_phot_checks/checkout_before   # read_phot checks: the code before the change (ca3f3f0 for the three checks, 52ac944 for G17's single point; deleted after the test; recreate to rerun)
+cd /Users/tanio/pywork/cafe_work/tests/read_phot_checks && for checkout in checkout_before /Users/tanio/Sync/pywork/CAFE; do label=$([ $checkout = checkout_before ] && echo before || echo after); env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$checkout ~/miniforge3/envs/cafe-dev/bin/python -W ignore read_phot_test.py $(cd $checkout && pwd) $label > log_$label.txt 2>&1; done   # read_phot checks: before, the three invalid files read silently (exit 1); after, each raises a ValueError naming its point and the valid file reads exactly as before (exit 0); the cases single and single_width (G17): before 71ae6e1 an IndexError, after it pass
+cd /Users/tanio/pywork/cafe_work/tests/comment_audit && ~/miniforge3/envs/cafe-dev/bin/python -I comment_audit.py /Users/tanio/Sync/pywork/CAFE > audit_raw.txt   # CLAUDE.md §11: every comment and docstring line added or changed in .py files since legacy-2026-11, for review
+```
+
+#### Findings from the brief's "Biases"
+
+- 2026-11-16: **`flux0` outside the spectrum's range: the docs and the code disagree.** `CAFE_prof_generator` sets each component's `flux0` with `np.interp` (`cafe_helper.py:1010`), which returns the end values outside the spectrum's range. So for a MIRI spectrum HOT, STR and STB (reference wavelengths 3.5, 1.6 and 2 µm) take the flux of the bluest channel , and CIR and CLD (450 and 70 µm) that of the reddest. DESIGN.md ("Parameter naming") says `_FLX` is a ratio to the observed flux at the component's reference wavelength. The model is unaffected (only `_FLX` × `flux0` enters it), but those `_FLX` values rest on a single channel. Seen in M4. Not acted on.
+- 2026-11-16: **`init_feats`' line selection depends on the noise.** It leaves out lines whose guessed peak is negative. On M4's S1 (R1's fit plus 1% noise) it left out three lines the truth has ([Al VI] 9.12 µm, [Ar V] 13.10 µm, the broad Na VIII 5.18 µm component; peaks 1.4–6.7 mJy) and kept two the truth lacks. Not acted on. *(2026-11-19: the peak estimate is now a profile fit over the line's core, with a continuum that avoids the other lines, commit `5e70c62`. The > 0 rule stays, and with it some dependence on the noise; see "Awaiting my OK", 2026-11-19.)*
+- 2026-11-17: **The 0.5σ test in `check_fit_pars` also reaches opacity-feature peaks**, which are optical depths: it compares them with the (normalised) flux error at the feature's wavelength and sets those below half of it to 0. The units don't match, so the threshold has no meaning there; it only removes very small optical depths. No shipped setup fits opacity features (0 in R1 and R2). Not acted on.
+- 2026-11-17: **The onion path in `check_fit_pars` looks up `HOT_WRM` and `WRM_COO` in the inpars**, where no shipped file has them, so with `Onion = True` it would stop with a KeyError (older code; `Onion = False` in all three opt files). Not acted on.
+- 2026-11-17: **`PAH_FLX` only switches the PAH continuum component on or off.** The model uses `fPAH = jPAH`; the scaling by `PAH_FLX` is commented out (`cafe_lib.py`, PAH component). A free `PAH_FLX` would have no effect above 0. It is fixed at 1 in all 7 shipped inpars. Not acted on.
+- 2026-11-17: **The expression exception keeps `WRM_TAU` free also when the PAH component is dropped** (`WRM_FLX` and `PAH_FLX` both 0), where it then has no effect. Not possible with the shipped inpars (`PAH_FLX` fixed at 1). Not acted on.
+- 2026-11-17: **A `_FLX` or `_TAU` fixed at 0 in the inpars, with that component's other parameters (or MIX and COV) left free:** `check_fit_pars` fixes them only after the first fit, so that fit returns no error bars and one refit follows. No shipped inpars does this. Not acted on.
+- 2026-11-17: **`flux0` is `np.interp` of one or two channels**, so their noise sets the scale of every `_FLX`. A channel ≤ 0 in a faint spaxel would stop that component from being positive: `_FLX` ≥ 0 times `flux0` ≤ 0 gives a component ≤ 0, which the model clips to 0. Not acted on (the `flux0` fix comes after M4 stage 2). *(Corrected 2026-11-18: every fit passes the data through `mask_spec`, which drops NaN channels and channels with flux < 0, so only an exact 0 can reach `flux0`; the noise point stands.)* *(2026-11-19: with the `mask_spec` fix, channels < 0 reach `flux0` again. Since `c071ab1` it is the median of 20 channels, which can be ≤ 0 in a faint spectrum or spaxel; see "Awaiting my OK", 2026-11-19.)* *(2026-11-19: `flux0` is now the median |flux| of the 20 channels, commit `688a02a`, so it is > 0 unless more than half of them are exactly 0.)*
+- 2026-11-18: **`mask_spec` drops every channel with flux < 0** (`cafe_lib.py:91`, `:104`; also in GOALS `master`). In a faint spectrum or spaxel whose noise reaches below 0, the fit then sees only the channels where the noise is positive, so the data it fits are biased high, more so the fainter the source. Found while preparing the `flux0` fix (M4). Not acted on. *(2026-11-19: fixed on `dev`, commit `3fd7e7e`; GOALS bug G15.)*
+- 2026-11-18: **R2's plain fit can end with COO and WRM pressed against their shared 50 K boundary** (M4 baseline). 2 of 10 fits end with WRM_TMP at its 50 K lower bound and COO_TMP at 48.3 K, χ² 2.6× the best (Δχ² 450,295), already in the first call. That is the direction of stage 1's COO/WRM swap (then about 3,000 higher), which the non-overlapping ranges now block at 50 K. None of stage 3's 30 R2 fits (same ranges, before the `flux0` fix) went there; 10 fits can't tell whether the `flux0` fix made it likelier. Not acted on (no more diagnostics in M4). *(2026-11-19: logged as M6's first item.)* *(2026-12-01: `COO_TMP` and `WRM_TMP` run from 0 to ∞ again in every shipped inpars file, as on GOALS master, so no range blocks the swap now.)*
+- 2026-11-19: **At S/N 1 per channel, the fitted continuum sits 2–4% below the data's mean**, the same before and after the `mask_spec` fix (fitted / data mean 0.956–0.978 in both; 3 fits each, `tests/mask_spec/`, synthetic λ² power law). χ²(fit) − χ²(truth) is −30 to +24 with 74–106 free parameters, so either the fit stops before its minimum (as in M4) or CAFE's components cannot follow a pure λ² power law; this test cannot tell which. Not acted on. *(2026-11-19, my reading: likely because the lines and PAHs, whose peaks can only be ≥ 0, absorb positive noise. Logged, not acted on.)*
+- 2026-11-19: **Intrinsically broad lines in `init_feats`' selection** (`5e70c62`). The continuum windows start 2 instrumental FWHM from λ₀, so a line broader than the instrument has its own wings in them, and the line's selection rests on its narrow core. In R1 the broad Na VIII 5.18 µm component is no longer kept. Logged, not acted on (my decision, 2026-11-19).
+- 2026-11-19: **Where `flux0`'s window is dominated by noise, `flux0` measures the noise, not the signal** (`688a02a`). The median |flux| of 20 channels whose S/N is ≪ 1 is about 0.67 σ, and `flux0` sets each `_FLX`'s starting flux in Jy (`_FLX` × `flux0`) and its upper limit (2 × `flux0`, all 7 shipped inpars).
+  - In the faint test (`tests/flux0_abs/`, S/N 0.16 per channel at 24 µm), COO's `flux0` was 12.5–22.7 mJy, where COO's true flux at 24 µm is 3.74 mJy. So COO started at 2.2–3.9× its true flux, with its limit 6.7–12× above it.
+  - Where the 20 channels are > 0 nothing changes. Elsewhere the start and the limit can only rise, since median |F| ≥ median F.
+  - Only the start and the limit change, not the model. Not acted on.
+- 2026-11-17: **The cool and warm dust components can swap temperatures**: both TMP bounds are [0, ∞) in the shipped inpars, with no order between them. In R2 (M4 stage 2), 7 of 10 stage 1 fits end with COO at 59.4 K and WRM at 29.5 K, about 3,000 higher in χ² than the other state, because `PAH_TAU = WRM_TAU` makes the two labellings differ. Not acted on (see "Awaiting my OK").
+- 2026-11-17: **The restart test in M4 stage 2 (stop when a restart lowers χ² by < 1) ended R1's chains while they were still falling ~2 per restart.** A diagnostic setting only; R1's minimum along the valley is not reached.
+- 2026-11-17: **Line components at their lower bound stay there.** In R2, the end points within the better minimum differ by which narrow or broad component of H I Humphreys 9–6 (5.91 µm) and 7–6 (12.37 µm) sits at 0; restarts don't bring it back. TRF's step shrinks for parameters near a bound, which may hold them there (not tested). Not acted on.
+- 2026-11-17: **In R2, two first `minimize` calls end on the evaluation limit** (47,200, j = 2 and 4, at χ² 4.1–4.7×10⁵, also in stage 1). The refit loop (or a restart) rescues them. Not acted on.
+- 2026-11-18: **G14 affected my pre-sync fits.** In the 269 `fitpars.ini` files of my pre-sync folder (121 distinct fits), 51 fits have a free temperature on a G14 jump. CLD_TMP sits on the 6.351 K jump in 42 of the 91 fits where it was free, mostly in the CYGNUS (Spitzer U/LIRG) sample; the others are COO at 19.12 K, WRM at 83.38, 119.4 and 141.5 K, and HOT at several jumps (119–865 K). Those results would change with the fix. Not acted on.
+
+#### Questions settled during M4
 
 - 2026-11-17: **Candidate for the `flux0` fix:** the median over N channels around λ₀ (one-sided at the data edges). N is my decision. *(Decided 2026-11-18: N = 20; see "Decisions".)*
 - 2026-11-17: **G14: fix the emissivity interpolation to the bracketing pair of grid temperatures?** (from M4 stage 2) A model change; it would shift every fit with a dust temperature between grid points. Stage 2's sets would be rerun after it. *(Decided 2026-11-18: fix it next; see "Decisions".)*
@@ -700,12 +813,11 @@ Result 2026-11-06:
 - 2026-11-18: **S1c: separate a bias from the noise?** (from M4 stage 3) On its one noise realisation, the converged S1c fits agree with each other but sit 2–3 stderr from the truth in COO_TMP (+4%), COO_TAU (+10–16%) and WRM (−1 to −7%); S1b showed the same pattern. Telling a bias from noise needs several noise realisations of the same truth (e.g. 10 seeds, restart set). Not run. *(Decided 2026-11-18: under "Later".)*
 - 2026-11-17: **A component's TAU at 0: fix its MIX and COV too?** (from M4 step 1) The model skips a component's extinction when its TAU is 0 (`if p["STB_TAU"] > 0: … else: ext = 1`), so MIX and COV then have no effect, as the other parameters do when `_FLX` is 0. `check_fit_pars` fixes the TAU at 0 but leaves MIX and COV free: a free parameter with no effect, so no error bars and a refit. Free in the shipped inpars: `STB_COV` (SB, nirspec-miri SB, IIZw096). Recommended: yes, the same rule as for `_FLX`. *(Decided 2026-11-17: yes, under one principle; see "Decisions".)*
 - 2026-11-17: **Keep a parameter free when another component's expression uses it?** (from M4 step 1) All 7 shipped inpars tie `PAH_TAU` to `WRM_TAU`. When `WRM_FLX` reaches 0, `check_fit_pars` fixes `WRM_TAU` (before and after `d6bd782`), although it still sets the PAH extinction. Recommended: the zero-flux (and zero-TAU) freeze leaves free any parameter that a parameter of another component uses in its expression. *(Decided 2026-11-17: yes, under one principle; see "Decisions".)*
-- 2026-11-19: **Commits `3fd7e7e` (`mask_spec`, G15) and `5e70c62` (`init_feats` peak estimate)**, with their diffs, reasons and tests. Not pushed. *(Approved 2026-11-19; see "Decisions".)*
 - 2026-11-19: **Commit `688a02a` (`flux0` = the median |flux| of its 20 channels)**, with its diff, reason and test (`tests/flux0_abs/`, work folder). Not pushed. DESIGN.md: `f4af609`.
   - Bit-identical: 108 windows with all 20 channels > 0 (10 noisy synthetic spectra, R1, R2) give the same `flux0` bit for bit.
   - Faint truth: CAFE's own continuum at the AGN inpars' starting values, with no lines and no PAHs. The S/N per channel falls log-linearly from 10 to 0.1, so it is 0.16 at 24 µm. Seeds 4, 7 and 19 are the first three whose COO window median is ≤ 0.
   - Before the change: COO's `flux0` was −3.3 to −5.7 mJy and COO was lost (0 Jy) in all three fits. WRM (1.20–1.29×) and STB (4.7–10.2×) took its place, and the continuum ∫F_ν dν was 0.65–0.69× the truth.
-  - After it: `flux0` > 0 everywhere. COO came out at 0.79–1.11× the truth (∫F_ν dν) and the continuum at 0.905–1.003×. Every component's flux at λ₀ was within 0.3 stderr of the truth. At this S/N only COO's stderr is below its true flux (46–85% of it); WRM, HOT, STB and DSK are unconstrained. *(Approved 2026-11-19. My rule for "recovered": within 2 stderr of the truth, for components whose stderr is smaller than their flux. COO passes, within 0.3 stderr in all three fits.)*
+  - After it: `flux0` > 0 everywhere. COO came out at 0.79–1.11× the truth (∫F_ν dν) and the continuum at 0.905–1.003×. Every component's flux at λ₀ was within 0.3 stderr of the truth. At this S/N only COO's stderr is below its true flux (46–85% of it); WRM, HOT, STB and DSK are unconstrained.
 - 2026-11-19: **`init_feats`: which lines the continuum windows avoid.** I read "any other line in the line tables" as the other candidate lines: the table lines with mask 0 inside the data and the instrument ranges, the ones `init_feats` estimates. The tables also hold masked lines (mask 1) in the MIRI range: 43 of 81 atomic and 15 of 18 H recombination lines in the AGN tables, 61 of 81 and 26 of 31 in the SB tables. Avoiding them too would need their FWHM from the resolving-power tables (more code) and would push the continuum windows further out. *(Decided 2026-11-19: kept as implemented.)*
 - 2026-11-19: **`init_feats`: the least-squares amplitude.** Implemented as Σ g (F − C) / Σ g², with g the line's Gaussian profile (peak 1) and equal weights per channel. Another reading of "weighted by the profile" is a fit with weights g, Σ g² (F − C) / Σ g³, which gives the line's centre more weight. The quoted uncertainties are not used (about constant over ±1 FWHM). *(Decided 2026-11-19: kept as implemented.)*
 - 2026-11-19: **Other code that assumes positive flux** (listed with the `mask_spec` fix; not changed): *(Decided 2026-11-19: `flux0` becomes the median |flux|, commit `688a02a`; the rest stays as logged.)*
@@ -716,12 +828,12 @@ Result 2026-11-06:
   - Not affected: the normalisation (median |flux|), the error floor ((0.01 F)²), the line-peak rule (it works on F minus the continuum) and the cube's fitting order (the `nansum` of the raw cube, which `mask_spec` does not touch). No code takes the log of the data's flux.
   - Outside the fit, CRETA: `cube_preproc.py:387`, `:412` skip a centroid image whose sum is ≤ 0.
 
-### M5 — Fits with real photometry *(approved 2026-11-19)*
+### M5 — Fits with real photometry
 
-- **Step 1 (approved 2026-11-19): NGC7469 NIRSpec + MIRI with CRETA's single extraction** (see "Decisions"). *(Done 2026-11-19, approved 2026-11-19; no fits. Work folder: `tests/M5/`, `extractions/NGC7469_NIRSpec+MIRI/`.)*
+- **Step 1: NGC7469 NIRSpec + MIRI with CRETA's single extraction** (see "Decisions"). *(Done 2026-11-19; no fits. Work folder: `tests/M5/`, `extractions/NGC7469_NIRSpec+MIRI/`.)*
   - **Result:** 20,714 channels, 0.966–28.603 µm (observed).
     - CRETA's warning that the three NIRSpec bands "contain all NaNs" is false: it looks only at each band's first plane (see "Biases").
-- **Step 2 (approved 2026-11-19): 10 plain fits of the NIRSpec + MIRI spectrum** (see "Decisions"). *(Done 2026-11-19, approved 2026-11-20. Work folder: `tests/M5/` (`resolution_check.py`, `m5_fit.py`, `run_fit.sh`, `m5_summary.py`), fits in `out/j<j>/`, logs in `logs/`.)*
+- **Step 2: 10 plain fits of the NIRSpec + MIRI spectrum** (see "Decisions"). *(Done 2026-11-19. Work folder: `tests/M5/` (`resolution_check.py`, `m5_fit.py`, `run_fit.sh`, `m5_summary.py`), fits in `out/j<j>/`, logs in `logs/`.)*
   - **Setup:**
     - `NGC7469_NIRSpec+MIRI_SingleExt_r1.5as_cube.fits` (step 1), z = 0.0163, `read_spec(ignore_DQ=True, flux_scale = 1 + j × 10⁻⁷)`, j = 0…9; 17,730 channels fitted.
     - Inpars: `tests/M5/params/inpars_jwst_nirspec-miri_AGN_M5.ini`, a copy of the shipped `inpars_jwst_nirspec-miri_AGN.ini` with two lines changed: `Source_HOT = 'AGN'`, `STR_FLX = 0.2, True, 0., 2.` (STR_TAU stays fixed at 0).
@@ -740,7 +852,7 @@ Result 2026-11-06:
     - With the 1–5 µm data the fit is in neither of R1's states: the AGN disc, at 0 in R1, takes 46%, HOT is at its upper temperature bound, and STB is small.
   - **χ² per band** (best fit): ch4-long 27% (χ²/N 79), G140H 20%, G235H 15%, ch3-short 12% (χ²/N 39); every other band ≤ 5%.
   - Cost (information only): 6.3–16.7 min per fit, 38 min for the 10 at 3 at a time; peak memory 0.8 GB.
-- **Fixes (a) and (b), and the HOT_TMP check (approved 2026-11-20)** (see "Decisions"). *(Done 2026-11-20, approved 2026-11-20. Work folder: `tests/M5/` (`dq_check.py`, `extract.py` with an output-folder argument, `dq_compare.py`, `resolving_power_test.py`, `hot_tmp_check.py`, `line_pedestal_check.py`); the redone extraction in `extractions/NGC7469_NIRSpec+MIRI_dqfix/`; logs in `logs/`.)*
+- **Fixes (a) and (b), and the HOT_TMP check** (see "Decisions"). *(Done 2026-11-20. Work folder: `tests/M5/` (`dq_check.py`, `extract.py` with an output-folder argument, `dq_compare.py`, `resolving_power_test.py`, `hot_tmp_check.py`, `line_pedestal_check.py`); the redone extraction in `extractions/NGC7469_NIRSpec+MIRI_dqfix/`; logs in `logs/`.)*
   - **(a), commit `a1ff60a`:** `getApertureDQList` takes the maximum DQ over the pixels the aperture overlaps (`mask.cutout(DQ)[mask.data > 0]`).
     - Not `ApertureMask.get_values` as proposed: that weights each pixel by its overlap, so a half-covered pixel with DQ 513 gives about 250. The pixels are the same.
     - Synthetic DQ planes (21 × 21, r = 3 px): flagged pixels only in the square's corners give DQ 513 before the fix (the failing case) and 0 after. A flagged pixel inside the circle, or partly covered, gives 513 and a NaN flux; one outside gives 0.
@@ -766,7 +878,7 @@ Result 2026-11-06:
       - AGN SED: silicate mass kept 59% at 571.6 K, 9% at 750 K, ≈ 0 from 865 K. Carbon mass kept 72% at 571.6 K, 44% at 1027.2 K, 32% at 1148.3 K, 10% at 1322 K, none at 1521.3 K. The ISRF is similar.
       - HOT's shape as the fit sees it (AGN): its ν F_ν peak stays at 2.2–2.3 µm from 800 to 1148 K. F_ν(2 µm)/F_ν(5 µm) is 1.42 at 800 K, 1.66 at 1027.2 K and 1.71 at 1148.3 K. Above that it falls again (1.46 at 1200 K, 1.04 at 1322 K), as only the large grains are left. From 1521.3 K on, HOT is a flat F_ν (see "Biases"). ISRF: 1.77 at 1027.2 K, 1.84 at 1148.3 K.
       - So the bound sits near the hottest-looking HOT the model can make: raising it gains at most 3–4% in F_ν(2)/F_ν(5), up to 1148 K. No T_bb gives grains above 1400 K, because carbon is cut at the silicates' 1400 K and its own 1750 K (`sSubCar`) is unused (see "Biases"). *(Carbon is cut at 1750 K since `076adbd`; see below.)*
-- **Review of (a) and (b); carbon at 1750 K; HOT_TMP up to 1750 K in a work-folder copy (approved 2026-11-20)** (see "Decisions"). *(Done 2026-11-20, approved 2026-11-20. Work folder: `tests/M5/` (`resolving_power_test.py` section 4, `band_table_test.py`, `carbon_sublimation_test.py`, `hot1750_summary.py`; `m5_fit.py` and `run_fit.sh` take a run set); fits in `out/hot1750_j<j>/`; logs in `logs/`.)*
+- **Review of (a) and (b); carbon at 1750 K; HOT_TMP up to 1750 K in a work-folder copy** (see "Decisions"). *(Done 2026-11-20. Work folder: `tests/M5/` (`resolving_power_test.py` section 4, `band_table_test.py`, `carbon_sublimation_test.py`, `hot1750_summary.py`; `m5_fit.py` and `run_fit.sh` take a run set); fits in `out/hot1750_j<j>/`; logs in `logs/`.)*
   - **`bandname` keyword, commit `5f3a533`:** `bandname=None` is the last keyword of `CAFE_param_generator` and of `init_feats`. `None` keeps today's rule (the first table whose range holds the line). The five call sites in `cafe.py` pass it by keyword.
     - Fix (b)'s test passes unchanged. Without `bandname`, the old arguments give the old NIRSpec + MIRI starting object bit for bit (511 parameters).
   - **NIRSpec tables in `SB_and_AGN`, commit `173f758`:** `g140h` and `g235h` before `g395h`.
@@ -798,7 +910,7 @@ Result 2026-11-06:
       - So HOT is bluer and more extincted, and its share and the disc's move by ≤ 0.003.
     - **χ² per band** (best fits, against `fixb_j0`): G235H −234, ch1-medium −233, G395H −94, ch4-long −57, ch2-medium −50, G140H −42, ch1-long +53. Against step 2, ch1-short also drops by 299, from fix (b) ([S VII] 5.23 µm).
     - Cost (information only): 10.0–48.5 min per fit, 3 at a time.
-- **Second review round: shipped optical depths and HOT_TMP's bound (approved 2026-11-20)** (see "Decisions"). *(Done 2026-11-20. Reviewed the same day: the 0.1 starts and HOT_TMP's bound are kept; DSK_TAU's fix is under review (see the next bullet). Work folder: `tests/M5/` (`inpars_tau_test.py`, `tau01_summary.py`, `tau01_check.py`; `m5_fit.py` run set `tau01`); fits in `out/tau01_j<j>/`; logs in `logs/`.)*
+- **Second review round: shipped optical depths and HOT_TMP's bound** (see "Decisions"). *(Done 2026-11-20. Reviewed the same day: the 0.1 starts and HOT_TMP's bound are kept; DSK_TAU's fix is under review (see the next bullet). Work folder: `tests/M5/` (`inpars_tau_test.py`, `tau01_summary.py`, `tau01_check.py`; `m5_fit.py` run set `tau01`); fits in `out/tau01_j<j>/`; logs in `logs/`.)*
   - `5073617`'s message now says 61% at 1027.2 K: it is `076adbd`, same tree; the brief commit after it was recommitted (`29893bb`).
   - `_reg`'s `read_inst` fix is on hold: the file fails before `read_inst` (see "Biases" and "Awaiting my OK").
   - **Shipped inpars, commit `9ffc4b7`:** in all seven, every free COO_TAU, WRM_TAU, HOT_TAU and STB_TAU starts at 0.1. DSK_TAU is `0.0, False` in `miri_AGN`, `nirspec-miri_AGN` and `_reg` (bounds kept). HOT_TMP's upper bound is 1750 K.
@@ -817,7 +929,7 @@ Result 2026-11-06:
     - **χ² per band** (best fits, against `hot1750`): ch4-long +22,077, G395H +7,082, ch4-short +6,914, ch1-medium +5,225, G235H +3,230, ch3-short +2,827, ch3-medium +2,349, ch4-medium +2,084; G140H −456 and ch2-medium −862.
     - **Which change does it: not separated.** `hot1750`'s best with only DSK_TAU set to 0 gives χ² 3,921,068 (`tau01_check.py`, no refit; it rebuilds both best fits' χ² exactly). So that point does not tell whether the 0.1 starts or DSK_TAU = 0 lead to the new state. Fits with each change alone would.
     - Cost (information only): 9.9–20.5 min per fit, 3 at a time.
-- **DSK_TAU free again: the candidate `0.1, True, 0., 0.5` (approved 2026-11-20; run set `dskfree`)** (see "Decisions"). *(Done 2026-11-20. Reviewed 2026-11-22: DSK_TAU's shipped default becomes this candidate, see the next bullet. Work folder: `tests/M5/` (`dskfree_summary.py`; `m5_fit.py` run set `dskfree`); fits in `out/dskfree_j<j>/`; log `logs/dskfree_summary.txt`.)*
+- **DSK_TAU free again: the candidate `0.1, True, 0., 0.5` (run set `dskfree`)** (see "Decisions"). *(Done 2026-11-20. Reviewed 2026-11-22: DSK_TAU's shipped default becomes this candidate, see the next bullet. Work folder: `tests/M5/` (`dskfree_summary.py`; `m5_fit.py` run set `dskfree`); fits in `out/dskfree_j<j>/`; log `logs/dskfree_summary.txt`.)*
   - **Setup:** as `tau01`, with `tests/M5/params/inpars_jwst_nirspec-miri_AGN_M5_dskfree.ini`: the `tau01` copy with `DSK_TAU = 0.1, True, 0., 0.5`. Only j = 0, 1 and 2 (my change, 2026-11-20).
     - Against `tau01`: only DSK_TAU. Against `hot1750`: the 0.1 starts of COO_TAU, HOT_TAU and STB_TAU, and DSK_TAU's upper bound (0.5 here, 2 there).
     - 223 free parameters at the start, 181 at the end. `dev` @ `3be2054` (code as at `9ffc4b7`).
@@ -839,7 +951,7 @@ Result 2026-11-06:
     - So both extractions stayed at M3's position, while CRETA's metadata says `Centering: True`.
   - **Stitching ratios** (CRETA's, band n+1 / band n over their overlap, ch1-short → ch4-long):
     - The negative one is ch1-medium → ch1-long (6.53–6.63 µm). Every band from ch1-long on is scaled through it, so the stitched spectrum changes sign from ch1-long on.
-  - **CRETA's per-plane annulus for point sources, commit `9017022`** (2026-11-23, my request; approved 2026-11-23; see "Decisions").
+  - **CRETA's per-plane annulus for point sources, commit `9017022`** (2026-11-23, my request; see "Decisions").
     - **The change:** with `point_source = True` and background subtraction on, each plane's annulus starts at `r_ann_in` scaled with wavelength like the cone, and ends at the largest circle around the source inside the cube's field (`getFieldRadii`).
       - A plane whose annulus has fewer than 50 valid pixels, or no room, gets a NaN background and flux.
       - Extended sources keep the fixed annulus.
@@ -854,8 +966,8 @@ Result 2026-11-06:
     - **W2246, read only** (`W2246/annulus_fit_fwhm.py`; cone 0.28″ at 5.4 µm, multiple 2, centred at 8.0 µm):
       - The annulus fits in all 12 bands, in every plane with data: at least 98 valid pixels (ch4-long), 172–690 in the others.
       - The largest multiple with at least 50 pixels everywhere is 2.2, set by ch4-long.
-    - *(Approved 2026-11-23; see "Decisions".)*
-  - **CRETA scales point-source cones with the PSF's FWHM, commit `2818075`** (2026-11-23, my request; approved 2026-11-23; see "Decisions").
+    -
+  - **CRETA scales point-source cones with the PSF's FWHM, commit `2818075`** (2026-11-23, my request; see "Decisions").
     - **The change:** r(λ) = r_ap × FWHM(λ) / FWHM(λ_ap) for the cone, and so for the annulus's inner radius, with the FWHM law chosen from each cube's `INSTRUME`.
       - MIRI MRS follows Law et al. 2023, with FWHM(λ_ap) from MIRI; a `lambda_ap` below 4.9 µm stops with a `ValueError`.
       - NIRSpec keeps FWHM ∝ λ, as before. Extended sources are unchanged.
@@ -874,8 +986,8 @@ Result 2026-11-06:
       - The cone is 1.00 FWHM and the annulus starts at 2 FWHM in every band: 0.27–0.30″ and 0.54–0.59″ in ch1-short, up to 0.91–1.05″ and 1.82–2.11″ in ch4-long.
       - The annulus fits all 12 bands in every plane with data, with at least 213 valid pixels (ch4-long; 252–687 in the others).
       - Every band would also allow a multiple of 3 (the largest tested).
-    - *(Approved 2026-11-23 with its three choices; the synthetic cubes under `tests/M5/fwhm/` deleted, my request.)*
-  - **CRETA's fixed-width background ring for point sources, commit `2383c67`** (2026-11-23, my request; approved 2026-11-23; see "Decisions").
+    -
+  - **CRETA's fixed-width background ring for point sources, commit `2383c67`** (2026-11-23, my request; see "Decisions").
     - **The change:** for a point source, the ring is `ann_width` wide at every wavelength.
       - Its inner edge is `r_ann_in` at `lambda_ap`, scaled like the cone.
       - Where the ring would leave the largest circle around the source inside the field, it moves inward just enough to fit, but never inside the cone. A plane with no room outside the cone gets a NaN background and flux.
@@ -913,7 +1025,7 @@ Result 2026-11-06:
       - The cone is 1.50 FWHM in every band.
       - Where the ring is pulled in, its inner edge stays at least 2.47 FWHM out (ch3-long and ch4-long at their red ends).
       - No plane lacks room. The only NaN planes are ch4-long's 12 empty ones (28.633–28.699 µm).
-    - *(Approved 2026-11-23; see "Decisions".)*
+    -
   - **W2246's spectrum-only fit: the setup, no fit** (2026-11-23, my request, step 2; `tests/M5/W2246/fit_setup.py`, log `logs/fit_setup_W2246.txt`; my choices are under "Awaiting my OK").
     - **What the range can and cannot constrain** (CAFE's model at the start, and each far-IR component at its upper bounds with no extinction):
       - At the start, HOT is 96% of the model in the range (86% at the blue end, 81% at the red end); DSK 1.4% (9% at the blue end); STB 1.2% (4.5%); WRM 18% at the red end.
@@ -1112,7 +1224,7 @@ Result 2026-11-06:
       | 0.62″ | 0 | 0 |
 
     - The design is under "Awaiting my OK". *(Decided 2026-11-26 with my changes; see step 3.)*
-  - **Step 3: per-instrument centring in CRETA, commit `8468f03` and its fixes `ee068a1`** (2026-11-26, my decisions under "Decisions"; approved 2026-11-27). Work folder: `tests/M5/goals/centring_waves.py`, `tests/M5/centring/`; logs `tests/M5/logs/goals_centring_waves.txt`, `test_centring_per_instrument_{before,after}.txt`, `centring_real_compare.txt`; after the fixes, `test_centring_per_instrument_{before,after}_fixes.txt` and `centring_regression_{runs,compare}_fixes.txt`.
+  - **Step 3: per-instrument centring in CRETA, commit `8468f03` and its fixes `ee068a1`** (2026-11-26, my decisions under "Decisions"). Work folder: `tests/M5/goals/centring_waves.py`, `tests/M5/centring/`; logs `tests/M5/logs/goals_centring_waves.txt`, `test_centring_per_instrument_{before,after}.txt`, `centring_real_compare.txt`; after the fixes, `test_centring_per_instrument_{before,after}_fixes.txt` and `centring_regression_{runs,compare}_fixes.txt`.
     - **Synthetic test** (`test_centring_per_instrument.py`; setup in its docstring: G235H and G395H at 0.10″ rotated by 30°, ch1-short and ch1-medium at 0.13″; 1 mJy point source and a 0.3 mJy neighbour 1.2″ away; 1% noise; user position 0.08″ off; point source r = 0.25″ at 5.4 µm).
       - Failing case (dcaf4e4's CRETA, one centring at 5.4 µm): the NIRSpec aperture lies 0.316″ and 0.600″ from the source in NIRSpec's frame. G395H at 5.0 µm keeps 20% and ~0 of the zero-offset flux, G235H at 2.0 µm ~0. No offset is reported (3 FAIL).
       - After (5.12 µm for both):
@@ -1150,7 +1262,7 @@ Result 2026-11-06:
         - (c0): every spectrum within 0.1% of today's (largest difference 0). (b), (d) and (e) as before.
       - Regression, NGC7469, centring off (the same four comparisons): fluxes and errors agree within 0.1% (largest difference 0); wavelengths, band names, radii and DQ are equal; the header changes are those listed above.
       - The GOALS real-data runs were not repeated with the 0.1-pixel criterion.
-  - **Stitching check in CRETA's single extraction, commits `712ca70` and `7c08580`** (2026-11-27, my decisions under "Decisions"; approved 2026-11-27). Work folder: `tests/M5/stitch_check/` (`test_stitch_check.py`, `regression.py`); logs `tests/M5/logs/test_stitch_check_{before,712ca70,after}.txt` and `stitch_check_regression.txt`. *(Rerun 2026-11-27 for `7c08580`, with the S/N from the scatter of the flux and the case with the reference in the middle; it replaces the first run's 14 checks.)*
+  - **Stitching check in CRETA's single extraction, commits `712ca70` and `7c08580`** (2026-11-27, my decisions under "Decisions"). Work folder: `tests/M5/stitch_check/` (`test_stitch_check.py`, `regression.py`); logs `tests/M5/logs/test_stitch_check_{before,712ca70,after}.txt` and `stitch_check_regression.txt`. *(Rerun 2026-11-27 for `7c08580`, with the S/N from the scatter of the flux and the case with the reference in the middle; it replaces the first run's 14 checks.)*
     - Synthetic cubes on one wavelength grid (0.002 µm planes, 0.13″ pixels): MIRI ch1-short, ch1-medium, ch1-long and ch2-short, and NIRSpec G395H (4.50–5.27 µm). A 1 mJy point source, flat in wavelength, times a known factor per band; no noise. ERR 1 MJy/sr. An r = 0.5″ cylinder, no centring, no background, stitching reference ch1-short.
     - The low-S/N case multiplies each plane by 1 + 4 s, with s a sawtooth from −1 to 1 with a period of 41 channels, the same at each wavelength in both bands. Each overlap holds one full period, so its median is the channel with s = 0: the ratio stays 1.2, with S/N 1.5.
     - Before (`839f000`): CRETA runs every case to the end, with no error and no warning; 9 of 16 checks fail (the 7 that pass check what both versions do).
@@ -1164,7 +1276,7 @@ Result 2026-11-06:
     - Regression, NGC7469, centring off, `stitch_check` by default: the 12 MIRI cubes at 0.5″ with and without background, and NIRSpec + MIRI at 1.5″. No stitching warning. Every flux and error is identical (largest difference 0), and the headers are identical; only the csv's PSF-path line differs, as it names the checkout.
       - Rerun 2026-11-27 on the code of `7c08580` and `a220844`: the same result.
     - The aperture-correction branch of `checkStitchRatios` is not tested (that path is a separate item; see "CRETA aperture-correction path").
-  - **Reworded error messages, commit `a220844`** (2026-11-27, approved 2026-11-27). `tests/M5/messages/test_messages.py`; logs `tests/M5/logs/test_messages_{712ca70,after}.txt`.
+  - **Reworded error messages, commit `a220844`** (2026-11-27). `tests/M5/messages/test_messages.py`; logs `tests/M5/logs/test_messages_{712ca70,after}.txt`.
     - Inputs: a parameter file with `lambda_cent` (on the synthetic cubes of the stitching check), and `getRpixPointSource` for a MIRI cube with λ_ap = 4.5 µm.
     - On `712ca70` both errors are raised with the old text (2 FAIL); after, with the new text (2 PASS).
   - **No NIRSpec FWHM law in CRETA, commit `e7689df`** (2026-11-30, my decision under "Decisions"). Work folder: `tests/M5/nirspec_fixed/` (`test_nirspec_radius.py`, `regression.py`, `params/`); logs `tests/M5/logs/test_nirspec_radius_{before,after}.txt` and `nirspec_fixed_regression.txt`.
@@ -1176,9 +1288,359 @@ Result 2026-11-06:
 
 - **`phot['weight']` in the caller's dict** (2026-11-27, my request: check whether it can change a result). `cafe_grinder` writes the photometric weights into the photometry dict it receives (`fit_spec`'s `phot_dict`, kept as `self.phot_dict`), then rebinds `phot` to a normalised copy. Only `chisquare` reads `'weight'` (`cafe_lib.py:424`), from that copy, made right after the weights are computed in the same call; nothing else reads the key, and the products don't hold it. So it cannot change a result. Not fixed.
 
-#### Settled entries of "Awaiting my OK"
+- **GOALS fits on starlight (2026-12-01 to 2026-12-02).** Plain fits of the 11 regions' NIRSpec + MIRI spectra, with the regions, spectra, redshifts (IIZw096 0.036098) and inpars per region of the GOALS tests above, the shipped `default_opt.cafe`, no photometry and the DQ used, on starlight (CLAUDE.md §12). The steps, scripts and inputs are in the work folder's test log; the outputs in `tests/M5/goals_fits_starlight/`, `goals_fits_lines/` and `goals_fits_lines2/`.
+  - **Rerun at `8f18126` (2026-12-01): 3 fits per region (j = 0, 1, 2).**
+    - **Results** (full tables in `logs/summary.txt`). χ² with the 1% floor; "same fit" means Δχ² < 1 from the region's best.
 
-- 2026-11-24: **Commit `6e7aee1` (G16, `get_model_fluxes` with `PAH_FLX = 0`)**, with its diff, reason and test. Not pushed. *(Approved 2026-11-25; see "Decisions".)*
+      | Region | Inpars | Accepted | Best χ²/(N − free) | χ² range | Same fit | Time [h] |
+      |---|---|---|---|---|---|---|
+      | 1 | AGN | 3 | 6.05 | 6.1 | 2 of 3 | 0.16–0.26 |
+      | 2 | SB | 3 | 23.5 | 2,167 | 1 | 0.16–0.43 |
+      | 3 | SB | 0: evaluation limit in all 5 attempts | 73.6 | 106,289 | 1 | 4.26–4.29 |
+      | 4 | SB | 3 | 35.8 | 1,074 | 1 | 0.10–0.14 |
+      | 5 | SB_and_AGN | 3 | 1238 | 7,219 | 1 | 0.05 |
+      | 6 | SB | 3 | 80.9 | 132,311 | 1 | 0.20–0.32 |
+      | 7 | SB | 3 | 57.5 | 390 | 1 | 0.23–0.90 |
+      | 8 | SB | 3 | 23.4 | 9.7 | 2 | 0.17–0.19 |
+      | 9 | SB_and_AGN | 3 | 86.8 | 0.08 | 3 | 0.02–0.03 |
+      | 10 | SB | 3 | 85.2 | 16.2 | 1 | 0.13–0.15 |
+      | 11 | SB | 3 | 74.2 | 92,012 | 1 | 0.19–2.47 |
+
+      - **Region 3:** every attempt of its three fits reached the evaluation limit (139,000). CAFE reports the last attempt, with χ² 1.47–1.57 × 10⁶, although the best attempt reached 1.31 × 10⁶ (j = 2, attempt 1).
+      - **Two minima, each with large χ² gaps:** in region 6, j = 2 (COO 39.5 K, WRM 76.2 K, HOT 495 K) lies 132,311 above j = 0 and 1 (45.3, 54.6, 1521 K). In region 11, j = 0 (HOT_FLX 0, WRM_TMP 146 K, WRM_TAU 2.00) lies 92,012 above j = 1 and 2 (WRM_TAU 1.39). Region 11's j = 0 also reached the evaluation limit in its first two attempts.
+      - **Dust temperatures out of order:** region 5, all three fits (COO_TMP 49.6–50.0 K > WRM_TMP 42.7–42.8 K; HOT 1379–1521 K); region 10, all three (66.4 K > 44.3 K; HOT 1521.3 K).
+      - **Continuum parameters at a bound:**
+        - STB_COV at 1 in every SB fit except region 3's.
+        - STB_010 at 1 in regions 2, 6 (j = 0, 1), 8, 10 and 11, and at 0 in region 7.
+        - HOT_TMP at its upper bound, 1521.3 K, in 5 (j = 1), 6 (j = 1), 10 (all) and 11 (j = 1).
+        - HOT_TAU at 0 in regions 2 and 7.
+        - DSK_FLX at 0 in region 5.
+        - WRM_TAU at 0 in region 9.
+        - HOT_FLX at 0 in region 11, j = 0.
+      - **Broad components only the SB line tables have** (27 lines). In the 7 converged SB regions, 22–26 of them per region, 513 component-fits in all:
+        - 73 end at 0;
+        - of the other 440, 240 end with their width, their centre or both at a bound;
+        - in 245 of those 440, the broad peak exceeds the narrow one, or the narrow one is at 0.
+      - **Narrow components at 0 in at least one fit, by `init_feats`' estimate / window σ (median over the 3 fits), region 3 aside:** 0–1, 28 of 80; 1–3, 70 of 207; ≥ 3, 148 of 1,054.
+        - Of the per-fit cases with estimate / σ ≥ 3, 385 in all, the flux went elsewhere in 185:
+          - in 65, to its broad component;
+          - in 95, to a narrow line within 0.1% in wavelength, e.g. D I and He II next to H I;
+          - in 25, to both.
+        - The other 200 involve 36 lines, 10 of them at 2.87–3.21 µm.
+      - **`WRM_TAU` and the lines** (`PAH_TAU = WRM_TAU`): intrinsic / observed line strength in the best fits ranges from 1.00 (region 9, WRM_TAU 0) to 4.17 (Pa α in region 5, WRM_TAU 3.09). Region 11's two minima (WRM_TAU 2.00 and 1.39) move the intrinsic strengths of 7 of the 8 tabulated lines by 9.5–31% and their observed ones by at most 6%. For the eighth, [O IV], the two figures are 53% and 43%.
+      - **Figures, and the median data / model of each region's best fit:**
+        - **3 µm ice:** at 2.95–3.10 µm, 0.57–0.88 in regions 2, 3, 4, 5, 6, 9, 10 and 11 (0.96–0.98 in 1, 7 and 8).
+        - **CO₂ at 4.27 µm:** in 4.255–4.285 µm, relative to 4.18–4.22 and 4.33–4.37 µm, 0.05 (region 5) to 0.82 in the same 8 regions.
+        - **CO:** at 4.55–4.75 µm, relative to its sides, 0.58 in region 5 and 0.91 in region 6.
+        - **Region 5:** the model also misses the 1.6–2.9 µm rise and the 3.4–4.7 µm continuum, by factors of several.
+        - **22–25 µm:** 0.94–0.95 in regions 5, 6, 7 and 10.
+  - **With the prominent-line tables, at `9879a65` (2026-12-02): one fit per region (j = 0).**
+    - **Results** (full tables in `logs/summary.txt`). χ² with the 1% floor.
+
+      | Region | Inpars | Converged, accepted | Evaluations | χ²/(N − free) (rerun j = 0) | Free (start → final) | Time [min] |
+      |---|---|---|---|---|---|---|
+      | 1 | AGN | ftol, yes | 5,200 | 8.21 (6.05) | 129 → 113 | 2.1 |
+      | 2 | SB | ftol, yes | 1,314 | 22.1 (23.5) | 100 → 89 | 0.6 |
+      | 3 | SB | ftol, yes | 3,782 | 26.4 (75.2) | 101 → 90 | 1.5 |
+      | 4 | SB | ftol, yes | 4,289 | 24.3 (35.8) | 101 → 93 | 1.6 |
+      | 5 | SB_and_AGN | ftol, yes | 3,908 | 367 (1238) | 121 → 83 | 1.3 |
+      | 6 | SB | ftol, yes | 2,244 | 49.1 (80.9) | 101 → 91 | 0.9 |
+      | 7 | SB | ftol, yes | 6,923 | 68.6 (57.4) | 107 → 99 | 2.6 |
+      | 8 | SB | ftol, yes | 3,678 | 22.4 (23.4) | 107 → 92 | 1.4 |
+      | 9 | SB_and_AGN | ftol, yes | 4,358 | 20.3 (86.8) | 120 → 98 | 1.2 |
+      | 10 | SB | ftol, yes | 2,964 | 43.8 (85.2) | 101 → 94 | 1.1 |
+      | 11 | SB | ftol, yes | 4,121 | 35.2 (78.8) | 102 → 93 | 1.6 |
+
+      - **Continuum parameters at a bound:** STB_COV at 1 in every SB region; STB_010 at 1 in 1, 2, 6, 8, 10 and 11, at 0 in 7; HOT_TAU at 0 in 2; COO_TAU at 0 in 6; HOT_TMP at its lower bound (200 K) in 6 and its upper (1521.3 K) in 11.
+      - **Dust temperatures out of order:** region 5 (COO 47.2 K > WRM 36.3 K; HOT 562.5 K) and region 10 (66.5 K > 42.5 K; HOT 382.3 K).
+      - **Absorption optical depths:** ICE3_TAU 0.05–0.55, ICE6_TAU 0.02–0.67, CO2_TAU 0.01–0.98, HAC_TAU 0–0.12, CORV_TAU 0–0.24, except region 5, where ICE3_TAU and CO2_TAU end at their upper bound, 2 (ICE6_TAU 1.35). HAC_TAU ends at 0 in 7 regions, CORV_TAU in 6.
+      - **Band residuals, rerun j = 0 → this run:** ice closer to 1 in all 11 regions (now 0.95–1.01, region 5 0.80); CO₂ in 10 (now 0.89–1.07, region 5 0.25; region 7 0.96 → 1.07); CO in 6 (region 5 0.58 → 0.78; region 10 1.01 → 1.11, region 7 1.16 → 1.21; the others 0.95–1.01).
+      - **Broad components:** 70 fitted; 1 ends at 0 ([Ne V] 24.32, region 5). Of the other 69, 11 end with their width (FWHM 2000 km/s) or centre at a bound, all in regions 1, 5, 8 and 9: width only 6 (Pa α, Pa β, Pa γ and He I 1.083 in region 1; Br β in 5; Pa β in 8), centre only 1, both 4.
+      - **Lines at 0:** 23 narrow components of 440, 13 of them in region 5. In 10 of the 23, the line's broad component is not at 0 (e.g. Pa α, Pa β, Br γ, He I 1.083 in region 5; Pa γ in 6, 10 and 11).
+      - **Regions 1 and 7, whose χ² grew:** region 1's largest increases are at 0.995–1.015 µm (+18,198) and 1.115–1.135 µm (+5,892), then at [Ar II] 6.99, [Ne III] 15.56, [S IV] 10.51 and [Mg V] 5.61 µm (+2,896 to +4,663). Region 7's are at 1.076–1.096 µm (+68,420), then at 1.82, 1.65, 1.75, 2.45, 1.33, 1.69, 1.95, 4.65 and 2.81 µm (+10,021 to +30,992).
+  - **Second run, at `80aef1f` (2026-12-02): one fit per region (j = 0).**
+    - **Results** (full tables in `logs/summary.txt`). All 11 converged (ftol) and were accepted, in one attempt except region 5 (two: 7,633 and 804 evaluations). χ²/(N − free), this run (previous run): 1, 8.10 (8.21); 2, 21.9 (22.1); 3, 25.8 (26.4); 4, 24.1 (24.3); 5, 213 (367); 6, 48.9 (49.1); 7, 65.1 (68.6); 8, 22.2 (22.4); 9, 20.26 (20.27); 10, 43.7 (43.8); 11, 34.7 (35.2).
+      - **At a bound:** STB_COV at 1 in every SB region; STB_010 at 1 in 2, 6, 8, 10 and 11, at 0 in 7; HOT_TAU at 0 in 2; COO_TAU at 0 in 6; HOT_TMP at 200 K in 6 and at 1521.3 K in 4 and 5; STB_FLX at 0 in 5. HAC_TAU at 0 in 7 regions, CORV_TAU in 6; CO2_TAU at its new upper limit, 5, in region 5 (ICE3_TAU 3.01 there).
+      - **Region 5's CO₂ band:** median data / model at 4.255–4.285 µm over its sides went from 0.25 to 2.02: the model is now too deep in the band's core. Its ice and CO bands are now 1.08 and 1.01.
+      - **Dust temperatures out of order:** region 10 only (COO 66.5 K > WRM 42.5 K; HOT 383.4 K).
+      - **Broad components:** 78 fitted. At 0: [Ne V] 24.32 in region 5. Width at its upper bound: Br β and [O IV] in 5, Pa β in 8; width at its lower bound (1/1.05 of the instrumental FWHM): Pa γ in 6 and 10; centre at its lower bound: [Ne VI] in 5 and 9; width and centre at their upper bounds: [Ne V] 14.32 and [O IV] in 9.
+      - **Lines at 0:** 14 narrow components of 443 (6 in region 5, 4 in 9), each with `init_feats`' estimate / window σ in `logs/summary.txt`; in 4 of them the line's broad component is not at 0.
+
+#### Setup decisions of the W2246 and GOALS tests (from the brief's "Decisions")
+
+- 2026-11-23: **W2246 in M5: MIRI only.**
+  - Test with W2246's MIRI cubes only. The NIRSpec mega cubes stay out of any extraction or fit. When we get to NIRSpec, `fix_wcs` is the mega cube for W2246's total SED.
+  - No aperture correction until W2246's PSF arrives from a collaborator.
+  - The three W2246 folders on `/Volumes/Photon` (MIRI `stage3` and `mast/202611`, NIRSpec `processed`) are read-only data folders (CLAUDE.md §5, commit `aeabec2`).
+  - Extraction: CRETA's single extraction with a cone of 0.5″ at 5.4 µm (M3's `W2246_SingleExt_r0.5as.fits`), centring at 5.4 µm from M3's position, no background subtraction, `stitch_band = ch1-short`. Report W2246's centroid offset per cube.
+  - The MIRI set: the 12 MAST `c1003_t001` cubes (master background subtracted), linked into a folder of their own in the work folder.
+  - Stop if CRETA can't read the cubes, the centring fails or any stitching ratio is ≤ 0. *(2026-11-23: the centring failed and one ratio was negative, as with the stage3 cubes; see M5.)*
+  - Then (step 3) compare the spectrum with M3's, band by band, and the 12.0 and 22.0 µm points with the spectrum interpolated there (no WISE response curves yet).
+- 2026-11-23: **W2246: no local background with CRETA's annulus, for now.**
+  - Asked: CRETA's own annulus on the `c1003` cubes, centred at 8.0 µm (ch2-short), with stitching reference ch2-short. Stopped before extracting, because no single annulus fits (see "Biases").
+  - Rejected: an annulus that scales with wavelength like the cone, which would be a thin ring (0.50–0.64″ at 5.4 µm) in W2246's PSF wings; and per-band CRETA runs, which would need stitching outside CRETA.
+  - Next, read only: the pipeline's `c1003` x1d spectra (extraction settings, background, aperture correction), and their fluxes against CRETA's.
+- 2026-11-23: **W2246: the x1d route is closed**, because the pipeline treated W2246 as extended (see M5).
+  - Next: a CRETA change for faint point sources, as its own commit for my review, with no extraction yet.
+  - When `point_source = True` and background subtraction is on, each wavelength plane gets its own annulus. Its inner radius is a fixed multiple of the cone radius at that wavelength. Its outer radius is the largest circle around the source inside that cube's field.
+  - Say what happens in a plane where the annulus has too few pixels, and propose the multiple and the minimum number of pixels.
+  - Test it on synthetic data with known truth: a point source on a known, spatially flat background of either sign, in cubes with small fields. The background must be recovered and the source flux unchanged.
+  - For W2246: which cone radius at 5.4 µm is about one FWHM of MIRI's PSF there, and whether the annulus then fits in all 12 bands.
+- 2026-11-23: **Commit `9017022`:** CRETA's per-plane annulus for point sources, with the multiple 2 (`r_ann_in = 2 × user_r_ap`) and a minimum of 50 valid annulus pixels per plane.
+  - For when W2246's PSF arrives: compute the aperture correction with the same cone and annulus as the data. MIRI's real PSF wings put some of the source's light in the annulus (see "CRETA aperture-correction path").
+  - Next, its own commit on top of `9017022` for my review, with the W2246 extraction on hold: for point sources, scale the cone and the annulus's inner radius with the PSF's FWHM instead of with wavelength, r(λ) = r_ap × FWHM(λ) / FWHM(λ_ap), so the aperture stays a fixed number of FWHM.
+    - One FWHM function per instrument, chosen from the cube. MIRI MRS follows Law et al. 2023: FWHM = 0.033″ (λ/µm) + 0.106″.
+    - NIRSpec: FWHM ∝ λ, so its behaviour is unchanged until I choose a NIRSpec law.
+    - FWHM(λ_ap) comes from the instrument that covers λ_ap. Extended sources unchanged.
+  - Test it on synthetic data with known truth: Gaussian point sources whose FWHM follows Law et al. The fraction of flux in the cone must be the same at every wavelength, and is shown varying before the change. NGC7469's extractions must stay bit-identical.
+  - For W2246, r_ap = 0.2842″ at 5.4 µm (one FWHM) and r_ann_in = 0.5684″ (two FWHM): say how they fit in all 12 bands.
+- 2026-11-23: **Commit `2818075`**, with its three choices:
+  - NIRSpec cones keep r_ap × λ/λ_ap, even when λ_ap lies in MIRI *(changed 2026-11-30: r_ap at every wavelength)*;
+  - a MIRI cube with `lambda_ap` below 4.9 µm stops with a `ValueError`;
+  - the boundary is MIRI MRS's shortest wavelength, 4.9 µm.
+  - A NIRSpec FWHM law is still to be chosen (see "Later"). With it, any `lambda_ap` works and the cone is continuous at the NIRSpec–MIRI join.
+  - Next: the synthetic cubes under `tests/M5/fwhm/` deleted. Then W2246 from the `c1003` cubes:
+    - centring at 8.0 µm with CRETA's centring; `point_source = True`, r_ap = 0.2842″ at 5.4 µm (one FWHM);
+    - background on with r_ann_in = 0.5684″ (two FWHM); no aperture correction; `stitch_band = ch2-short`.
+  - Report:
+    - the background removed per band (median), and the NaN planes per band;
+    - the raw overlap ratios with their S/N;
+    - whether any stitched band is negative, and ch4-long beyond 27 µm.
+  - Stop before using the stitched spectrum if any overlap ratio is ≤ 0 or has S/N < 3. Otherwise do step 3:
+    - the shape against M3's spectrum, normalised, since the apertures and reductions differ;
+    - the 12.0 and 22.0 µm points, approximately. Without aperture correction, the spectrum should come out low by the fraction of the PSF outside a one-FWHM cone.
+- 2026-11-23: **W2246 after its first extraction with a local background** (see M5):
+  - **ch1-short is unreliable** and is left out of W2246's fits. It is barely detected, 24% of its channels are negative, and its overlap ratio of 1.65 sets its stitching.
+  - **M3's spectrum is superseded** by this extraction (`extractions/W2246_MIRI_c1003_bkg/`). The shape differences between them are not pursued.
+  - **At 22 µm,** the spectrum/photometry ratio (0.70) is likely lowered by W4's known red-source issue: an effective wavelength of about 22.8 µm, and catalogued fluxes about 8–10% too high for steeply rising spectra (Wright et al. 2010; Brown et al. 2014; checked against the Explanatory Supplement).
+    - It is to be handled with M5's photometry conventions.
+    - With it, both points are about 0.8, consistent with one aperture-correction factor.
+    - *(2026-11-23: this rests on the inference that the 12.0 and 22.0 µm points are WISE W3 and W4; the bands and origin of W2246.txt are unknown. See the next entry.)*
+- 2026-11-23: **W2246 is fitted on its spectrum alone**, with no scaling to photometry and no W4 correction.
+  - W2246.txt's photometry has unknown bands and origin. Photometry enters only once its origin is known (M5's photometry conventions).
+  - **The cone becomes 1.5 FWHM** (r_ap = 0.4263″ at 5.4 µm), because it captures more of the PSF.
+  - Next, a CRETA change as its own commit for my review, for point sources only:
+    - the background ring is a fixed 1.0″ wide (`ann_width`) at every wavelength;
+    - its inner edge scales with the FWHM like the cone (`r_ann_in` at `lambda_ap`);
+    - in each plane where inner edge + 1″ would leave the largest circle inside the field, the ring moves inward just enough for the full 1″ ring to fit;
+    - it never moves inside the cone. If the ring can't fit outside the cone, that plane's background is NaN, and CRETA says how many such planes there are;
+    - `MIN_ANNULUS_PIXELS` becomes 20.
+  - Update the parameter-file comments, README and DESIGN.md; adapt the synthetic annulus test (fixed width, pull-in, 20-pixel minimum); NGC7469's extractions must stay byte-identical.
+  - For W2246, with r_ap = 0.4263″ and r_ann_in = 0.8526″ (3 FWHM) at 5.4 µm: per band, the cone, the ring's inner and outer edges (and where it was pulled in), the fewest pixels and any NaN planes.
+- 2026-11-23: **Commit `2383c67`**, with its three choices: `ann_width` ≤ 0 with a point source stops with a `ValueError`; "no room" means the fitted inner edge inside the largest cone radius; and the per-band messages.
+  - **Next, step 1:** re-extract W2246 from the `c1003` cubes:
+    - centring at 8.0 µm with CRETA's centring; `point_source = True`, r_ap = 0.4263″ at 5.4 µm (1.5 FWHM);
+    - background on with r_ann_in = 0.8526″ (3 FWHM) and `ann_width` = 1.0″; no aperture correction; `stitch_band = ch2-short`.
+    - Report the background removed per band (median), the raw overlap ratios with their S/N, the NaN planes per band, and whether any stitched band is negative.
+    - Stop before using the stitched spectrum if any overlap ratio is ≤ 0 or has S/N < 3.
+  - **Then, step 2:** prepare W2246's spectrum-only fit (no photometry) and show me the setup, with no fits yet:
+    - the new spectrum without ch1-short, and z;
+    - my `inpars_jwst_miri+phot_W2246.ini` and its five tables. How its continuum settings differ from the current shipped rules (T ranges, the 0.1 starts of the optical depths, HOT_TMP up to 1750 K, DSK_TAU free up to 0.5), and which components are free;
+    - which components the rest-frame range (about 1.0–5.1 µm) can't constrain;
+    - the opt file, and the number of free parameters.
+  - Then stop for my choices.
+- 2026-11-23: **W2246 step 2 goes on with the stitched spectrum without ch1-short.** The failed ch1-short → ch1-medium ratio sets only ch1-short's own factor, and ch1-short is excluded. In the setup, give per band the ratio of the channel-to-channel scatter to CRETA's quoted errors, since the fit weights by those errors.
+- 2026-11-23: **W2246's spectrum-only fit setup.** This is W2246's own setup, not a general rule.
+  - It lives in a copy of my `inpars_jwst_miri+phot_W2246.ini` in the work folder. My pre-sync file and the shipped inpars stay untouched.
+  - **Spectrum:** the ring extraction without ch1-short (`data/W2246/spectra/W2246_MIRI_r0.4263as_ring_noch1s_cube.fits`); z = 4.601 ([CII], Díaz-Santos et al. 2016); no photometry.
+  - **Lines and opacity features:** masked, as in my tables, so only the continuum and the 3.3 µm PAH are fitted.
+  - **CIR, CLD and COO:** off. Their FLX is fixed at 0, so their other parameters are fixed too.
+  - **WRM:** as in my file, heated by the AGN, 100–300 K; its TAU starts at 0.1.
+  - **HOT:** 300–1750 K, so it doesn't overlap WRM. HOT_TAU and STB_TAU start at 0.1, and DSK_TAU = 0.1, True, 0., 0.5.
+  - **FLX starts:** as in my file.
+  - **Errors:** as CRETA gives them, with the shipped `default_opt.cafe` (whose 1% floor applies).
+  - **First run:** 3 plain fits with the usual rounding-level inputs (j = 0, 1, 2).
+  - Report, starting with the setup header: the free parameters; the χ² of each fit and whether they agree (Δχ² < 1); the fitted continuum parameters with their errors; each component's share of the continuum across the range; the 3.3 µm PAH; and χ²/N per band. Then stop.
+- 2026-11-23: **Change to W2246's setup: Paα 1.875, Paβ 1.282 and Brα 4.051 µm unmasked.**
+  - Each is one Gaussian with its width free, with no broad second component. Every other line and opacity feature stays masked.
+  - Show the three lines' width bounds in km/s, and stop before fitting if they would stop a broad line.
+  - Then rerun the 3 fits with the lines unmasked and report both runs side by side.
+  - *(2026-11-23: set up in `inpars_jwst_miri_W2246_M5_spec_lines.ini`, with a work-folder copy of my H table that has those three lines at MASK = 0.)*
+  - *(Stopped before fitting: `EPSGamma_LIN_N = 400` km/s caps each width at 400 km/s, which would stop a broad line. See M5.)*
+- 2026-11-23: **W2246's lines, final choice** (W2246's setup; it replaces my previous line choices above).
+  - Paβ, Paα and Brα each get a narrow and a broad component: their double-component flag is set in the work-folder copy of my H table. Every other line and opacity feature stays masked.
+  - **Narrow components:** widths free up to 400 km/s; centres fixed at z = 4.601.
+  - **Broad components:** widths free up to 3,000 km/s; centres free within ±1,500 km/s of z = 4.601.
+  - **`force_all_lines = True`.** With every other line masked, it forces only these three lines.
+  - Show the copy's diff against my files and every resulting bound in km/s. Stop before fitting if CAFE can't set the narrow and broad components' options separately as stated.
+  - Then 3 plain fits (j = 0, 1, 2), reported next to the first run (lines masked).
+  - **No fit until the PSF arrives.**
+  - Commit the brief, show me what a push of `dev` to my fork would publish, and stop.
+- 2026-11-26: **New M5 step: JWST-only tests of CAFE on the four GOALS sources**, to check it handles a range of spectra.
+  - **Fields:** NGC7469, NGC3256 nuc1, NGC3256 nuc2, IIZw096 and VV114, from the newest cube versions on Gluon.
+    - NIRSpec: the `wcsfix`/`WCScorr` cubes. VV114's G395H file is renamed by me.
+    - MIRI: not the `*_old` folders.
+  - **In each field, two regions:** the main source, and one extra-nuclear region of interest inside both the NIRSpec and the MIRI fields.
+  - **CRETA single extractions with NIRSpec + MIRI:**
+    - r = 0.25″;
+    - `point_source = True` for a point source, accepting that NIRSpec's cone stays ∝ λ until M8, so it is under one pixel in G140H *(changed 2026-11-30: NIRSpec's aperture keeps r_ap at every wavelength)*;
+    - `point_source = False` (a 0.25″ cylinder) for the rest;
+    - no aperture correction; stitching reference ch1-short.
+  - **Inpars:**
+    - NGC7469's nucleus: `nirspec-miri_AGN`;
+    - NGC3256 nuc1 and IIZw096: `nirspec-miri_SB`;
+    - NGC3256 nuc2 and VV114 east: `nirspec-miri_SB_and_AGN`;
+    - every extra-nuclear region: `nirspec-miri_SB`.
+  - **3 plain fits per region** (j = 0, 1, 2), as a test diagnostic only.
+  - **First step, read only, no extraction:** propose the 10 regions.
+    - For each: its position, whether it is a point source (compared with the PSF at a MIRI wavelength), and whether CRETA should centre on it (at 5.4 µm) or use the position as given.
+    - Use my pre-sync extraction positions as references where they exist.
+    - Show each field in a figure, with a NIRSpec and a MIRI continuum image and the regions and 0.25″ apertures marked.
+  - *(Step 1 done 2026-11-26; see M5 and "Awaiting my OK".)*
+- 2026-11-26: **GOALS tests: my choices on step 1.**
+  - Region 6 (NGC3256 nuc2's NIR-bright knot) is kept.
+  - VV114 gets both extra-nuclear regions: region 10 (a point source) and the S knot at 01:07:47.473 −17:30:26.03 (extended). So 11 regions in all.
+  - The point-source split (geometric-mean FWHM ≤ 1.15 × the PSF at 5.4 µm) is accepted.
+  - r = 0.25″ at λ_ap = 5.4 µm.
+  - **Alignment: CRETA's own centring, not a shifted WCS.** Today CRETA centres once and uses that position in every cube. First a design, no code, for a change in which:
+    - with centring on, each instrument is centred on its own data (NIRSpec at a NIRSpec wavelength, MIRI at `lambda_cent`), its cubes use their own centroid, and CRETA reports the NIRSpec − MIRI offset;
+    - for a region extracted without centring, a known NIRSpec − MIRI offset (measured on the field's main source) can be applied to the NIRSpec cubes;
+    - the design says which NIRSpec wavelength, whether the new behaviour is the default, and how to test it.
+  - Read only: do the 12 MIRI bands agree on the main sources' positions?
+  - *(Design and check done 2026-11-26; see M5, GOALS step 2, and "Awaiting my OK".)*
+- 2026-11-27: **The GOALS extractions on the MAST cubes have no local background** (`background_sub = False` in all 11 regions). The MIRI cubes are master-background subtracted, and an annulus this close to the nuclei would include the galaxies' own emission; NIRSpec stays without a background subtraction.
+- 2026-11-27: The GOALS offsets are not rerun with the 0.1-pixel centring criterion of `ee068a1`.
+
+#### Commands
+
+**M5 tests** (work folder; `cafe-dev`, `dev` on `PYTHONPATH`, unless the line says otherwise)
+```
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore astrometry.py > ../logs/goals_astrometry.txt   # M5 GOALS: NIRSpec - MIRI offset per field (G395H vs ch1-short at 4.95-5.20 um, cross-correlation)
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore grating_offsets.py > ../logs/goals_grating_offsets.txt   # M5 GOALS: offsets between the NIRSpec gratings
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore miri_bands.py > ../logs/goals_miri_bands.txt   # M5 GOALS: MIRI band-to-band offsets (cross-correlation and main-source centroids at the overlaps) and CRETA's per-band centroids
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore centring_check.py > ../logs/goals_centring_check.txt   # M5 GOALS: NIRSpec and MIRI centred on their own data (CRETA's method) against the cross-correlation offsets
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore centring_waves.py > ../logs/goals_centring_waves.txt   # M5 GOALS: feature-free centring wavelengths near 5 um in G395H and ch1-short (CAFE's lines and PAHs, CO P-branch, the spectra; figures/centring_waves.png)
+cd /Users/tanio/pywork/cafe_work/tests/M5/centring && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/centring_before ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_centring_per_instrument.py /Users/tanio/pywork/cafe_work/cmp/centring_before before > ../logs/test_centring_per_instrument_before.txt 2>&1   # M5: per-instrument centring on synthetic cubes; failing case and references with dcaf4e4's CRETA (git archive in cmp/centring_before); then PYTHONPATH and checkout /Users/tanio/Sync/pywork/CAFE with "after" (log ../logs/test_centring_per_instrument_after.txt). After the fixes of `ee068a1` (CLAUDE.md §4 tolerances), the same two commands write `../logs/test_centring_per_instrument_{before,after}_fixes.txt`
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python tests/M5/centring/real_runs.py > tests/M5/logs/centring_real_runs.txt 2>&1   # M5: per-instrument centring on real data: NGC7469 regression (centring off) and the five GOALS main sources, before (cmp/centring_before) and after (CRETA printouts in tests/M5/centring/logs/real/)
+cd /Users/tanio/pywork/cafe_work/tests/M5/centring && ~/miniforge3/envs/cafe-dev/bin/python -W ignore real_compare.py > ../logs/centring_real_compare.txt   # M5: the report on real_runs.py's outputs
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python tests/M5/centring/real_runs.py regression > tests/M5/logs/centring_regression_runs_fixes.txt 2>&1   # M5: the NGC7469 regression only, after the fixes of ee068a1 (sections: regression, goals; default both)
+cd /Users/tanio/pywork/cafe_work/tests/M5/centring && ~/miniforge3/envs/cafe-dev/bin/python -W ignore real_compare.py regression > ../logs/centring_regression_compare_fixes.txt   # M5: its report (fluxes and errors within 0.1%, the other arrays equal; sections as for real_runs.py)
+cd /Users/tanio/pywork/cafe_work/tests/M5/stitch_check && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/stitch_check_before ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_stitch_check.py /Users/tanio/pywork/cafe_work/cmp/stitch_check_before before > ../logs/test_stitch_check_before.txt 2>&1   # M5: stitching check on synthetic cubes, failing case (cmp/stitch_check_before: git archive of 839f000's CRETA and CAFE); then the same with PYTHONPATH and checkout /Users/tanio/Sync/pywork/CAFE and "after" (log test_stitch_check_after.txt), and with cmp/stitch_check_712ca70 (git archive of 712ca70's CRETA and CAFE) and "712ca70" (log test_stitch_check_712ca70.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5/messages && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_messages.py /Users/tanio/Sync/pywork/CAFE > ../logs/test_messages_after.txt 2>&1   # M5: the reworded lambda_cent and lambda_ap errors; the same with cmp/stitch_check_712ca70 (log test_messages_712ca70.txt)
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python tests/M5/stitch_check/regression.py > tests/M5/logs/stitch_check_regression.txt 2>&1   # M5: NGC7469 regression for the stitching check, 839f000 against the repo
+cd /Users/tanio/pywork/cafe_work/tests/M5/goals && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore regions.py > ../logs/goals_regions.txt   # M5 GOALS: main sources, extra-nuclear candidates, sizes at 5.4 um; figures/<field>.png
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore scatter_check.py /Users/tanio/pywork/cafe_work/extractions/NGC7469_NIRSpec+MIRI_dqfix/ NGC7469_NIRSpec+MIRI_SingleExt_r1.5as_cube.fits 0.0163 > logs/scatter_check_NGC7469.txt   # M5: channel-to-channel scatter / CRETA's errors per band, read as fit_spec reads it
+cd /Users/tanio/pywork/cafe_work/tests/mask_spec && ~/miniforge3/envs/cafe-dev/bin/python faint_make.py && xargs -P 3 -L 1 ./run_faint.sh < queue.txt && ~/miniforge3/envs/cafe-dev/bin/python faint_summary.py > logs/faint_summary.txt   # G15: faint CAFE fits before/after (out/<before|after>/seed<k>)
+cd /Users/tanio/pywork/cafe_work/tests/init_feats && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/dev_maskfix ~/miniforge3/envs/cafe-dev/bin/python line_selection.py > logs/line_selection.txt   # init_feats line pre-selection test, 1000 draws, before/after
+cd /Users/tanio/Sync/pywork/CAFE && W=/Users/tanio/pywork/cafe_work && git archive b8acb9c CAFE | tar -x -C $W/cmp/dev_b8acb9c && git archive 688a02a CAFE | tar -x -C $W/cmp/dev_flux0abs   # before/after the flux0 change (dev_flux0abs was made from b8acb9c plus the tested cafe_helper.py; identical to 688a02a's)
+cd /Users/tanio/pywork/cafe_work/tests/flux0_abs && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/dev_flux0abs ~/miniforge3/envs/cafe-dev/bin/python faint_make.py /Users/tanio/pywork/cafe_work/cmp/dev_flux0abs > logs/faint_make.txt   # flux0: faint spectra with known components (inputs/)
+cd /Users/tanio/pywork/cafe_work/tests/flux0_abs && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/dev_flux0abs ~/miniforge3/envs/cafe-dev/bin/python test_flux0_abs.py > logs/test_flux0_abs.txt   # flux0: bit-identity and flux0 > 0, no fit
+cd /Users/tanio/pywork/cafe_work/tests/flux0_abs && xargs -P 3 -L 1 ./run_fit.sh < queue.txt && ~/miniforge3/envs/cafe-dev/bin/python faint_summary.py > logs/faint_summary.txt   # flux0: faint CAFE fits before/after (out/<before|after>/seed<k>)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python centring_check.py > logs/centring_check.txt   # M5: nucleus position per cube with CRETA's centring (both NIRSpec WCS versions)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python coverage_check.py > logs/coverage_check.txt && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python offset_effect.py > logs/offset_effect.txt   # M5: 1.5" aperture coverage, and the flux change for the 0.19" offset
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python tests/M5/extract.py > tests/M5/logs/extract.txt   # M5: CRETA NIRSpec+MIRI single extraction (params in tests/M5/params/; cubes symlinked in data/NGC7469/cubes_nirspec_wcsfix+miri/)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && ~/miniforge3/envs/cafe-dev/bin/python compare.py > logs/compare.txt   # M5: stitching ratios, new vs R1 per band, new vs reg1 shape, plot
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python resolution_check.py [ignore_DQ] > logs/resolution_check[_ignoreDQ].txt   # M5 step 2: channels the fit sees, resolving-power tables per band and line, HOT/STR/STB settings
+cd /Users/tanio/pywork/cafe_work/tests/M5 && (for j in 0 1 2 3 4 5 6 7 8 9; do echo $j; done) | xargs -n 1 -P 3 ./run_fit.sh   # M5 step 2: 10 plain fits, 3 at a time (out/j<j>, logs/fit_j<j>.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python m5_summary.py > logs/m5_summary.txt   # M5 step 2: χ², HOT/STB/STR, 5–6 µm fractions vs R1 states A/B, χ² per band
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python dq_check.py > logs/dq_check.txt   # M5 fix (a): synthetic DQ planes (with PYTHONPATH at the pre-fix code: logs/dq_check_before.txt)
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python tests/M5/extract.py NGC7469_NIRSpec+MIRI_dqfix > tests/M5/logs/extract_dqfix.txt   # M5 fix (a): the extraction redone
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python dq_compare.py > logs/dq_compare.txt   # M5 fix (a): extraction before vs after
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python resolving_power_test.py /Users/tanio/Sync/pywork/CAFE > logs/resolving_power_test.txt   # M5 fix (b): synthetic, NIRSpec+MIRI, R1, R2
+cd /Users/tanio/pywork/cafe_work/tests/M5/out/fixb_j0 && env PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ../../m5_fit.py /Users/tanio/Sync/pywork/CAFE 0 > ../../logs/fit_fixb_j0.txt   # M5 fix (b): one plain fit, end to end
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python hot_tmp_check.py /Users/tanio/Sync/pywork/CAFE > logs/hot_tmp_check.txt   # M5: HOT_TMP, grain T_eq, sublimation, HOT's shape at the top
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python line_pedestal_check.py > logs/line_pedestal_check.txt   # M5: gauss_prof's constant tails on step 2's best fit
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python resolving_power_test.py /Users/tanio/Sync/pywork/CAFE > logs/resolving_power_test_kw.txt 2>&1   # M5: fix (b)'s test with bandname as a keyword; section 4: the old arguments give the old starting object
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python band_table_test.py /Users/tanio/Sync/pywork/CAFE > logs/band_table_test.txt 2>&1   # M5: SB_and_AGN's NIRSpec tables; the error for a band without a table (synthetic, shipped inpars, R1, R2)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python carbon_sublimation_test.py /Users/tanio/Sync/pywork/CAFE > logs/carbon_sublimation_test.txt 2>&1   # M5: carbon at 1750 K: silicates and opacities unchanged, carbon kept to 1750 K, HOT's shape to the grid's top
+cd /Users/tanio/pywork/cafe_work/tests/M5 && (for j in 0 1 2 3 4 5 6 7 8 9; do echo "$j hot1750"; done) | xargs -n 2 -P 3 ./run_fit.sh   # M5: 10 plain fits, HOT_TMP up to 1750 K, DQ-fixed extraction with the DQ used (out/hot1750_j<j>, logs/fit_hot1750_j<j>.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python hot1750_summary.py > logs/hot1750_summary.txt   # M5: hot1750 against step 2: χ², HOT/STB/STR/DSK, 5–6 µm fractions, χ² per band
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python inpars_tau_test.py /Users/tanio/Sync/pywork/CAFE > logs/inpars_tau_test.txt 2>&1   # M5: the seven shipped inpars after 9ffc4b7 against 29893bb (τ starts, DSK_TAU, HOT_TMP's bound; all else identical)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && (for j in 0 1 2 3 4 5 6 7 8 9; do echo "$j tau01"; done) | xargs -n 2 -P 3 ./run_fit.sh   # M5: 10 plain fits with the shipped inpars after 9ffc4b7 (work-folder copy), DQ-fixed extraction with the DQ used (out/tau01_j<j>, logs/fit_tau01_j<j>.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python tau01_summary.py > logs/tau01_summary.txt   # M5: tau01 against hot1750: χ², end states, every τ, HOT_TMP, 5–6 µm fractions, χ² per band
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python tau01_check.py > logs/tau01_check.txt 2>&1   # M5: both best fits' χ² rebuilt from m5_run.json; hot1750's best with DSK_TAU = 0 (no fit)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && (for j in 0 1 2; do echo "$j dskfree"; done) | xargs -n 2 -P 3 ./run_fit.sh   # M5: 3 plain fits with the tau01 copy and DSK_TAU = 0.1, True, 0., 0.5, DQ-fixed extraction with the DQ used (out/dskfree_j<j>, logs/fit_dskfree_j<j>.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python dskfree_summary.py > logs/dskfree_summary.txt   # M5: dskfree against hot1750 and tau01: χ², end states, every τ, bounds, HOT_TMP, COO_TMP, 5–6 µm fractions, χ² per band
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python inpars_dsktau_test.py /Users/tanio/Sync/pywork/CAFE > logs/inpars_dsktau_test.txt 2>&1   # M5: the seven shipped inpars after 72e9edd against 669ebe2 (DSK_TAU where DSK is free; all else identical)
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python tests/M5/extract_W2246.py > tests/M5/logs/extract_W2246.txt 2>&1   # M5: W2246 MIRI single extraction, stage3 cubes (linked in data/W2246/cubes_miri_stage3/; params tests/M5/params/W2246_MIRI_r0.5as_params.txt; out extractions/W2246_MIRI/)
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python tests/M5/extract_W2246.py cubes_miri_mast_c1003 W2246_MIRI_c1003 > tests/M5/logs/extract_W2246_c1003.txt 2>&1   # M5: the same with the 12 MAST c1003 cubes (linked in data/W2246/cubes_miri_mast_c1003/)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore centring_diag.py > ../logs/centring_diag_W2246.txt   # M5: W2246's background in CRETA's centring box and CRETA's centring per cube, stage3; with the arguments cubes_miri_mast_c1003 "jw01712-c1003_t001_miri_{band}_s3d.fits" for c1003 (log ../logs/centring_diag_W2246_c1003.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && for run in W2246_MIRI_c1003 W2246_MIRI; do env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore stitch_diag.py /Users/tanio/pywork/cafe_work/extractions/$run/W2246_MIRI_SingleExt_r0.5as.fits; echo; done > ../logs/stitch_diag_W2246_c1003.txt 2>&1   # M5: per-band fluxes, overlap means and ratios, the last band per 0.5 µm
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore mast_inventory.py > ../logs/mast_inventory_W2246.txt   # M5: W2246's MAST MIRI cubes: observation, target, band, pipeline, coordinates, background keywords, input exposures
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore annulus_check.py > ../logs/annulus_check_W2246_c1003.txt   # M5: CRETA's centring at 8.0 µm in c1003; whether one fixed annulus fits outside the 0.5″ cone and inside every cube's field
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore x1d_check.py /Users/tanio/pywork/cafe_work/extractions/W2246_MIRI_c1003/W2246_MIRI_SingleExt_r0.5as.fits > ../logs/x1d_check_W2246_c1003.txt   # M5: the pipeline's c1003 x1d per band (source type, area, background column, flux) and against CRETA's c1003 extraction
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python -W ignore x1d_background_check.py > ../logs/x1d_background_check_W2246_c1003.txt   # M5: what the x1d BACKGROUND column holds; FLUX against the whole-cube sum
+cd /Users/tanio/pywork/cafe_work/tests/M5/annulus && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_point_source_annulus.py /Users/tanio/Sync/pywork/CAFE > ../logs/test_point_source_annulus.txt 2>&1   # M5: CRETA's per-plane point-source annulus on synthetic cubes with known truth; before the change: the same from annulus/before/ with the checkout cmp/annulus_before (git archive of 96dced6's CRETA)
+cd /Users/tanio/pywork/cafe_work/tests/M3 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore stitch_run.py /Users/tanio/Sync/pywork/CAFE single single_all_bkgsub.txt annulus_after_single_all_bkgsub   # M5: annulus regression; likewise single_all.txt, and annulus_before_* with /Users/tanio/pywork/cafe_work/cmp/annulus_before
+cd /Users/tanio/pywork/cafe_work/tests/M3/out/d6 && ~/miniforge3/envs/cafe-dev/bin/python -W ignore ../../../M5/annulus/regression_compare.py annulus_before_single_all_bkgsub annulus_after_single_all_bkgsub   # M5: before/after identical (.fits, _cube.fits, .csv table); likewise single_all (log ../../../M5/logs/annulus_regression_compare.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore annulus_fit_fwhm.py > ../logs/annulus_fit_fwhm_W2246_c1003.txt   # M5: W2246, one-FWHM cone, multiple 2: annulus pixels per band, largest multiple with >= 50 everywhere (run on 9017022, wavelength-scaled cone, r_ap 0.28; after 2818075 the same command gives the FWHM-scaled radii, log ../logs/annulus_fit_fwhm_W2246_c1003_fwhmscaled.txt, r_ap 0.2842 by default)
+cd /Users/tanio/pywork/cafe_work/tests/M5/fwhm && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_fwhm_cone.py /Users/tanio/Sync/pywork/CAFE > ../logs/test_fwhm_cone.txt 2>&1   # M5: FWHM-scaled cone on synthetic Gaussians (12 MRS bands + NIRSpec); before: the same from fwhm/before/ with the checkout /Users/tanio/pywork/cafe_work/cmp/fwhm_before (git archive of bebd239's CRETA), log ../logs/test_fwhm_cone_before.txt
+cd /Users/tanio/pywork/cafe_work && tests/M5/fwhm/run_regressions.sh   # M5: NGC7469 M3 single (no background; extended background), 3x3 grid and M5 NIRSpec+MIRI extractions with bebd239's and the current CRETA (logs tests/M5/logs/fwhm_regression_*)
+cd /Users/tanio/pywork/cafe_work && ~/miniforge3/envs/cafe-dev/bin/python -W ignore tests/M5/fwhm/compare_extractions.py extractions/NGC7469_NIRSpec+MIRI_fwhm_before extractions/NGC7469_NIRSpec+MIRI_fwhm_after   # M5: before/after identical; likewise tests/M3/out/d6/fwhm_{before,after}_{single_all,single_all_bkgsub,grid_all}; and cmp of every .fits (log tests/M5/logs/fwhm_regression_compare.txt)
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python tests/M5/extract_W2246.py cubes_miri_mast_c1003 W2246_MIRI_c1003_bkg W2246_MIRI_r0.2842as_bkg_params.txt > tests/M5/logs/extract_W2246_c1003_bkg.txt 2>&1   # M5: W2246, c1003 cubes, one-FWHM cone, two-FWHM annulus, centring at 8.0 um, stitching to ch2-short
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && ~/miniforge3/envs/cafe-dev/bin/python -W ignore bkg_extraction_check.py /Users/tanio/pywork/cafe_work/extractions/W2246_MIRI_c1003_bkg/W2246_MIRI_SingleExt_r0.2842as.csv > ../logs/bkg_extraction_check_W2246_c1003.txt   # M5: background per band, NaN planes, overlap ratios with S/N, stitched signs, ch4-long beyond 27 um
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && ~/miniforge3/envs/cafe-dev/bin/python -W ignore step3_compare.py /Users/tanio/pywork/cafe_work/extractions/W2246_MIRI_c1003_bkg/W2246_MIRI_SingleExt_r0.2842as.csv > ../logs/step3_compare_W2246_c1003.txt   # M5: step 3, shape against M3's spectrum (normalised in ch2-short), the 12.0 and 22.0 um points, and W4's red-source correction both ways
+cd /Users/tanio/pywork/cafe_work/tests/M5/annulus && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore test_point_source_annulus.py /Users/tanio/Sync/pywork/CAFE > ../logs/test_point_source_annulus.txt 2>&1   # M5: the fixed-width ring (2383c67) on synthetic cubes; before: the same from annulus/before_ring/ with the checkout /Users/tanio/pywork/cafe_work/cmp/ring_before (git archive of 1c93f9a's CRETA), log ../logs/test_point_source_annulus_before_ring.txt. Replaces the 9017022 version of this test (logs of that version overwritten)
+cd /Users/tanio/pywork/cafe_work && tests/M5/fwhm/run_regressions.sh /Users/tanio/pywork/cafe_work/cmp/ring_before ring   # M5: NGC7469 extractions before/after the ring change (outputs ring_{before,after}_*; logs tests/M5/logs/ring_regression_*); compare with compare_extractions.py and cmp as for fwhm (log tests/M5/logs/ring_regression_compare.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore ring_fit.py > ../logs/ring_fit_W2246_c1003.txt   # M5: W2246's ring per band as CRETA sets it (cone 0.4263", r_ann_in 0.8526", ann_width 1.0" by default)
+cd /Users/tanio/pywork/cafe_work && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python tests/M5/extract_W2246.py cubes_miri_mast_c1003 W2246_MIRI_c1003_ring W2246_MIRI_r0.4263as_ring_params.txt > tests/M5/logs/extract_W2246_c1003_ring.txt 2>&1   # M5: W2246 with the 1.5-FWHM cone and the 1" ring from 3 FWHM
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && ~/miniforge3/envs/cafe-dev/bin/python -W ignore bkg_extraction_check.py /Users/tanio/pywork/cafe_work/extractions/W2246_MIRI_c1003_ring/W2246_MIRI_SingleExt_r0.4263as.csv > ../logs/bkg_extraction_check_W2246_c1003_ring.txt   # M5: its backgrounds, overlap ratios with S/N, NaN planes, stitched signs (the stitching-factor check per band: inline, log ../logs/stitch_factors_W2246_c1003_ring.txt)
+cd /Users/tanio/pywork/cafe_work && ~/miniforge3/envs/cafe-dev/bin/python -W ignore tests/M5/W2246/drop_band.py extractions/W2246_MIRI_c1003_ring/W2246_MIRI_SingleExt_r0.4263as_cube.fits data/W2246/spectra/W2246_MIRI_r0.4263as_ring_noch1s_cube.fits ch1_SHORT   # M5: W2246's spectrum without ch1-short (fails if the output exists)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && ~/miniforge3/envs/cafe-dev/bin/python make_cafe_dir.py   # M5: cafe_dir for W2246 on dev: links to dev's tables plus my five W2246 tables (pre-sync)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore fit_setup.py > ../logs/fit_setup_W2246.txt 2>&1   # M5: W2246's spectrum-only fit setup, no fit (z = 4.601 by default; logs fit_setup_W2246_z4.593.txt and _z4.6.txt with the z as argument)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && (for j in 0 1 2; do echo "$j w2246"; done) | xargs -n 2 -P 3 ./run_fit.sh   # M5: W2246's first spectrum-only fits (inpars params/inpars_jwst_miri_W2246_M5_spec.ini; out/w2246_j<j>, logs/fit_w2246_j<j>.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore w2246_summary.py > logs/w2246_summary.txt 2>&1   # M5: their report (setup, chi^2, continuum, shares, PAH, chi^2/N per band)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore line_width_check.py > ../logs/line_width_check_W2246.txt   # M5: the three unmasked lines' width bounds (force_all False/True) and their widths in the first run's residual
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore line_bounds.py > ../logs/line_bounds_W2246.txt   # M5: the final line choice's narrow and broad bounds in km/s, as fit_spec builds them (force_all)
+cd /Users/tanio/pywork/cafe_work/tests/M5 && (for j in 0 1 2; do echo "$j w2246lines"; done) | xargs -n 2 -P 3 ./run_fit.sh   # M5: W2246 with narrow and broad Pa beta, Pa alpha and Br alpha (params/inpars_jwst_miri_W2246_M5_spec_lines.ini, force_all_lines; out/w2246lines_j<j>); then w2246_summary.py reports both run sets side by side (logs/w2246_summary.txt)
+cd /Users/tanio/pywork/cafe_work/tests/M5/W2246_megacubes && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg ~/miniforge3/envs/cafe-dev/bin/python <script>.py   # M5: W2246's NIRSpec mega cubes, read only; scripts inspect_hdus, compare_headers, explore_nucleus, plot_quick_spectrum, make_maps, wcs_offsets, check_unit_scaling, check_hdu2_and_pixel11, test_psf_sub_smoothing, full_pass (writes full_pass/, deleted 2026-11-23), analyse_full_pass (needs full_pass/), spotcheck_megacubes; outputs in <script>_output.txt
+cd /Users/tanio/pywork/cafe_work/tests/init_feats && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/pywork/cafe_work/cmp/dev_maskfix ~/miniforge3/envs/cafe-dev/bin/python real_spectra.py > logs/real_spectra.txt   # lines init_feats keeps on R1 and R2, before/after (no fit)
+```
+
+#### Findings from the brief's "Biases"
+
+- 2026-11-19: **`script/NIRSpec-MIRI_spec_script.py` (pre-sync folder, July 2023) reads `NGC7469_NIRSpec+MIRI_reg1_04arcsec.dat` with z = 0.0163, but the file is in the rest frame** (read it with z = 0; see "Later", NIRSpec + MIRI). The path is commented out in the script, so only a run that restores it is affected. Logged, not acted on (the pre-sync folder is read only).
+- 2026-11-19: **(a) CRETA's single-extraction DQ is the maximum over the square around the aperture, not over the circle** (`getApertureDQList`, `cube_preproc.py`: `np.max(mask.cutout(DQ))`). Not fixed yet (proposal under "Awaiting my OK"). *(Fixed 2026-11-20, commit `a1ff60a`.)*
+  - Where the square's corners reach the flagged edge of a cube's field (DQ 513), every channel is flagged, and CAFE's `mask_spec` drops every channel with DQ ≠ 0.
+  - In NGC7469's 1.5″ extraction (M5 step 1) this flags all of ch1-short and ch1-long, 948 of 971 ch1-medium channels and 31 channels per NIRSpec grating. None of them has a flagged pixel in the circle: CRETA turns flagged pixels into NaN, and their fluxes are finite.
+  - Not affected: R1 (`.dat`, no DQ); R2 (DQ ≠ 0 only on its NaN channels); CRETA's grid extraction, which sums the DQ over the circle.
+- 2026-11-19: **(b) CAFE gives each line the resolving power of the first table, in the inpars' order, whose range contains the line, not that of the band its data come from** (`init_feats`, `cafe_helper.py`). Not fixed yet (proposal under "Awaiting my OK"). *(Fixed 2026-11-20 for spectra with band names, commit `9e8ccd5`. R1 has none and keeps today's rule, so its four lines below are unchanged.)*
+  - The tables' ranges are wider than the bands' data, and narrow-line widths are fixed at that resolving power (`FitGamma_LIN_N = False`).
+  - NIRSpec + MIRI (M5 step 2): G395H's table (to 6.00 µm) gives [S VII] 5.23, [Si VIII] 5.29, [Fe II] 5.34, [Fe VIII] 5.45, [Mg VII] 5.50, H₂ S(7) 5.51 and [Mg V] 5.61 µm (rest), on ch1-short data, a resolving power 10–13% too high, and [Fe II] 5.67 µm (ch1-medium) 28% too high.
+  - Within MIRI, so also in R1: [P III] 17.89 and [Fe II] 17.94 µm +80% (ch3-long's table on ch4-short data), [Ne V] 24.32 µm +12%, H I 8.67 µm +11%.
+- 2026-11-19: **(c) The shipped `inpars_jwst_nirspec-miri_AGN.ini` heats HOT with the ISRF** (`Source_HOT = 'ISRF'`), where `inpars_jwst_miri_AGN.ini` uses `'AGN'`. Apart from `resolutions`, this is the only difference between the two files. Not acted on. *(Changed 2026-11-27, my decision: `Source_HOT = 'AGN'`, as in `inpars_jwst_miri_AGN.ini`.)*
+- 2026-11-19: **In the NIRSpec + MIRI fit, HOT_TMP ends at its upper bound (1027.2) in all 10 fits, and the AGN disc takes 46% of the 5–6 µm continuum** (M5 step 2). STR ends at 0 and STB_010 at 1 (all 10 Myr). With the 1–5 µm data the hot dust reaches the top of its range and the disc fills in. HOT's range is my decision (kept in M4). Not acted on.
+- 2026-11-19: **ch4-long holds 27% of the NIRSpec + MIRI fit's χ²** (χ²/N 79; median residual −2.3%, a dip and a rise at 24–28 µm), as channel 4C held 39% of R1's at state B. Not acted on.
+- 2026-11-20: **`gauss_prof` adds a constant outside each Gaussian** (`component_model.py`). It samples the profile at −5 … +4.8σ and `np.interp` holds the end values beyond, so every line adds 3.7×10⁻⁶ of its peak at all shorter wavelengths and 9.9×10⁻⁶ at all longer ones. The fit's line model (`fLIN`) and the Gaussian opacities (`tau_gopc`) use it, and so do `init_feats`' peak guesses.
+  - In M5 step 2's best fit (126 line components, peaks summing to 18.6 Jy) the constant is 0.14% of the flux in G140H (median; max 0.30%), 0.08% in G235H, 0.05% in G395H and ≤ 0.04% in MIRI: below the 1% error floor. Check: `tests/M5/line_pedestal_check.py` (work folder). Not acted on.
+- 2026-11-20: **Carbonaceous grains are removed at 1400 K, the silicates' sublimation temperature** (`grainSizeDF`, `dustgrainfunc.py`). The function defines `tSubSil = 1400.` and `sSubCar = 1750.` but cuts both species at `tSubSil`; `sSubCar` is never used. The same in GOALS `master`, since its first commit. Probably meant 1750 K for carbon; that would be a change in the dust model, so a physics choice (see "Awaiting my OK"). Not acted on. *(Fixed 2026-11-20, commit `076adbd`: carbon grains are removed above 1750 K, silicates above 1400 K.)*
+- 2026-11-20: **Above T_bb ≈ 1450 K the HOT component is a flat F_ν.** At the 1521.3 K grid point no grain survives sublimation, so `j` is the 10⁻²⁰⁰ floor at every wavelength. Normalised at λ₀, the component then has the same F_ν everywhere. Between 1322 and 1521 K its shape comes from interpolating toward that empty grid point. This matters only if HOT's upper bound goes above about 1322 K. Not acted on. *(Moved up 2026-11-20 by `076adbd`, see the next entry.)*
+- 2026-11-20: **With carbon kept to 1750 K, HOT has no emission at the grid's top (1750 K) and flattens between 1521.3 and 1750 K.** The largest carbon grains sit at about 1.02 T_bb, so at T_bb = 1750 K every grain is above its sublimation temperature. The 1521.3 K grid point keeps 36% of the carbon mass (AGN SED). Between the two, the log-j interpolation gives the 1521.3 K shape raised to a power that falls to 0 at 1750 K: F_ν(2 µm)/F_ν(5 µm) is 3.31 at 1521.3 K, 2.15 at 1600 K and 1 at 1750 K (AGN; `tests/M5/carbon_sublimation_test.py`). So the shapes HOT takes above 1521.3 K are not set by the grain model. Matters for HOT's range (see "Awaiting my OK"). In the NIRSpec + MIRI fits with the bound at 1750 K, HOT_TMP ends just below 1521.3 K (M5). Not acted on. *(2026-11-27: the shipped `HOT_TMP` limit is now 1521.3 K.)*
+- 2026-11-20: **`inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` cannot be loaded.** It is in an older format than the other inpars, unchanged since GOALS' first commit (`4e667dd`) apart from M4's temperature bounds and `9ffc4b7`. Only a commented-out line of `script/NIRSpec-MIRI_spec_script.py` names it. *(Corrected 2026-11-20: this entry first gave only the last cause below. In fact the fit stops at the first.)*
+  - `MODULES & TABLES` has no `PAH_INPUT` or `GOPACITIES_INPUT`: `make_parobj` stops there with `KeyError: 'PAH_INPUT'`.
+  - Its line tables, `lines.atomic_jwst.txt`, `lines.molecular.txt` and `lines.H_recombination.txt`, are not in `CAFE/tables/` and never were in the history.
+  - `PAH & LINE OPTIONS` lacks `FitWave0_OPC`, `FitGamma_OPC`, `FitVgrad`, `EPSWave0_OPC`, `EPSGamma_OPC`, `EPSPeak_OPC` and `EPSVgrad`, which `make_feat_pars` reads. The continuum lacks `CORV_TAU` and has the old `ADD_TAU`.
+  - `read_inst` upper-cases the inpars' table names but not the file names, so `JWST_NIRSPEC_G395H` never matches `R_JWST_NIRSpec_G395H.txt`.
+  - Not acted on (see "Awaiting my OK"). On the M7 clean-up list (my decision, 2026-11-20).
+- 2026-11-20: **The AGN disc (DSK) takes the near-power-law part of the continuum** (46% of 5–6 µm in M5 step 2 and `hot1750`). A limitation of CAFE's dust components: a temperature gradient, which looks like a power law, has no component of its own. Not something to fix (my decision, 2026-11-20).
+- 2026-11-22: **With DSK free, HOT_TAU and COO_TAU still end at 8–9 despite the 0.1 starts** (NGC7469 NIRSpec + MIRI, `dskfree`: HOT_TAU 8.30, COO_TAU 8.93; `hot1750`: 8.24, 9.18). Like DSK's role, this is the single-temperature dust components being bent toward a power law. Part of the limitation above, not acted on (my decision, 2026-11-22).
+- 2026-11-22: **The NGC7469 NIRSpec + MIRI fits have two end states 2% apart in χ²** (M5, `hot1750` and `dskfree`). One has STR at 0 and DSK_TAU 0.09 (`hot1750`'s best, 200,549.87). The other has STR on and DSK_TAU 0.39 (3,924 higher). With the 0.1 starts, all three `dskfree` fits reach the STR-on state; `hot1750`'s starts reached the lower state in 7 of 10. Not acted on (my decision, 2026-11-22).
+- 2026-11-23: **CRETA's centring gives up on faint sources** (`userCentroid`, `cube_preproc.py`).
+  - When the sum of its 11×11-pixel box (5 planes) is ≤ 0, NaN or inf, it returns the start position. It only prints a message, and the extraction goes on, with `Centering: True` in its metadata.
+  - Not acted on.
+- 2026-11-23: **CRETA's stitching takes ratios of fluxes near 0** (`stitchSpectrum`).
+  - Each band's factor is a product of overlap ratios. A ratio of two near-zero mean fluxes is meaningless, and a negative one flips the sign of every band scaled through it.
+  - Not acted on. *(2026-11-27: the single extraction now stops on a ratio outside 0.5–2 and warns on S/N < 3, `712ca70`.)*
+- 2026-11-27: **The stitching S/N counts real spectral structure as noise** (`checkStitchRatios`, `7c08580`). A slope or a line in the overlap raises the scatter, so a bright source with strong features can get an S/N warning it does not need. It never stops CRETA. Not acted on.
+- 2026-11-27: **An overlap with one valid channel has zero scatter** (`checkStitchRatios`). Its median's relative error is 0; with one such band on each side, the S/N is infinite and no S/N warning is printed. Not guarded.
+- 2026-11-23: **CRETA's background annulus is fixed in arcsec** (`doBackgroundSubtraction`, `cube_handler.py`).
+  - One annulus (`r_ann_in`, `ann_width`) is used at every wavelength and in every cube, even for a point source. The lines that would scale it with wavelength for point sources are commented out.
+  - With a cone that grows with wavelength, the annulus must start beyond the largest cone radius and still fit inside the smallest field.
+  - Not acted on. *(2026-11-23: changed for point sources by commit `9017022`.)*
+- 2026-11-23: **WISE W4 overestimates red sources** (WISE All-Sky Explanatory Supplement, sec. IV.4.h, last updated 2017-08-07; read on IRSA).
+  - For F_ν ∝ ν^−α with α ≥ 1, the catalogued W4 flux needs about an 8–10% correction downward; the Supplement's example decreases it by 8%. The stated cause is the uncertain calibration of W4's relative spectral response.
+  - Brown et al. (2014, PASA 31, 49) explain the residuals by scaling the W4 response's wavelengths by 1.033, which puts W4's effective wavelength at 22.8 µm (nominal isophotal 22.08 µm). They caution that this may not be unique.
+  - The Supplement presents the flux correction and the wavelength shift as ways of handling the same discrepancy, so apply one, not both (my reading; the page does not say so explicitly).
+  - Wright et al. (2010) also found red sources too faint in W3, by 17%. The Supplement's correction is for W4 only. Not acted on.
+  - To be handled with M5's photometry conventions (my decision, 2026-11-23).
+- 2026-11-26: **The GOALS MIRI bands disagree on the sky by up to 0.07″ in ch1–ch3 and 0.13″ in ch4** (`tests/M5/goals/miri_bands.py`; see M5, GOALS step 2).
+  - CRETA extracts all MIRI bands at one position, so a point source loses about 2–3% in those bands (a 0.25″ cylinder up to 5% in ch4). The stitching takes most of it out. Not acted on.
+- 2026-11-20: **`grainEQTemp` finds each grain's T_eq by inverting a table built on the T_bb values it is given** (`T = T_bb`, `interp1d` in log, extrapolating beyond the ends). So what `grainSizeDF` keeps at one T_bb depends on the other T_bb values in the same call. Example (AGN, carbon cut at 1400 K): 0.317 of the carbon mass at 1148.3 K on the fit's 30-point grid, 0.359 with T_bb = [996.9, 1027.2, 1148.3].
+  - The fit always passes its fixed grid. Adding points to it leaves the values at its points unchanged (996.9–1521.3 K, both cuts), so the fit is not affected. Only direct calls with a short T_bb list are. Not acted on.
+- 2026-11-20: **The inpars comment `_HOT_TMP = 571.6 -> <HOT_TMP> = 1250K` is not reproduced** by the grain model. At T_bb = 571.6 K the mass-weighted mean T_eq of the surviving grains is 1196 K (silicates) and 926 K (carbon) for the AGN SED, and 1015 K and 988 K for the ISRF. For the clean-up list. *(Removed from the seven files 2026-11-27.)*
+
+#### Questions settled during M5
+
 - 2026-11-24: **The NIRSpec FWHM law for CRETA's cones** (see "Later" for the sources). The options:
   - (a) D'Eugenio et al. 2024, along and across the slices, combined (e.g. their geometric mean) or the along-slice one;
   - (b) Pascalau et al. 2026 (STPSF-based, circular);
@@ -1207,9 +1669,7 @@ Result 2026-11-06:
       - An optional check: a table of pivot wavelengths per filter, against which `read_phot` compares the given wavelength.
     - ALMA: the frequency the flux density refers to, i.e. the continuum image's reference frequency (CASA tclean `reffreq`, by default the middle of the selected range; `CRVAL3` in the FITS). Not the proposal's representative frequency, which is a planning parameter. Given in the file as c/ν in µm.
   - *(Decided 2026-11-25: no calibration floor; the label identifies the filter; the reference wavelengths as proposed; `read_phot`'s three checks in `95aef4d`. See "Decisions".)*
-- 2026-11-25: **Commit `95aef4d` (`read_phot`: repeated labels, widths other than 0, points beyond 1000 µm rest; DESIGN.md and FAQ 4)**, with its diff, reasons and test (`tests/read_phot_checks/`, work folder). Not pushed. *(Approved 2026-11-25, with its comment reworded; see "Decisions".)*
-- 2026-11-25: **Commits `52ac944` (`read_phot`'s comment reworded), `71ae6e1` (G17, `read_phot` with a single point) and `f39333c` (DESIGN.md: G16, G17)**, with their diffs, reasons and test. Not pushed. *(Approved 2026-11-25; see "Decisions".)*
-- 2026-11-25: **Comments that break the new rule (CLAUDE.md §11), with proposed rewordings** (`tests/comment_audit/comment_audit.py`, work folder; 71 comment and docstring lines added or changed in `.py` files since `legacy-2026-11`). *(Approved 2026-11-25 as proposed; done in `fd0ebbf`.)*
+- 2026-11-25: **Comments that break the new rule (CLAUDE.md §11), with proposed rewordings** (`tests/comment_audit/comment_audit.py`, work folder; 71 comment and docstring lines added or changed in `.py` files since `legacy-2026-11`).
   - **Break it:**
     - `CRETA/cube_preproc.py:226–227` (`getRpixPointSource`'s `@instrument`): "NIRSpec: FWHM proportional to lambda (no law chosen yet), as before." → "NIRSpec: FWHM proportional to lambda."
     - `CRETA/cube_preproc.py:553–554` (`subtractUserBackground`): "(only point sources set a minimum; an extended source's annulus is built as before)" → "(only point sources set a minimum; an extended source always gets its annulus)".
@@ -1220,12 +1680,12 @@ Result 2026-11-06:
     - The comments of the CAFE opt files and the CRETA parameter files that describe options.
     - The old GOALS comments that our commits only moved or re-indented: `#exclude hidden files from mac`, `#stitch aperture`, `#Replace zero with NaN`, `#exclude the NaN`. Also the commented-out block at `CRETA/creta.py:1300–1312`, which belongs to M7's clean-up.
   - **Naming (CLAUDE.md §9), in my `read_phot` checks (`95aef4d`):** `widths` and `width` are names §9 lists as generic → `filter_widths` and `filter_width`.
-  - *(Approved 2026-11-25 as proposed; done in `fd0ebbf`.)*
-- 2026-11-19: **Fix proposal for (a): CRETA's single-extraction DQ over the circle** (see "Biases", (a)). *(Approved 2026-11-20; done, commit `a1ff60a`, see M5.)*
+  -
+- 2026-11-19: **Fix proposal for (a): CRETA's single-extraction DQ over the circle** (see "Biases", (a)).
   - In `getApertureDQList` (`cube_preproc.py`), take the maximum over the pixels the aperture covers (photutils `ApertureMask.get_values`, the pixels with weight > 0) instead of over the cutout square.
   - A channel is then flagged only when a flagged pixel overlaps the circle. Since CRETA turns flagged pixels into NaN, that is exactly when its flux is NaN. The fluxes do not change.
   - Test: a synthetic cube with flagged pixels only in the square's corners (DQ 0 expected) and one with a flagged pixel inside the circle (DQ ≠ 0, flux NaN); then NGC7469's extraction redone: fluxes bit-identical, DQ ≠ 0 exactly on the NaN channels, and the channels reaching the fit identical to step 2's with `ignore_DQ=True`.
-- 2026-11-19: **Fix proposal for (b): each line takes the resolving power of the band its data come from** (see "Biases", (b)). *(Approved 2026-11-20; done, commit `9e8ccd5`, see M5.)*
+- 2026-11-19: **Fix proposal for (b): each line takes the resolving power of the band its data come from** (see "Biases", (b)).
   - CRETA cubes carry each channel's band; `read_spec` keeps it and `mask_spec` returns it, but the fit's `Spectrum1D` drops it before `CAFE_prof_generator`.
   - Pass the band names on to `init_feats`. Give each line the table of the band of the channel nearest its observed wavelength, through a fixed map from CRETA's band names (`G140H` … `ch4_LONG`, stored as `('G140H')`) to the tables (`G140H` … `MIRI_CH4L`). Which lines are fitted stays as now.
   - Spectra without band names (`.dat`, `.txt`, `.csv`: `UNKNOWN`) keep today's rule. Whether they need more, R1 included, is my decision.
@@ -1251,20 +1711,20 @@ Result 2026-11-06:
     - The median of N pixels has an error of about 1.25σ/√N per plane. Cube pixels are correlated (the pipeline's covariance prefactor is 1.8, so about N/3 are independent), so 50 pixels give about 0.3σ.
     - A plane with fewer, or with no room for an annulus, gets a NaN background and so a NaN flux, and CRETA prints how many planes per band. A round number, not set from W2246.
   - **For W2246:** a cone of 0.28″ at 5.4 µm is about one FWHM there (0.284″; Law et al. 2023, Eq. 1: FWHM = 0.033 (λ/µm) + 0.106″). It grows to 1.49″ (1.41 FWHM) at 28.7 µm.
-  - *(Decided 2026-11-23: `9017022` approved, with the multiple 2 and the 50-pixel minimum; see "Decisions".)*
+  - *(Decided 2026-11-23: `9017022`, with the multiple 2 and the 50-pixel minimum; see "Decisions".)*
 - 2026-11-23: **CRETA's FWHM-scaled point-source cone, commit `2818075`: the change and three choices I made in it** (see M5, W2246).
   - **NIRSpec cubes keep r_ap × λ/λ_ap even when λ_ap lies in MIRI.** With NIRSpec's FWHM only "∝ λ", its absolute FWHM is unknown, so FWHM(λ_ap) from MIRI cannot set a NIRSpec cone. This keeps NIRSpec unchanged, as asked.
     - In a NIRSpec + MIRI point-source run the cone then steps at the join: with λ_ap = 5.4 µm, at 5.0 µm it is 0.953 r_ap in MIRI and 0.926 r_ap in NIRSpec (3%).
   - **A MIRI cube with `lambda_ap` below 4.9 µm stops with a `ValueError`**, rather than extrapolating Law et al. below MIRI. There, FWHM(λ_ap) would have to come from NIRSpec, which has no law.
     - It also stops a MIRI-only run with such a `lambda_ap`, which used to work with λ scaling. None of the shipped or work-folder parameter files has one.
   - **The boundary is MIRI MRS's shortest wavelength, 4.9 µm** (`MIRI_MRS_SHORTEST_UM`). Above MIRI's longest wavelength, Law et al. is extrapolated; no instrument covers that range.
-  - *(Decided 2026-11-23: `2818075` approved with the three choices; see "Decisions". A NIRSpec FWHM law is still to be chosen; see "Later".)*
+  - *(Decided 2026-11-23: `2818075`, with the three choices; see "Decisions". A NIRSpec FWHM law is still to be chosen; see "Later".)*
 - 2026-11-23: **CRETA's fixed-width ring, commit `2383c67`: the change and three choices I made in it** (see M5, W2246).
   - **`ann_width` ≤ 0 with a point source stops with a `ValueError`.** The shipped parameter files have `ann_width = 0.0`, which point sources used to ignore. With a fixed-width ring, 0 would silently make every plane NaN.
   - **"No room" means the fitted inner edge lies inside the largest cone radius in that plane.** An edge exactly on the cone is allowed. With several aperture radii, the largest one counts.
   - **Messages:** CRETA prints the planes pulled in and those without room, per band. The under-20-pixels message no longer counts the no-room planes, which have their own.
   - Seen in the synthetic test: a ring pulled in to just outside the cone holds the PSF's wings, which lower the flux (a Gaussian: 0.7–1.5%). For W2246 the pulled-in rings stay at least 2.47 FWHM out.
-  - *(Decided 2026-11-23: `2383c67` approved with the three choices; see "Decisions".)*
+  - *(Decided 2026-11-23: `2383c67`, with the three choices; see "Decisions".)*
 - 2026-11-23: **W2246's spectrum-only fit: choices before any fit** (see M5, "W2246's spectrum-only fit: the setup").
   - **z:** 4.601 ([CII]), 4.593 (UV and optical), or 4.6 (M3).
   - **Lines and opacity features:** every one in the range is masked (MASK = 1) in my W2246 tables, so only the continuum and the 3.3 µm PAH would be fitted. Paα, Paβ and Brα would stay in the residuals.
@@ -1318,7 +1778,7 @@ Result 2026-11-06:
     3. **Real data:** the five GOALS main sources. The reported offsets match the cross-correlation within 0.02″ (as the prototype, `centring_check.py`, already does), and the G395H/ch1-short stitching ratio moves toward 1.
   - *(Decided 2026-11-26 with my changes: `lambda_cent_miri` and `lambda_cent_nirspec` replace `lambda_cent`; re-placement in both instruments; one wavelength pair for the GOALS fields. Implemented in `8468f03`; see "Decisions" and the next entry.)*
 - 2026-11-26: **CRETA per-instrument centring: commit `8468f03` and what it needs from me** (see M5, GOALS step 3).
-  - **Review** of the commit, hunk by hunk. *(Fixes requested 2026-11-26, done in `ee068a1`; see the next entry. Approved 2026-11-27.)*
+  - **Review** of the commit, hunk by hunk. Fixes requested 2026-11-26, done in `ee068a1` (see the next entry).
   - **Centring wavelengths for the GOALS fields** (my decision): proposed 5.12 µm observed for both `lambda_cent_nirspec` and `lambda_cent_miri`; runner-up 5.07 µm. The reasons are in M5, step 3. *(Decided 2026-11-26: 5.12 µm for both.)*
   - **Values in the shipped parameter files:**
     - `single_params.txt` (G395H + MIRI, centring on) has the proposed pair, 5.12 and 5.12 µm.
@@ -1332,14 +1792,10 @@ Result 2026-11-06:
     - `cube_preproc.writeParamsFiles` (its only call is commented out) and a notebook output cell (see "Biases").
     - *(Decided 2026-11-26: the grid extraction moves to per-instrument centring in M6; the other two stay on the clean-up list.)*
   - Region 11's centring (proposed: no) is still open (the regions entry above). *(Listed in error: it was decided on 2026-11-26, no centring; see the regions entry.)*
-- 2026-11-26: **Commit `ee068a1` (fixes to `8468f03`)**, with its diff, reasons and the rerun tests (see M5, GOALS step 3). Not pushed.
-  - Review of `8468f03` with `ee068a1`. *(Approved 2026-11-27, with `bef6a67` and `7304835`; no rerun of the GOALS offsets.)*
-- 2026-11-27: **Commit `712ca70` (the stitching check)**, with its diff, reasons and tests (see M5, "Stitching check"). Not pushed.
-  - Review, hunk by hunk, together with `7c08580`. *(Approved 2026-11-27.)*
+- 2026-11-27: **The stitching check (`712ca70`): readings made in it** (tests in M5, "Stitching check").
   - **The S/N estimate** is read as the W2246 runs' S/N from CRETA's errors: each median's error is 1.2533 × median(Err) / √N, the "S/N (Err)" column there. W2246's stop rule used the S/N from the channel scatter (1.2533 × std / √N), which was 2–6× lower. Switching is a one-line change. *(Decided 2026-11-27: from the scatter, `7c08580`.)*
   - **`stitch_check` is read like the other True/False keywords:** any value other than `True` (e.g. `true`) counts as False, so a misspelt value turns the stop into a warning (still printed). Not guarded.
   - **DESIGN.md** gets one line on the check, beyond the README and the parameter files named in the request.
-- 2026-11-27: **Commits `7c08580`, `a220844`, `b5dc267`, `c624e2e` and `0404599`**, with their diffs and reasons. Not pushed.
-  - Review, hunk by hunk. *(Approved 2026-11-27, with the brief's commit `3390781`.)*
+- 2026-11-27: **Points raised with `7c08580`, `a220844`, `b5dc267`, `c624e2e` and `0404599`.**
   - **`dustgrainfunc.py:247`** ("Custom SED arrays are disabled: sourceType must be the name of a source SED …") is kept: it says what the code does. If "disabled" reads as history, the proposed text is "sourceType must be the name of a source SED (…): custom SED arrays are not accepted." *(Decided 2026-11-27: the proposed text.)*
   - **DESIGN.md still holds history without milestone names:** the introduction's dates and commit ranges, the three change-log sections at the end (commits by date), and the G numbers. The introduction and the change logs stop at `688a02a` (2026-11-19), so later changes are described in the text but not listed. Not changed.
