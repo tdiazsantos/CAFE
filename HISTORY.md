@@ -227,6 +227,8 @@ DESIGN.md describes each where it applies.
 - `e7689df`: CRETA: in NIRSpec cubes, point-source apertures keep `user_r_ap` and `r_ann_in` at every wavelength; MIRI keeps the MRS FWHM law.
 - `527e70a`: the shipped single-extraction parameter files describe `point_source` and `lambda_ap` with the README's wording.
 - `ac4724d`: in the six shipped inpars files that `4ab23ea` changed, `COO_TMP` and `WRM_TMP` are back to GOALS master's lines (0 to ∞, with master's starting values); `HOT_TMP` keeps its 200 K lower bound.
+- `efb5fdb`: in the three NIRSpec + MIRI inpars files, `ICE3_TAU`, `ICE6_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 2.
+- `8c4a471`: in the same three files, `CO2_TAU` is free from 0.1, between 0 and 2.
 
 ## Bugs
 
