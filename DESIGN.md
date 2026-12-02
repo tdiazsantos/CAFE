@@ -41,6 +41,7 @@ The repo contains two packages:
     - ASDF output (`save_asdf`). With `file_name=None` it reads `self.cafe_dir`, undefined there, and stops (G13).
 - `component_model.py`: feature profiles. Drude for PAHs, Gauss for lines, and integrated Drude fluxes.
   - `gauss_prof` samples a unit Gaussian at −5 … +4.8σ and interpolates it with `np.interp`, which holds the end values beyond: every line adds 3.7×10⁻⁶ of its peak at all shorter wavelengths and 9.9×10⁻⁶ at all longer ones. The fit's line model (`fLIN`), the Gaussian opacities and `init_feats`' peak estimates use it.
+    - Summed over many lines this matters at the 0.1% level: in a NIRSpec + MIRI fit with 126 line components (peaks summing to 18.6 Jy), the constant is 0.14% of the flux in G140H (median; up to 0.30%), 0.08% in G235H, 0.05% in G395H and ≤ 0.04% in MIRI, below the 1% error floor (`HISTORY.md`, M5 findings).
 - `dustgrainfunc.py`: dust-grain emissivities.
   - `grain_totemissivity` interpolates log j linearly in log T between the two grid temperatures that bracket T, or between the first two or the last two outside the grid. With `FASTTEMP` (False in the shipped opt files) it takes the nearest grid temperature instead.
   - `grainSizeDF` removes the grains hotter than their sublimation temperature: silicates above 1400 K (`tSubSil`), carbonaceous grains above 1750 K (`sSubCar`).
@@ -164,7 +165,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
       - filters.
    4. `cafe_grinder` runs `lm.Minimizer(chisquare, method='least_squares', ftol=FTOL, max_nfev=200*(npar+1))`.
       - **Normalisation:** before the fit, it divides the spectrum and the photometry (fluxes and uncertainties) by the spectrum's median |flux| n. It also divides the line and PAH `_Peak` (value, min, max) and `cont_profs['flux0']` by n (`scale_peaks`). After the fit, it multiplies the peaks (with their stderr) and `flux0` back by n. Everything outside `cafe_grinder` is physical.
-        - So the fit's inputs do not depend on the source's flux level. Its fitted values still can: rounding-level input differences move the end point (see the brief, "Biases", 2026-11-15).
+        - So the fit's inputs do not depend on the source's flux level. Its fitted values still can: rounding-level input differences move the end point (`HISTORY.md`, M3 findings, 2026-11-15).
         - Outside the fit, two things still depend on it: `init_feats`' absolute 10⁻¹⁰ Jy threshold, and a spectrum whose median |flux| is 0, which divides by 0.
         - `check_fit_pars`'s absolute 1e-5 tolerance at lower bounds acts on the normalised peaks, i.e. relative to n.
       - **Spectral error floor:** `chisquare` gets the uncertainties sqrt(unc² + (f·F)²), with F the observed flux and f = `SPEC_UNC_FLOOR`. `check_fit_pars` and the products keep the quoted uncertainties.
