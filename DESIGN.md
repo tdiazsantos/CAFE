@@ -170,6 +170,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
           - With `Onion = True`, the onion check reads `HOT_WRM` and `WRM_COO` from the inpars, where no shipped file has them, and stops with a `KeyError` (`Onion = False` in the shipped opt files).
         - Its 0.5σ test also reaches opacity-feature peaks, which are optical depths: it compares them with the normalised flux error and sets those below half of it to 0, a threshold without meaning there.
       - On a refit, the scaling parameters (`Peak`, `FLX`, `TMP`, `TAU`, `RAT`) are perturbed by 1% and the fit is repeated, up to `MAX_LOOPS` times.
+        - When every attempt stops at the evaluation limit (`max_nfev`), or more generally when no attempt is accepted, `cafe_grinder` returns the last attempt, not the best one (the lowest χ²). An attempt that stops at the limit is discarded, and the next restarts from its starting values, perturbed.
       - A line component that ends at its lower bound 0 tends to stay there; refits and restarts don't bring it back.
       - At S/N ≈ 1 per channel, the fitted continuum sits 2–4% below the data's mean (synthetic power law); the lines and PAHs, whose peaks are ≥ 0, may absorb the positive noise.
    5. `parobj2parcube` stores the results. `get_model_fluxes(comps=True)` gives the component spectra. `CompFluxes_0` includes `fFTS0`, the intrinsic PAHs plus lines.
