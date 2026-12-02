@@ -82,9 +82,10 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
     - `HOT_TMP` is the heating temperature (T_bb), not the grains' temperature; `grainSizeDF` removes the grains above their sublimation temperatures. Its upper limit in every shipped file, 1521.3 K, is the emissivity grid's last point below its top (1750 K): between the two, HOT is interpolated toward the top, where no carbon grain survives.
   - In the shipped inpars files, every free optical depth of COO, WRM, HOT and STB starts at 0.1. Where DSK is free, `DSK_TAU` is free from 0.1 with an upper bound of 0.5, except in `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini`, where it is fixed at 0.
   - The additional absorption features:
-    - In `inpars_jwst_nirspec-miri_AGN.ini`, `_SB.ini` and `_SB_and_AGN.ini`, `ICE3_TAU`, `ICE6_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 2, and `CO2_TAU` and `CRYSI_233_TAU` are fixed at 0.
+    - In `inpars_jwst_nirspec-miri_AGN.ini`, `_SB.ini` and `_SB_and_AGN.ini`, `ICE3_TAU`, `ICE6_TAU`, `CO2_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 2, and `CRYSI_233_TAU` is fixed at 0.
     - In the MIRI-only files, all six are fixed at 0.
     - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` frees `HAC_TAU` from 0 and has no `CORV_TAU`.
+    - Every row of the Gaussian opacity table, `gauss_opacity.ecsv`, `CO2ice` included, is masked.
   - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` is in an older format and cannot be loaded: `make_parobj` stops with `KeyError: 'PAH_INPUT'`. It also names line tables that are not in `tables/`, and lacks options that `make_feat_pars` reads.
 
 **inopts (`.cafe`)** has these sections:
