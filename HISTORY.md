@@ -230,6 +230,7 @@ DESIGN.md describes each where it applies.
 - `efb5fdb`: in the three NIRSpec + MIRI inpars files, `ICE3_TAU`, `ICE6_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 2.
 - `8c4a471`: in the same three files, `CO2_TAU` is free from 0.1, between 0 and 2.
 - `29b082e`: the same three files fit only the prominent lines, from four new tables (`lines.H_recombination_prominent.txt`, `lines.molecular_prominent.txt`, `lines.atomic_prominent_SB.txt`, `lines.atomic_prominent_AGN.txt`).
+- `4052193`: in the same three files, He I 1.0833 has a broad component in the SB line table and O I 1.1290 is back in the AGN one; the five absorption optical depths can reach 5; in `inpars_jwst_nirspec-miri_AGN.ini`, broad components can reach a FWHM of 5000 km/s.
 
 ## Bugs
 
