@@ -1,0 +1,25 @@
+;/ DESCRIPTION / ---------------------------------------------------------------
+;
+; The atomic lines, other than hydrogen's, that are prominent in starburst and
+; AGN spectra between 0.9 and 26 um, without the high-ionization lines (ions
+; that need 54.4 eV or more). None has a broad component.
+; Names, vacuum wavelengths [um] and EP as in lines.atomic_SB.txt, except
+; [S III] 0.90711 and 0.95332 um: NIST Atomic Spectra Database, vacuum.
+;
+;-------------------------------------------------------------------------------
+;
+;~   NAME         WAVE0      EP  MASK  DOUBLE
+SIII        0.90711E+00   23.34     0       0
+SIII        0.95332E+00   23.34     0       0
+HeI          1.0833E+00       0     0       0
+FeII        1.25702E+00    7.90     0       0
+FeII        1.64400E+00    7.90     0       0
+HeI         2.05869E+00       0     0       0
+FeII       5.340169E+00    7.90     0       0
+ArII       6.985274E+00   15.76     0       0
+ArIII      8.991380E+00   27.63     0       0
+SIV       10.510500E+00   34.79     0       0
+NeII      12.813550E+00   21.56     0       0
+NeIII     15.555100E+00   40.96     0       0
+SIII      18.713000E+00   23.34     0       0
+FeII      25.988290E+00    7.90     0       0

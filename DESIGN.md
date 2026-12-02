@@ -76,6 +76,14 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 - `[COMPONENT SOURCE SEDs]`
 - `[MODULES & TABLES]`, which includes `RESOLUTIONS` (instrument resolving-power tables)
   - `read_inst` upper-cases the names in `RESOLUTIONS` and looks for each as a substring of the file names in `tables/resolving_power/`, case-sensitively, so a file whose name holds lower-case letters (e.g. `R_JWST_NIRSpec_G395H.txt`) is never matched.
+  - The line tables, in `tables/`, are named by `atomic_input`, `molecular_input` and `hrecomb_input`. A row with `MASK = 1` is skipped; `DOUBLE = 1` adds a broad component.
+    - `inpars_jwst_nirspec-miri_AGN.ini`, `_SB.ini` and `_SB_and_AGN.ini` name the tables of prominent lines:
+      - `lines.H_recombination_prominent.txt`, in all three: Pa α–δ, Br α–δ, Pf α–γ and Hu α (12 lines), with broad components on Pa α–γ and Br α–γ.
+      - `lines.molecular_prominent.txt`, in all three: H₂ 0-0 S(0)–S(7), 1-0 S(0)–S(3), Q(1), Q(3) and O(3), and 2-1 S(1) (16 lines), none broad.
+      - `lines.atomic_prominent_SB.txt`, in `_SB.ini`: [S III] 0.9071 and 0.9533, He I 1.0833 and 2.0587, [Fe II] 1.2570, 1.6440, 5.340 and 25.99, [Ar II] 6.985, [Ar III] 8.991, [S IV] 10.51, [Ne II] 12.81, [Ne III] 15.56 and [S III] 18.71 µm (14 lines), none broad.
+      - `lines.atomic_prominent_AGN.txt`, in `_AGN.ini` and `_SB_and_AGN.ini`: the same 14 plus He II 1.0126, [Si VI] 1.963, [Si VII] 2.483, [Mg VIII] 3.028, [Si IX] 3.936, [Mg IV] 4.487, [Ar VI] 4.530, [Mg VII] 5.503, [Mg V] 5.610, [Ne VI] 7.652, [Fe VII] 7.815, [Ne V] 14.32 and 24.32, and [O IV] 25.89 µm (28 lines), with broad components on He I 1.0833, [Ne VI], both [Ne V] lines and [O IV].
+      - These tables hold no line bluer than [S III] 0.9071 µm. NIRSpec IFU G140H data start at 0.95 µm (F070LP) or 0.97 µm (F100LP), so from z ≈ 0.05 on they reach lines bluer than that, which are not fitted. The rest-optical lines (Hα, [N II], [S II], [O I]) enter from z ≈ 0.41 ([S II], F070LP) to z ≈ 0.54 ([O I], F100LP).
+    - The MIRI-only files name `lines.*_AGN.txt` (`inpars_jwst_miri_AGN.ini`) and `lines.*_SB.txt` (`inpars_jwst_miri_SB.ini` and `inpars_jwst_miri_IIZw096.ini`). No shipped file names `lines.*_SB_and_AGN.txt` or `lines.*_SB_narrow_only.txt`.
 - `[PAH & LINE OPTIONS]`
 - `[CONTINUA INITIAL VALUES AND OPTIONS]`. Each line is `value, vary[, min, max[, expr]]`.
   - The dust temperatures' ranges do not keep the components in order. In every shipped inpars file, `COO_TMP` and `WRM_TMP` run from 0 to ∞, so COO and WRM can swap temperatures and WRM can end hotter than HOT. `HOT_TMP` runs from 200 K to 1521.3 K, except in `inpars_jwst_miri_IIZw096.ini`, where it runs from 100 K.

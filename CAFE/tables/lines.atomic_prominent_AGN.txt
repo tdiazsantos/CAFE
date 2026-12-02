@@ -1,0 +1,41 @@
+;/ DESCRIPTION / ---------------------------------------------------------------
+;
+; The lines of lines.atomic_prominent_SB.txt plus the high-ionization lines
+; (ions that need 54.4 eV or more) that are prominent in AGN spectra between
+; 1 and 26 um.
+; DOUBLE = 1 adds a broad component. It is set for He I 1.0833, [Ne VI] 7.65,
+; [Ne V] 14.32 and 24.32, and [O IV] 25.89 um.
+; Names, vacuum wavelengths [um] and EP as in lines.atomic_AGN.txt, except
+; [S III] 0.90711 and 0.95332 um: NIST Atomic Spectra Database, vacuum.
+;
+;-------------------------------------------------------------------------------
+;
+;~   NAME         WAVE0      EP  MASK  DOUBLE
+SIII        0.90711E+00   23.34     0       0
+SIII        0.95332E+00   23.34     0       0
+HeII5-4   1.0126385E+00   24.59     0       0
+HeI          1.0833E+00       0     0       1
+FeII        1.25702E+00    7.90     0       0
+FeII        1.64400E+00    7.90     0       0
+SiVI         1.9634E+00  166.77     0       0
+HeI         2.05869E+00       0     0       0
+SiVII      2.483340E+00  205.05     0       0
+MgVIII     3.027950E+00  224.95     0       0
+SiIX       3.935700E+00  303.17     0       0
+MgIV       4.486680E+00   80.14     0       0
+ArVI       4.529520E+00   75.02     0       0
+FeII       5.340169E+00    7.90     0       0
+MgVII      5.503200E+00  186.51     0       0
+MgV        5.609850E+00  109.24     0       0
+ArII       6.985274E+00   15.76     0       0
+NeVI       7.652400E+00  126.21     0       1
+FeVII      7.814500E+00   99.10     0       0
+ArIII      8.991380E+00   27.63     0       0
+SIV       10.510500E+00   34.79     0       0
+NeII      12.813550E+00   21.56     0       0
+NeV       14.321700E+00   97.12     0       1
+NeIII     15.555100E+00   40.96     0       0
+SIII      18.713000E+00   23.34     0       0
+NeV       24.317500E+00   97.12     0       1
+OIV       25.890300E+00   54.93     0       1
+FeII      25.988290E+00    7.90     0       0

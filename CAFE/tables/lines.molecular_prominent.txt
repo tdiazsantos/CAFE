@@ -1,0 +1,28 @@
+;/ DESCRIPTION / ---------------------------------------------------------------
+;
+; The H2 lines that are prominent in starburst and AGN spectra between 1.9 and
+; 28.3 um: the pure rotational lines 0-0 S(0) to S(7), and the ro-vibrational
+; lines 1-0 S(0) to S(3), 1-0 Q(1), Q(3) and O(3), and 2-1 S(1).
+; None has a broad component.
+; Names and vacuum wavelengths [um] as in lines.molecular_SB.txt.
+;
+;-------------------------------------------------------------------------------
+;
+;~     NAME    WAVE0  MASK  DOUBLE
+;
+H2-0-0S(0)   28.221      0       0
+H2-0-0S(1)   17.035      0       0
+H2-0-0S(2)   12.279      0       0
+H2-0-0S(3)    9.6649     0       0
+H2-0-0S(4)    8.0258     0       0
+H2-0-0S(5)    6.9091     0       0
+H2-0-0S(6)    6.1088     0       0
+H2-0-0S(7)    5.5115     0       0
+H2-1-0S(0)    2.2235     0       0
+H2-1-0S(1)    2.1218     0       0
+H2-1-0S(2)    2.0338     0       0
+H2-1-0S(3)    1.9576     0       0
+H2-1-0Q(1)    2.4066     0       0
+H2-1-0Q(3)    2.4237     0       0
+H2-1-0O(3)    2.8025     0       0
+H2-2-1S(1)    2.2477     0       0
