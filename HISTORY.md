@@ -229,6 +229,7 @@ DESIGN.md describes each where it applies.
 - `ac4724d`: in the six shipped inpars files that `4ab23ea` changed, `COO_TMP` and `WRM_TMP` are back to GOALS master's lines (0 to ∞, with master's starting values); `HOT_TMP` keeps its 200 K lower bound.
 - `efb5fdb`: in the three NIRSpec + MIRI inpars files, `ICE3_TAU`, `ICE6_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 2.
 - `8c4a471`: in the same three files, `CO2_TAU` is free from 0.1, between 0 and 2.
+- `29b082e`: the same three files fit only the prominent lines, from four new tables (`lines.H_recombination_prominent.txt`, `lines.molecular_prominent.txt`, `lines.atomic_prominent_SB.txt`, `lines.atomic_prominent_AGN.txt`).
 
 ## Bugs
 
