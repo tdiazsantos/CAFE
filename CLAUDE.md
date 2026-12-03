@@ -1,3 +1,4 @@
+@~/.claude/CLAUDE.md
 # CLAUDE.md — CAFE project rules
 
 ## 0. My personal rules come first
