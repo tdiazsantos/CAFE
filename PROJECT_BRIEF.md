@@ -256,13 +256,14 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 #### Photometry
 
-- 2026-11-14; 2026-11-15 (D2, option C): **Photometric weights are R₀·Δλ/λ only,** without my local factor (median SNR_spec / median SNR_phot)², so each photometric point keeps its own uncertainty. GOALS weighted by plain 1/σ². On W2246 the three schemes gave nearly the same fit (`HISTORY.md`, M3); the spectral error budget is set by the floor above.
+- 2026-11-14; 2026-11-15 (D2, option C); 2026-12-03: **Photometric weights are R₀·Δλ/λ only, with Δλ the point's width,** without my local factor (median SNR_spec / median SNR_phot)², so each photometric point keeps its own uncertainty. GOALS weighted by plain 1/σ². On W2246 the three schemes gave nearly the same fit (`HISTORY.md`, M3); the spectral error budget is set by the floor above.
 - 2026-11-23: **A photometric point enters a fit only once its origin is known:** the band, the instrument and the aperture.
-- 2026-11-24; 2026-11-25: **Photometry is HST and ALMA, monochromatic only** (no filter curves).
+- 2026-11-24; 2026-11-25; 2026-12-03: **Photometry is HST and ALMA, without filter curves.**
   - HST points are given at the filter's pivot wavelength (`PHOTPLAM`), ALMA points at the continuum image's reference frequency (CASA `reffreq`, `CRVAL3`), as c/ν in µm.
+  - Each point has a positive width, the wavelength range it samples: the filter's effective width for HST; for ALMA, the summed bandwidth of the spectral windows that make the continuum image. It sets the point's weight, and with `DoFilter = True` the top-hat over which the model is averaged.
   - No calibration floor for photometric points: the literature errors already include the calibration uncertainty.
   - The photometry file keeps its five columns. Column 1 is a unique label that identifies the filter: instrument and filter in one string without spaces (e.g. `HST_WFC3IR_F160W`, `ALMA_B7`). Future filter curves will be keyed on it.
-  - `read_phot` stops with a `ValueError` naming the points for a repeated label, a width other than 0, or a point beyond 1000 µm rest (with its observed and rest wavelength). The conventions are in DESIGN.md and FAQ 4 of `docs/source/faqs.rst`.
+  - `read_phot` stops with a `ValueError` naming the points for a repeated label, a width of 0 or less, or a point beyond 1000 µm rest (with its observed and rest wavelength). The conventions are in DESIGN.md and FAQ 4 of `docs/source/faqs.rst`.
 
 #### CRETA
 

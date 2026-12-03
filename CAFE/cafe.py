@@ -63,13 +63,10 @@ def cafe_grinder(self, params, spec, phot):
     f_pert = 1.01
 
     if phot is not None:
-        # Weight = R_0 * dl / l: the independent spectral elements in the point's share of the wavelength range, with R_0 from the
-        # spectral sampling (2 channels per element) and dl half the distance between its neighbours (the full gap at the ends)
+        # Weight = R_0 * dl / l: the independent spectral elements in the wavelength range the point samples, with R_0 from the
+        # spectral sampling (2 channels per element) and dl the point's width
         R_0 = np.mean(spec['wave']) * (spec['wave'].size / 2) / (spec['wave'][-1] - spec['wave'][0])
-        wave = np.concatenate((spec['wave'], phot['wave']))
-        spec_phot_sort_idx = np.argsort(wave)
-        spec_phot_delta_wave = np.gradient(wave[spec_phot_sort_idx])[np.argsort(spec_phot_sort_idx)]
-        phot['weight'] = R_0 * spec_phot_delta_wave[spec['wave'].size:] / phot['wave']
+        phot['weight'] = R_0 * phot['width'] / phot['wave']
         phot = dict(phot, flux=phot['flux'] / spec_norm_factor, flux_unc=phot['flux_unc'] / spec_norm_factor)
     
     while acceptFit is False:
@@ -679,9 +676,9 @@ class specmod:
         if np.any(label_counts > 1):
             raise ValueError('Each photometric label must appear once. Repeated: ' + ', '.join(labels[label_counts > 1]))
         filter_widths = tab[:,4].astype(float)
-        if np.any(filter_widths != 0):
-            raise ValueError('Photometric points must be monochromatic (width 0): '
-                             + ', '.join(f'{label} (width {filter_width:g} um)' for label, filter_width in zip(tab[filter_widths != 0, 0], filter_widths[filter_widths != 0])))
+        if np.any(filter_widths <= 0):
+            raise ValueError('Photometric widths must be positive: '
+                             + ', '.join(f'{label} (width {filter_width:g} um)' for label, filter_width in zip(tab[filter_widths <= 0, 0], filter_widths[filter_widths <= 0])))
         observed_waves = tab[:,1].astype(float)
         beyond_rest_limit = observed_waves / (1+self.z) > 1000.
         if np.any(beyond_rest_limit):

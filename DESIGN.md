@@ -139,16 +139,21 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    - Moves to the rest frame: `wave/(1+z)`, `flux/(1+z)`, `flux_unc/(1+z)`.
    - Options: `flux_scale` multiplies the fluxes and uncertainties; `ignore_DQ=True` sets all DQ masks to 0.
    - Side effect: when the input is not a CRETA cube, writes `./dummy.fits` into the current directory.
-2. **`read_phot(file_name, file_dir)`**: optional, after `read_spec` (it uses z). Sorts the points by wavelength. `CAFE_prof_generator` relies on that order: it extends the model grid from the first and last points.
+2. **`read_phot(file_name, file_dir)`**: optional, after `read_spec` (it uses z). Sorts the points by wavelength. `CAFE_prof_generator` relies on that order: when the first point lies below the model grid, it extends the grid down to one width below that point, and likewise above the last point.
    - The file has five columns: label, wavelength [µm], flux density [Jy], uncertainty [Jy], width [µm]. A file with a single point is read as one row.
    - The label identifies the filter: instrument and filter in one string without spaces, e.g. `HST_WFC3IR_F160W` or `ALMA_B7`.
-   - Photometry is HST and ALMA, monochromatic only.
+   - Photometry is HST and ALMA, without filter curves.
      - HST points are given at the filter's pivot wavelength (`PHOTPLAM`).
      - ALMA points are given at the continuum image's reference frequency (CASA `reffreq`, `CRVAL3` in the FITS image), as c/ν in µm.
+     - A point's width is the wavelength range it samples: the filter's effective width for HST; for ALMA, the summed bandwidth of the spectral windows that make the continuum image, as a wavelength range at the point.
      - CAFE adds no calibration floor to photometric uncertainties; they should already include it.
+   - The model at a point (`synphot`, through `get_model_fluxes`) depends on `DoFilter` in the opt file's `[MODEL OPTIONS]`:
+     - `DoFilter = True` (`photometry_opt.cafe`): the model averaged over a top-hat of the point's width centred on its wavelength, sampled at 100 points evenly spaced in λ and interpolated in log λ on the model grid. The average is photon-weighted in F_λ, ∫ λ F_λ dλ / ∫ λ dλ, and converted back to F_ν at the top-hat's photon-weighted mean wavelength, ∫ λ² dλ / ∫ λ dλ = λ + w²/(12λ).
+       - A first or last point that lies inside the grid gets no extension, so the part of its top-hat beyond the grid takes the grid's edge value (`np.interp`), e.g. a near-IR filter wider than the gap to the spectrum's start, with no point below it.
+     - `DoFilter = False` (`default_opt.cafe`): the model at the point's wavelength.
    - It raises a `ValueError` naming the points for any of three cases, and the object keeps its previous photometry:
      - a repeated label;
-     - a width other than 0;
+     - a width of 0 or less;
      - a point beyond 1000 µm rest (with its observed and rest wavelength), where CAFE's source SEDs and grain tables end.
 3. **`fit_spec(inparfile, optfile)`**
    1. `mask_spec` produces `spec_dict` with `wave`, `flux`, `flux_unc` and `weight`.
@@ -172,7 +177,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
         - The parameters' uncertainties come from the fit (lmfit's `scale_covar=True`), so they reflect the floored χ²: the parcube's `STDERR` and `check_fit_pars`' relative-error tests (`REL_ERR_*`). Only its 0.5σ peak test uses the quoted spectral errors.
       - **Photometric weights:** each photometric point's χ² term is multiplied by R₀·Δλ/λ, computed once per fit.
         - R₀ comes from the spectral sampling: the mean wavelength times half the number of channels, over the wavelength range (2 channels per resolution element): one value for the whole spectrum, whatever the local sampling.
-        - Δλ is half the distance between the point's two neighbours in the combined spectral + photometric wavelength list (`np.gradient`), or the full gap to its one neighbour at either end, so an end point (e.g. the longest far-IR band) gets about twice its share.
+        - Δλ is the point's width, so a point weighs as many spectral elements as fit in the range it samples, whatever its neighbours.
       - `check_fit_pars` then accepts the fit or asks for a refit.
         - It also fixes every free parameter that no longer affects the model, since lmfit returns no error bars while such a parameter is free. These are all other parameters of a component whose `_FLX` is 0, and the `MIX` and `COV` of a component whose `_TAU` is 0. A parameter that another component's expression uses stays free (`WRM_TAU` in `PAH_TAU = WRM_TAU`). The onion ratios `HOT_WRM` and `WRM_COO` have their own check before it.
           - A parameter that another component's expression uses stays free even when the component using it is off (`WRM_TAU` with `WRM_FLX` and `PAH_FLX` both 0), where it has no effect.
