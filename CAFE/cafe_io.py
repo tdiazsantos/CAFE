@@ -875,8 +875,9 @@ class cafe_io:
     ):
         """
         Output the table of line integrated powers
-        With candidate_lines ({name: (rest wavelength, instrumental gamma, noise [Jy])}, from make_parobj) and compdict, it
-        adds the 1-sigma upper limits of the lines with no flux
+        With candidate_lines ({name: (rest wavelength, instrumental gamma, noise [Jy])}, from make_parobj), it adds each
+        line's rest wavelength (line_lam_rest), by which the table is sorted, and, with compdict, the 1-sigma upper limits of
+        the lines with no flux
         """
 
         def gauss_strength(peak, gamma, lam):
@@ -1033,6 +1034,8 @@ class cafe_io:
         all_line_df["line_peak"] = line_peak_list
 
         if candidate_lines is not None:
+            # Each line's rest wavelength [um], also for the lines left out by init_feats
+            all_line_df["line_lam_rest"] = [candidate_lines[n[:-1]][0] for n in line_name]
             # 1-sigma upper limits, on the narrow row of each line with no flux (left out by init_feats, or every component's
             # peak 0 after the fit): the strength of a line at the instrumental width whose peak is the noise in its
             # continuum windows, observed and intrinsic (divided by the PAH extinction at the line). Blank on the other
@@ -1055,7 +1058,7 @@ class cafe_io:
             all_line_df["line_strength_obs_uplim"] = line_strength_obs_uplim_list
             all_line_df["line_strength_int_uplim"] = line_strength_int_uplim_list
 
-        all_line_df = all_line_df.sort_values("line_lam")
+        all_line_df = all_line_df.sort_values("line_lam" if candidate_lines is None else "line_lam_rest")
 
         all_line_df.set_index("line_name", inplace=True)
 
@@ -1074,7 +1077,7 @@ class cafe_io:
                     "line_strength_int_uplim",
                 ]:
                     t[col].unit = u.W / u.m**2
-                if col in ["line_lam"]:
+                if col in ["line_lam", "line_lam_rest"]:
                     t[col].unit = u.micron
 
             t.write(savetbl, overwrite=True)

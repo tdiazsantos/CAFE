@@ -5,7 +5,6 @@ from astropy.io import fits
 from astropy.table import Table
 from specutils import Spectrum1D, SpectrumList
 from astropy.nddata import StdDevUncertainty
-from astropy.stats import mad_std
 import astropy.units as u
 
 import CAFE
@@ -266,9 +265,9 @@ class CAFE_param_generator:
         # A line's peak is the least-squares amplitude of its Gaussian profile (the instrument's FWHM) over the channels
         # within 1 FWHM of wave0, above the continuum. The continuum is the mean of the medians, on each side, of the
         # nearest n_cont_channels channels beyond 2 FWHM that are not within 1 FWHM of another line (one side at the data's edge)
-        # A line's noise is the MAD-based sigma of the flux in its continuum windows, each side's median removed before
-        # pooling; NaN for a line with no channel within 1 FWHM of wave0, which is not measured. A line is fitted if its
-        # estimated peak is at least 2 times its noise
+        # A line's noise is the pooled standard deviation of the flux in its continuum windows: each side's mean removed, the
+        # summed squares divided by the number of channels minus the number of sides; NaN for a line with no channel within
+        # 1 FWHM of wave0, which is not measured. A line is fitted if its estimated peak is at least 2 times its noise
         peaks = np.zeros(wave0.shape)
         line_noise = np.full(wave0.shape, np.nan)
         if get_all == False:
@@ -285,7 +284,8 @@ class CAFE_param_generator:
                 line_channels.append(np.flatnonzero(in_line_window[line_index]))
                 line_profiles.append(np.exp(-0.5 * ((wave[line_channels[-1]] - wave0[line_index]) / (inst_fwhm[line_index] / 2.35482)) ** 2))
                 if line_channels[-1].size > 0:
-                    line_noise[line_index] = mad_std(np.concatenate([flux[side] - np.median(flux[side]) for side in cont_channels[-1]]))
+                    cont_residuals = np.concatenate([flux[side] - np.mean(flux[side]) for side in cont_channels[-1]])
+                    line_noise[line_index] = np.sqrt(np.sum(cont_residuals ** 2) / (cont_residuals.size - len(cont_channels[-1])))
 
             # Identify gauss features that are absent and set their peak to 0
             nrep = 3
