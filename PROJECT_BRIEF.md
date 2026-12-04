@@ -29,7 +29,6 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - **The HOT–STB degeneracy** (2026-11-19), with near-IR photometry. A NIRSpec + MIRI spectrum already removes M4's MIRI-only valley (`HISTORY.md`, M5).
 - **GOALS JWST-only tests of CAFE** (since 2026-11-26): NIRSpec + MIRI single extractions of 11 regions in five fields, to check that CAFE handles a range of spectra, fitted on starlight (CLAUDE.md §12).
 - **Physics questions for me, decided with the GOALS fits in hand** (2026-11-27):
-  - The line strengths are tied to `WRM_TAU` through the PAH extinction: `extPAH` dims the lines, and the shipped inpars files tie `PAH_TAU` to `WRM_TAU` (W2246 test, finding 3).
   - `init_feats` lets a candidate line into the fit whenever its starting peak is positive (its estimate ≥ 10⁻¹⁰ Jy; `cafe_helper.py`), so faint undetected lines enter (2026-11-30; DESIGN.md, 1D flow).
 
 ### M6 — Cube-fit performance and parallelisation
@@ -253,6 +252,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 #### Lines and resolving power
 
+- 2026-12-04: **CAFE keeps dimming the lines with the PAH extinction** (`extPAH`: `PAH_TAU`, which the shipped inpars files tie to `WRM_TAU`, plus the absorption features). So a line's intrinsic strength (`line_strength_int`) depends on the continuum model through that extinction, while its observed strength (`line_strength_obs`) is what the data measure. FAQ 5 and DESIGN.md say so. The question came from the W2246 test (finding 3).
 - 2026-11-20: **Each line takes the resolving power of the band its data come from** (`9e8ccd5`). `bandname` is an optional last keyword of `CAFE_param_generator`, so scripts that build it with the old arguments keep working. Spectra without band names keep the old rule (the first table, in the inpars' order, whose range holds the line). A band in the data without a table in the inpars raises an error that names it. Reason: the tables' ranges are wider than the bands' data, and narrow-line widths are fixed at that resolving power (finding (b), `HISTORY.md`).
 
 #### Photometry

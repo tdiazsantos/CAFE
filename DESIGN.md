@@ -191,7 +191,9 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
       - A line component that ends at its lower bound 0 tends to stay there; refits and restarts don't bring it back.
       - At S/N ≈ 1 per channel, the fitted continuum sits 2–4% below the data's mean (synthetic power law); the lines and PAHs, whose peaks are ≥ 0, may absorb the positive noise.
    5. `parobj2parcube` stores the results. `get_model_fluxes(comps=True)` gives the component spectra. `CompFluxes_0` includes `fFTS0`, the intrinsic PAHs plus lines.
-      - Lines are dimmed by the PAH extinction: `fLIN = extPAH ×` the Gaussians, where `extPAH` comes from `PAH_TAU`, `PAH_MIX` and `PAH_COV`. The shipped inpars files tie `PAH_TAU` to `WRM_TAU`.
+      - Lines are dimmed by the PAH extinction: `fLIN = extPAH ×` the Gaussians. `extPAH` comes from the optical depth `PAH_TAU` × κ(λ) plus that of the absorption features (`tauFeats`: water ice, CO₂, HAC, CO ro-vibrational, crystalline silicates and the Gaussian opacities), split between screen and mixed by `PAH_MIX`, with the covering factor `PAH_COV`. The shipped inpars files tie `PAH_TAU` to `WRM_TAU`.
+        - So a line's intrinsic strength, the fitted Gaussian (`line_strength_int` in the line table), depends on the continuum model through that extinction: through `WRM_TAU`, plus the absorption features. Its observed strength, the intrinsic one times `extPAH` at the line (`line_strength_obs`), is what the data measure.
+      - With `PAH_TAU = 0`, `extPAH = 1`: the absorption features then do not dim the lines either.
       - With the PAH component off (`PAH_FLX = 0`), `extPAH = 1` in both paths (`comps` True or False), so the lines are not dimmed.
    6. `save_products` writes the outputs.
 4. **Outputs:** `<name>_parcube.fits`, the continuum cube, `_fitpars.ini`, `_cafefit.asdf`, `_fitfigure.png`, `_pahtable.ecsv` and `_linetable.ecsv`.
