@@ -13,9 +13,9 @@
 ## 2. Git and GitHub
 - Remotes: `origin` = my fork `tdiazsantos/CAFE`; `upstream` = `GOALS-survey/CAFE`.
 - Ask before every `git push`, to any remote. Also ask before creating or pushing tags, deleting branches, `rebase`/`reset` of anything already pushed, any `--force`, and renaming, moving or deleting files or folders.
-- **Review of every code change** (decided 2026-11-14). For every code change, on any branch, show me:
-  - the full diff, hunk by hunk;
-  - for each change, a short paragraph on the reason for it (what the problem was) and how it is addressed.
+- **Review of every change** (decided 2026-11-14 and 2026-12-04). For every change, on any branch:
+  - files in `CAFE/` and `CRETA/` (code, shipped inpars files, line and opacity tables, parameter files): show me the full diff, hunk by hunk, with a short reason for each change;
+  - every other file (`PROJECT_BRIEF.md`, `HISTORY.md`, `DESIGN.md`, `CLAUDE.md` and the documentation): give one line per file saying what changed, and show the diff only when I ask.
 
   Nothing is pushed and no next group starts until I approve it. For anything going to GOALS, the stricter rule below also applies.
 - **GOALS (`upstream`) is strictly protected.** I have push rights there, but:
@@ -87,7 +87,7 @@
 
 ## 8. Bringing in my local changes (decided 2026-11-14)
 - Faithfulness to my old code is not a goal. Write each change in the simplest form that gives the same result (personal rule on simplicity).
-- If my old code can be replaced by something shorter, or by an existing NumPy, astropy or lmfit function, do that, and say so in the change's paragraph (review rule, §2).
+- If my old code can be replaced by something shorter, or by an existing NumPy, astropy or lmfit function, do that, and say so in the change's reason (review rule, §2).
 
 ## 9. Naming (decided 2026-11-15)
 - Variable names must identify what they hold. No generic names such as `r_in`, `width`, `s`, `dl`, `norm` or `factor`.
