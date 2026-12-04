@@ -97,6 +97,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
     - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` frees `HAC_TAU` from 0 and has no `CORV_TAU`.
     - Every row of the Gaussian opacity table, `gauss_opacity.ecsv`, `CO2ice` included, is masked.
   - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` is in an older format and cannot be loaded: `make_parobj` stops with `KeyError: 'PAH_INPUT'`. It also names line tables that are not in `tables/`, and lacks options that `make_feat_pars` reads.
+- **The `+phot` files,** `inpars_jwst_nirspec-miri_AGN+phot.ini`, `_SB+phot.ini` and `_SB_and_AGN+phot.ini`, are for NIRSpec + MIRI fits with photometry beyond the spectrum. Each is its NIRSpec + MIRI file with four lines changed: `CLD_FLX = 5., True, 0., 20.`, `CLD_TMP = 10., True, 5., 25.`, `STR_FLX` free from the file's `STB_FLX` start (0.2 in `_AGN`, 0.5 in the others) between 0 and 2, and `STR_TAU = 0.1, True, 0., 'np.inf'`. What this document says of a NIRSpec + MIRI file holds for its `+phot` file, apart from those four lines.
 
 **inopts (`.cafe`)** has these sections:
 - `[PATHS]`
@@ -121,7 +122,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
   - There are a few others, e.g. `STB_100`, `STB_010`, `HOT_WRM`, `WRM_COO`. See `make_cont_pars`.
   - `_FLX` is a **ratio to the observed flux at the component's reference wavelength** (`flux0`: the median |flux| of the 20 channels around it, or of the first or last 20 where it lies near or beyond an edge of the data), not an absolute flux.
     - For a component whose reference wavelength lies outside the data (e.g. HOT, STR, STB, CLD and CIR for a MIRI spectrum), `flux0` is the flux at the data's edge, not at the reference wavelength.
-    - Where the 20 channels' S/N is ≪ 1, `flux0` measures the noise (about 0.67σ). It sets each `_FLX`'s starting flux and upper limit (`_FLX` × `flux0`; the limit is 2 in the shipped inpars), not the model.
+    - Where the 20 channels' S/N is ≪ 1, `flux0` measures the noise (about 0.67σ). It sets each `_FLX`'s starting flux and upper limit (`_FLX` × `flux0`; the limit is 2 in the shipped inpars, 20 for `CLD_FLX` in the `+phot` files), not the model.
   - `PAH_FLX` only switches the PAH continuum component on (> 0) or off: the model uses `fPAH = jPAH`, without the `PAH_FLX` scaling. The shipped inpars files fix it at 1.
 - **Absorption:** `ICE3_TAU`, `ICE6_TAU`, `CO2_TAU`, `HAC_TAU`, `CORV_TAU`, `CRYSI_233_TAU`.
 - **Features:**
@@ -147,6 +148,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
      - ALMA points are given at the continuum image's reference frequency (CASA `reffreq`, `CRVAL3` in the FITS image), as c/ν in µm.
      - A point's width is the wavelength range it samples: the filter's effective width for HST; for ALMA, the summed bandwidth of the spectral windows that make the continuum image, as a wavelength range at the point.
      - CAFE adds no calibration floor to photometric uncertainties; they should already include it.
+   - NIRSpec + MIRI fits with photometry beyond the spectrum use the `+phot` inpars files (see "Configuration"), with `photometry_opt.cafe`.
    - The model at a point (`synphot`, through `get_model_fluxes`) depends on `DoFilter` in the opt file's `[MODEL OPTIONS]`:
      - `DoFilter = True` (`photometry_opt.cafe`): the model averaged over a top-hat of the point's width centred on its wavelength, sampled at 100 points evenly spaced in λ and interpolated in log λ on the model grid. The average is photon-weighted in F_λ, ∫ λ F_λ dλ / ∫ λ dλ, and converted back to F_ν at the top-hat's photon-weighted mean wavelength, ∫ λ² dλ / ∫ λ dλ = λ + w²/(12λ).
        - A first or last point that lies inside the grid gets no extension, so the part of its top-hat beyond the grid takes the grid's edge value (`np.interp`), e.g. a near-IR filter wider than the gap to the spectrum's start, with no point below it.
