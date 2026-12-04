@@ -871,10 +871,24 @@ class cafe_io:
         parobj=False,
         line_obs=False,
         savetbl=None,
+        candidate_lines=None,
     ):
         """
         Output the table of line integrated powers
+        With candidate_lines ({name: (rest wavelength, instrumental gamma, noise [Jy])}, from make_parobj) and compdict, it
+        adds the 1-sigma upper limits of the lines with no flux
         """
+
+        def gauss_strength(peak, gamma, lam):
+            # Integrated intensity (strength) [W/m^2] of a Gaussian line of peak [Jy], FWHM gamma * lam and wavelength lam
+            # Gauss = 1 / np.sqrt(np.pi * np.log(2)) * Drude
+            # 1 / np.sqrt(np.pi * np.log(2)) ~ 0.678
+            return (
+                1
+                / np.sqrt(np.pi * np.log(2))
+                * (np.pi * const.c.to("micron/s") / 2)
+                * (peak * gamma / lam)
+            ).to(u.Watt / u.m**2)
         # fitPars = self.parcube.params
         # df = self.parobj2df(fitPars)
 
@@ -920,15 +934,7 @@ class cafe_io:
             peak = p.filter(like="Peak", axis=0).value.iloc[0] * u.Jy
             line_peak_list.append(peak.value)
 
-            # integrated intensity (strength) -- in unit of W/m^2
-            # Gauss = 1 / np.sqrt(np.pi * np.log(2)) * Drude
-            # 1 / np.sqrt(np.pi * np.log(2)) ~ 0.678
-            line_strength = (
-                1
-                / np.sqrt(np.pi * np.log(2))
-                * (np.pi * const.c.to("micron/s") / 2)
-                * (peak * gamma / lam)
-            )
+            line_strength = gauss_strength(peak, gamma, lam)
 
             # Make the unit to appear as W/m^2
             line_strength_list.append(line_strength.to(u.Watt / u.m**2).value)
@@ -1025,6 +1031,30 @@ class cafe_io:
 
         all_line_df["line_gamma"] = line_gamma_list
         all_line_df["line_peak"] = line_peak_list
+
+        if candidate_lines is not None:
+            # 1-sigma upper limits, on the narrow row of each line with no flux (left out by init_feats, or every component's
+            # peak 0 after the fit): the strength of a line at the instrumental width whose peak is the noise in its
+            # continuum windows, observed and intrinsic (divided by the PAH extinction at the line). Blank on the other
+            # rows, and for a line with no data within 1 FWHM (noise NaN)
+            line_has_flux = {}
+            for n, peak in zip(line_name, line_peak_list):
+                line_has_flux[n[:-1]] = line_has_flux.get(n[:-1], False) or peak > 0
+            line_strength_obs_uplim_list = []
+            line_strength_int_uplim_list = []
+            for n in line_name:
+                if n[-1] == "N" and not line_has_flux[n[:-1]]:
+                    line_wave, line_gamma, noise = candidate_lines[n[:-1]]
+                    line_strength_obs_uplim = gauss_strength(noise * u.Jy, line_gamma, line_wave * u.micron).value
+                    ext_at_line = np.interp(line_wave, compdict["CompFluxes"]["wave"], compdict["extComps"]["extPAH"])
+                    line_strength_obs_uplim_list.append(line_strength_obs_uplim)
+                    line_strength_int_uplim_list.append(line_strength_obs_uplim / ext_at_line)
+                else:
+                    line_strength_obs_uplim_list.append(np.nan)
+                    line_strength_int_uplim_list.append(np.nan)
+            all_line_df["line_strength_obs_uplim"] = line_strength_obs_uplim_list
+            all_line_df["line_strength_int_uplim"] = line_strength_int_uplim_list
+
         all_line_df = all_line_df.sort_values("line_lam")
 
         all_line_df.set_index("line_name", inplace=True)
@@ -1040,6 +1070,8 @@ class cafe_io:
                     "line_strength_int_unc",
                     "line_strength_obs",
                     "line_strength_obs_unc",
+                    "line_strength_obs_uplim",
+                    "line_strength_int_uplim",
                 ]:
                     t[col].unit = u.W / u.m**2
                 if col in ["line_lam"]:

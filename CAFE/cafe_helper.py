@@ -5,6 +5,7 @@ from astropy.io import fits
 from astropy.table import Table
 from specutils import Spectrum1D, SpectrumList
 from astropy.nddata import StdDevUncertainty
+from astropy.stats import mad_std
 import astropy.units as u
 
 import CAFE
@@ -68,12 +69,15 @@ class CAFE_param_generator:
         if parobj_update is False:
             # Initialize the feature waves, gammas and peaks (and names for lines or complexes for PAHs) from input file
             # Note that these are just individual features, and do not include broad components or the parameters themselves
-            gauss, drude, gauss_opc = self.init_feats(self.wave, self.flux, self.flux_unc, self.z, self.tablePath, instnames, bandname=self.bandname, get_all=get_all, force_all=force_all,
+            gauss, drude, gauss_opc, line_noise = self.init_feats(self.wave, self.flux, self.flux_unc, self.z, self.tablePath, instnames, bandname=self.bandname, get_all=get_all, force_all=force_all,
                                                       atomic_table=inpars['MODULES & TABLES']['ATOMIC_INPUT'],
                                                       molecular_table=inpars['MODULES & TABLES']['MOLECULAR_INPUT'],
                                                       hrecomb_table=inpars['MODULES & TABLES']['HRECOMB_INPUT'],
                                                       pah_table=inpars['MODULES & TABLES']['PAH_INPUT'],
                                                       gopacity_table=inpars['MODULES & TABLES']['GOPACITIES_INPUT'])
+            # Each candidate line's rest wavelength [um], instrumental gamma and noise in its continuum windows [Jy], for
+            # the line table's upper limits
+            self.candidate_lines = {name: (line_wave, line_gamma, noise) for line_wave, line_gamma, name, noise in zip(gauss[0], gauss[1], gauss[3], line_noise)}
             
         else:
             # Read the feature waves, gammas and peaks from the provided parameter object
@@ -145,7 +149,7 @@ class CAFE_param_generator:
                     'UNKNOWN' must have its table in instnames
 
         Returns: Initial guesses for gaussian and drude line profile parameters for
-        lines in the wavelength range
+        lines in the wavelength range, and each line's noise in its continuum windows (NaN where not measured)
         '''
 
         # Read the instrument wavelength coverages as DataFrames
@@ -262,7 +266,11 @@ class CAFE_param_generator:
         # A line's peak is the least-squares amplitude of its Gaussian profile (the instrument's FWHM) over the channels
         # within 1 FWHM of wave0, above the continuum. The continuum is the mean of the medians, on each side, of the
         # nearest n_cont_channels channels beyond 2 FWHM that are not within 1 FWHM of another line (one side at the data's edge)
+        # A line's noise is the MAD-based sigma of the flux in its continuum windows, each side's median removed before
+        # pooling; NaN for a line with no channel within 1 FWHM of wave0, which is not measured. A line is fitted if its
+        # estimated peak is at least 2 times its noise
         peaks = np.zeros(wave0.shape)
+        line_noise = np.full(wave0.shape, np.nan)
         if get_all == False:
             inst_fwhm = gam * wave0
             n_cont_channels = 5
@@ -276,6 +284,8 @@ class CAFE_param_generator:
                 cont_channels.append([side for side in (left_channels, right_channels) if side.size > 0])
                 line_channels.append(np.flatnonzero(in_line_window[line_index]))
                 line_profiles.append(np.exp(-0.5 * ((wave[line_channels[-1]] - wave0[line_index]) / (inst_fwhm[line_index] / 2.35482)) ** 2))
+                if line_channels[-1].size > 0:
+                    line_noise[line_index] = mad_std(np.concatenate([flux[side] - np.median(flux[side]) for side in cont_channels[-1]]))
 
             # Identify gauss features that are absent and set their peak to 0
             nrep = 3
@@ -291,7 +301,7 @@ class CAFE_param_generator:
                 featflux -= gauss_prof(wave, [wave0, gam, peak])
 
             if force_all == False:
-                peaks[peaks < 1e-10] = 0.0
+                peaks[peaks < 2. * line_noise] = 0.0
             else:
                 peaks[peaks <= 1e-10] = min(pk for pk in peaks if pk > 1e-10)
         
@@ -388,13 +398,13 @@ class CAFE_param_generator:
         
 
         if get_all == False:
-            print('Out of',len(inds),'lines set to be fitted,',sum(peaks == 0.0),'returned negative values while guessing their peaks, so they will not be fitted. These are:')
+            print('Out of',len(inds),'lines set to be fitted,',sum(peaks == 0.0),'have an estimated peak below 2 times the noise in their continuum windows, or no data within 1 FWHM, so they will not be fitted. These are:')
             print(names[peaks == 0.0])
             print('If you think this is incorrect, please double check the input redshift and fine tune it')
         #print(len(gauss[0]),len(drude[0]),len(gauss_opc[0]))
 
         # RETURN THE GAUSS, DRUDE AND GAUSS OPACITY PARAMETERS
-        return gauss, drude, gauss_opc
+        return gauss, drude, gauss_opc, line_noise
    
 
     @staticmethod

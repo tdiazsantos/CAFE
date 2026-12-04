@@ -36,7 +36,7 @@ The ``CAFE`` fitter returns a parameter (``LMFIT``) object containing the best/o
 * *_fitfigure.png* : A file containing a figure of the last fit performed.
 \
 
-* *_linetable_\*.ecsv* : A file containing the \* (=int: intrinsic; =obs: observed) fluxes of the fitted emission lines.
+* *_linetable_\*.ecsv* : A file containing the \* (=int: intrinsic; =obs: observed) fluxes of the fitted emission lines. ``CAFE`` fits a line only if its estimated peak is at least 2 times the noise in the continuum next to it. Each line left out, or with all its fitted components at zero, gets 1-sigma upper limits on its flux instead (*line_strength_obs_uplim* and *line_strength_int_uplim*): the flux of a line at the instrumental width whose peak equals that noise, observed and intrinsic. Multiply them for other levels (e.g. by 3 for 3-sigma limits). Lines with no data near their wavelength get no limit.
 \
 
 * *_pahtable_\*.ecsv* : A file containing the \* (=int: intrinsic; =obs: observed) fluxes of the fitted PAH features.

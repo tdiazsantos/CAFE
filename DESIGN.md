@@ -162,7 +162,10 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
       - It drops the channels flagged in the DQ mask, NaN channels and channels more than 1000 × the MAD-based σ above the median. It keeps channels with flux < 0.
    2. `CAFE_param_generator.make_parobj(get_all=True)` sets the parcube layout. `make_parobj()` then builds the parameters actually fitted.
       - Each line's instrumental FWHM comes from the resolving-power tables listed in `RESOLUTIONS`. With band names (CRETA spectra; the `bandname` keyword of `CAFE_param_generator`), a line takes the table of the band of its nearest channel, and a band in the data without its table raises a `ValueError`. Without band names, and on `'UNKNOWN'` bands, a line takes the first table whose range holds it. Narrow lines keep that width in the fit (`FitGamma_LIN_N = False` in the shipped inpars).
-      - Its `init_feats` keeps a line when its estimated peak is ≥ 10⁻¹⁰ Jy (`force_all_lines` keeps every line). The estimate is the least-squares amplitude of the line's Gaussian profile (the instrument's FWHM) over the channels within 1 FWHM of λ₀, above a continuum: the mean of the medians, on each side, of the nearest 5 channels beyond 2 FWHM that are not within 1 FWHM of another candidate line. It runs three passes, each on the data minus the lines estimated so far, and the starting peaks are twice the estimate.
+      - Its `init_feats` keeps a line when its estimated peak is at least 2 times the line's noise (`force_all_lines` keeps every line); a line left out gets no broad component either. The estimate is the least-squares amplitude of the line's Gaussian profile (the instrument's FWHM) over the channels within 1 FWHM of λ₀, above a continuum: the mean of the medians, on each side, of the nearest 5 channels beyond 2 FWHM that are not within 1 FWHM of another candidate line. It runs three passes, each on the data minus the lines estimated so far, and the starting peaks are twice the estimate.
+        - The line's noise is the MAD-based σ (astropy's `mad_std`) of the flux in those continuum windows, each side's median removed before pooling the two sides, on the data before the line estimates are subtracted.
+          - It runs low: on pure Gaussian noise of σ, two sides of 5 channels give 0.78σ on average (median 0.75σ, scatter 0.33σ), since removing each side's median leaves one exact 0 per side. So the threshold acts at about 1.6σ, and the 1σ limits are about 22% low, on average.
+        - A line with no channel within 1 FWHM of λ₀ (e.g. in a detector gap) has its estimate at 0 and no noise (NaN): it is left out and not measured.
         - So the selection depends on the noise in each line's core.
         - The continuum windows start 2 instrumental FWHM from λ₀, so a line broader than the instrument has its own wings in them, and its selection rests on its narrow core.
    3. `CAFE_prof_generator.make_cont_profs()` builds `cont_profs`, which holds:
@@ -173,7 +176,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    4. `cafe_grinder` runs `lm.Minimizer(chisquare, method='least_squares', ftol=FTOL, max_nfev=200*(npar+1))`.
       - **Normalisation:** before the fit, it divides the spectrum and the photometry (fluxes and uncertainties) by the spectrum's median |flux| n. It also divides the line and PAH `_Peak` (value, min, max) and `cont_profs['flux0']` by n (`scale_peaks`). After the fit, it multiplies the peaks (with their stderr) and `flux0` back by n. Everything outside `cafe_grinder` is physical.
         - So the fit's inputs do not depend on the source's flux level. Its fitted values still can: rounding-level input differences move the end point (`HISTORY.md`, M3 findings, 2026-11-15).
-        - Outside the fit, two things still depend on it: `init_feats`' absolute 10⁻¹⁰ Jy threshold, and a spectrum whose median |flux| is 0, which divides by 0.
+        - Outside the fit, two things still depend on it: with `force_all_lines`, `init_feats`' absolute 10⁻¹⁰ Jy floor on the estimates (lines at or below it take the smallest estimate above it), and a spectrum whose median |flux| is 0, which divides by 0.
         - `check_fit_pars`'s absolute 1e-5 tolerance at lower bounds acts on the normalised peaks, i.e. relative to n.
       - **Spectral error floor:** `chisquare` gets the uncertainties sqrt(unc² + (f·F)²), with F the observed flux and f = `SPEC_UNC_FLOOR`. `check_fit_pars` and the products keep the quoted uncertainties.
         - The parameters' uncertainties come from the fit (lmfit's `scale_covar=True`), so they reflect the floored χ²: the parcube's `STDERR` and `check_fit_pars`' relative-error tests (`REL_ERR_*`). Only its 0.5σ peak test uses the quoted spectral errors.
@@ -203,6 +206,9 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    - The fit figure's y-range includes the photometry.
      - Its residual panel uses the combined spectral and photometric arrays: it joins the photometric residuals to the spectral ones with a line, and its ±4σ range includes them.
    - `_linetable.ecsv` lists the fitted lines in wavelength order. The rows of lines not fitted follow Python's string hashing (`list(set(...))` in `line_table`), so their order can change from run to run.
+     - `line_strength_obs_uplim` and `line_strength_int_uplim` [W/m²] are 1σ upper limits; multiply them for other levels (e.g. by 3 for 3σ). Each is on the narrow row of a line with no flux: one that `init_feats` left out, or whose components' peaks all end at 0. The observed limit is the strength of a line at the instrumental width (λ₀ / R) whose peak equals the line's noise in `init_feats`; the intrinsic one is the observed limit divided by `extPAH` at λ₀.
+     - They are blank for lines with flux, on broad rows, and for lines with no channel within 1 FWHM.
+     - Only `fit_spec` writes the line table, so cube fits apply `init_feats`' threshold in every spaxel but give no limits.
 
 ## Cube flow (`cubemod`)
 1. **`read_cube`**

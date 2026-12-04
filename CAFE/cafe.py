@@ -738,6 +738,7 @@ class specmod:
         
         print('Generating parameter object')        
         init_params = param_gen.make_parobj(force_all=force_all_lines)
+        self.candidate_lines = param_gen.candidate_lines
         
         if init_parcube is not False:
             print('The parameters in the parcube provided for initialization will be used to initialize the parameter object')
@@ -829,7 +830,7 @@ class specmod:
         
         # Save the line table
         output_fn = os.path.join(self.product_dir, self.result_file_name+'_linetable.ecsv')
-        self.linetable = cafeio.line_table(self.parcube, self.compdict, line_obs=True, savetbl=output_fn)
+        self.linetable = cafeio.line_table(self.parcube, self.compdict, line_obs=True, savetbl=output_fn, candidate_lines=self.candidate_lines)
     
 
     def plot_spec_ini(self,
