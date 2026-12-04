@@ -4,7 +4,7 @@ Owner: Tanio Díaz-Santos. Started 2026-11-04.
 
 ## Goal
 
-Develop CAFE and CRETA on my fork's `dev` branch: fits of JWST spectra with real photometry (M5), then the speed of cube fitting (M6), clean-up and packaging (M7), and point-source cubes prepared before CRETA (M8). The first goals, one checked and synchronised state of my three CAFE versions and the freeze of the old setup, were reached on 2026-11-06 (`HISTORY.md`).
+Develop CAFE and CRETA on my fork's `dev` branch: the speed of cube fitting (M6), clean-up and packaging (M7), and point-source cubes prepared before CRETA (M8). The first goals, one checked and synchronised state of my three CAFE versions and the freeze of the old setup, were reached on 2026-11-06, and fits of JWST spectra with real photometry (M5) on 2026-12-04 (`HISTORY.md`).
 
 ## Repositories and folders
 
@@ -19,15 +19,7 @@ Develop CAFE and CRETA on my fork's `dev` branch: fits of JWST spectra with real
 
 The records of finished work and its tests, the bugs and each milestone's summary are in `HISTORY.md`; the steps taken only to make the tests possible are in the work folder's `tests/TEST_LOG.md`. Pointers in this brief to a milestone's records, to "GOALS bugs found after M2" or to a milestone's settled questions lead there. Each milestone starts only after my approval (CLAUDE.md §1).
 
-**Done:** M0 setup and M1 code comparison (2026-11-04 to 2026-11-05); the freeze (2026-11-06); M2, bugs in the synced version, through GOALS PRs #99–#102 (2026-11-06); M3, my local changes (2026-11-14 to 2026-11-15); M4, fitting a JWST spectrum alone (2026-11-16 to 2026-11-19).
-
-### M5 — Fits with real photometry (since 2026-11-19)
-
-- Fits of a JWST spectrum together with real photometry. The fake-photometry setup is for functional checks only (CLAUDE.md §10).
-- **Open: the photometry conventions** (logged 2026-11-23). Those decided so far are under "Decisions", Photometry. Among the open ones, WISE W4 for red sources (α ≥ 1): the catalogued flux is about 8–10% too high, and Brown et al. 2014 put the effective wavelength at 22.8 µm. Both describe the same discrepancy, so apply one, not both (WISE Explanatory Supplement, sec. IV.4.h; details in `HISTORY.md`, M5).
-- Refit, with the G14 fix (`93a90dc`), my pre-sync fits that have a temperature on a G14 jump: 51 of 121 distinct fits, CLD_TMP at 6.351 K in 42 of the 91 with CLD free, mostly the CYGNUS fits (logged 2026-11-18).
-- **The HOT–STB degeneracy** (2026-11-19), with near-IR photometry. A NIRSpec + MIRI spectrum already removes M4's MIRI-only valley (`HISTORY.md`, M5).
-- **GOALS JWST-only tests of CAFE** (since 2026-11-26): NIRSpec + MIRI single extractions of 11 regions in five fields, to check that CAFE handles a range of spectra, fitted on starlight (CLAUDE.md §12).
+**Done:** M0 setup and M1 code comparison (2026-11-04 to 2026-11-05); the freeze (2026-11-06); M2, bugs in the synced version, through GOALS PRs #99–#102 (2026-11-06); M3, my local changes (2026-11-14 to 2026-11-15); M4, fitting a JWST spectrum alone (2026-11-16 to 2026-11-19); M5, fits with real photometry (2026-11-19 to 2026-12-04).
 
 ### M6 — Cube-fit performance and parallelisation
 
@@ -108,6 +100,8 @@ The records of finished work and its tests, the bugs and each milestone's summar
       - FWHM ∝ λ (CRETA's NIRSpec law until 2026-11-30), anchored at 5 µm, would give about 2–3× smaller cones than either at 1–2 µm.
 - R1's two end states (M4 stage 3, logged 2026-11-18): A (HOT 665 K, STB ≈ 0) and B, 773 lower (HOT at its 200 K lower bound, STB_FLX 0.58, COO 16 K), whose net gain comes from MIRI channel 4C (24.4–28.8 µm observed; 39% of R1's χ²). Look at channel 4C's data and what drives B. R1 fitted without channel 4C stays here too (decided 2026-11-19).
 - S1c with several noise seeds (M4 stage 3, logged 2026-11-18), to tell a bias in COO_TMP, COO_TAU and WRM from the noise of one realisation.
+- Refit, with the G14 fix (`93a90dc`), my pre-sync fits that have a temperature on a G14 jump: 51 of 121 distinct fits, CLD_TMP at 6.351 K in 42 of the 91 with CLD free, mostly the CYGNUS fits (logged 2026-11-18).
+- The HOT–STB degeneracy, with near-IR photometry (logged 2026-11-19). A NIRSpec + MIRI spectrum already removes M4's MIRI-only valley (`HISTORY.md`, M5).
 - A ratio constraint on the dust temperatures, like Onion's (`HOT_WRM`, `WRM_COO`), to keep the components in order (logged 2026-11-18). Nothing keeps the order now: `COO_TMP` and `WRM_TMP` run from 0 to ∞ in every shipped inpars file, as on GOALS master (2026-12-01). It is the candidate remedy for R2's fits that end in either of two minima, with COO_TMP and WRM_TMP swapped (M6, first item; logged 2026-11-19).
 - Spitzer IRS and MIRI LRS support.
 - Docs.
