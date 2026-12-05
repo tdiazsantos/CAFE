@@ -201,6 +201,10 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
   - Shipped inpars: the G140H and G235H tables in SB_and_AGN (`173f758`); optical depths from 0.1, `HOT_TMP` up to 1750 K (`9ffc4b7`), then 1521.3 K (`c2c4e64`); `DSK_TAU` free up to 0.5 (`72e9edd`); HOT heated by the AGN in `nirspec-miri_AGN` (`657f29d`) and `SB_and_AGN` (`ed12ff2`); `COO_TMP` and `WRM_TMP` back to GOALS master's lines (`ac4724d`); in the three NIRSpec + MIRI files, the water-ice, CO₂, HAC and CO absorption (`efb5fdb`, `8c4a471`), the prominent-line tables (`29b082e`), and He I broad in SB, O I 1.1290 in AGN, optical depths up to 5 and broad lines up to 5000 km/s in AGN (`4052193`); the three `+phot` NIRSpec + MIRI files, with the cold dust and the old stars free (`ad547aa`).
   - CRETA parameter files: `point_source` and `lambda_ap` described with the README's wording (`527e70a`).
 
+### M6 — Cube-fit performance and parallelisation, since 2026-12-04 (from `cca7ca1`)
+
+- **First steps (2026-12-04):** the M4 baseline rerun with the current code (test record below), and candidates for the benchmark cube.
+
 ## Bugs
 
 - **G numbers:** the GOALS bugs found after M2, in GOALS `master` (`ca10c84`) as well as in `dev`. Their fixes went only into `dev`.
@@ -1822,3 +1826,24 @@ cd /Users/tanio/pywork/cafe_work/tests/init_feats && env PYTHONDONTWRITEBYTECODE
 - 2026-11-27: **Points raised with `7c08580`, `a220844`, `b5dc267`, `c624e2e` and `0404599`.**
   - **`dustgrainfunc.py:247`** ("Custom SED arrays are disabled: sourceType must be the name of a source SED …") is kept: it says what the code does. If "disabled" reads as history, the proposed text is "sourceType must be the name of a source SED (…): custom SED arrays are not accepted." *(Decided 2026-11-27: the proposed text.)*
   - **DESIGN.md still holds history without milestone names:** the introduction's dates and commit ranges, the three change-log sections at the end (commits by date), and the G numbers. The introduction and the change logs stop at `688a02a` (2026-11-19), so later changes are described in the text but not listed. Not changed.
+
+### M6 — Cube-fit performance and parallelisation
+
+- **M4 baseline rerun, `cca7ca1` (2026-12-04, my request).** R1 (NGC7469 tutorial spectrum, MIRI, z = 0.0163, `inpars_jwst_miri_AGN.ini`) and R2 (NGC3256 nuc1, my 0.15″ MIRI extraction, z = 0.009354, `inpars_jwst_miri_SB.ini`), each with its code's own shipped inpars and `default_opt.cafe`, no photometry; one plain fit each on starlight with the current code, and with the M4 baseline's code (`5ef8463`) as the reference there (CLAUDE.md §12). Work folder `tests/M6/baseline_rerun/`.
+  - **The reference** on starlight is within the M4 baseline's spread: R1 χ² 117,555 (Mac, j = 0: 117,587; the 10 fits 117,153–118,114), R2 288,957 (Mac: 288,938); dust temperatures within 0.7%.
+  - **R1, current code:** stops on `xtol` at χ² 121,511, 3,955 above the reference (χ²/(N − free) 12.65 against 12.25), with 15 of 50 candidate lines left out (8 before) and 113 parameters free at the start (129). Another continuum: HOT_TMP 1009 K and HOT_TAU 5.9 (650 K, 0), DSK_FLX 0.29 (0), STB_FLX 0 (0.055), COO_TMP 35.1 K (26.6 K); fCON within 0.3%. Of the rise, 1,171 lies within 0.2% of the seven lines left out only now (871 → 2,041; [Mg VII] 5.503 µm 352 → 1,295) and 2,703 in MIRI channel 4C.
+  - **R2, current code:** χ² 288,051, 906 below the reference, with 8 of 34 lines left out (2) and 82 free at the start (88); dust temperatures and component fluxes within 0.3% of the reference's.
+  - **[Mg VII] 5.503 µm in R1** is left out because two channels of its right continuum window lie on H₂ S(7) 5.5115 µm's wing, 1.2 and 1.4 FWHM from it (outside the 1 FWHM exclusion): its noise is 0.0112 Jy and its estimate 0.86 × that (brief, "Biases").
+  - **Times** (`fit_spec`, the 4 fits at once with 8 other jobs on starlight's 16 cores): R1 112.8 s, R2 50.9 s; the reference 175.9 s and 194.7 s (on the Mac in M4: 472.6 s and 549.1 s).
+  - No fit has its dust temperatures out of order.
+
+#### Commands
+
+**M6 tests** (work folder; the commands on starlight run from `~/cafe_work/`, those on the Mac from `/Users/tanio/pywork/cafe_work/`)
+```
+cd tests/M6/baseline_rerun && mkdir -p checkout_5ef8463 && (cd /Users/tanio/Sync/pywork/CAFE && git archive 5ef8463 CAFE) | tar -x -C checkout_5ef8463   # Mac: the M4 baseline's code
+cd ~/cafe_work/tests/M6/baseline_rerun && nohup setsid ./run_all.sh cca7ca1 > /dev/null 2>&1 < /dev/null &   # starlight: R1 and R2 with the current code and with 5ef8463, all at once (run_fit.sh <label> <checkout> <commit> <setup>)
+cd tests/M6/baseline_rerun && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python summary.py > logs/summary.txt   # Mac: the four fits next to the M4 baseline
+cd tests/M6/baseline_rerun && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python chi2_split.py > logs/chi2_split_R1.txt   # Mac: R1's chi^2 change near the lines left out only now and per MIRI sub-band
+cd tests/M6/baseline_rerun && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python check_left_out.py /Users/tanio/Sync/pywork/CAFE   # Mac, no fit: each R1 line's estimate over its noise, and [Mg VII]'s windows (logs/check_left_out_R1.txt)
+```
