@@ -1039,7 +1039,7 @@ class cafe_io:
             # 1-sigma upper limits, on the narrow row of each line with no flux (left out by init_feats, or every component's
             # peak 0 after the fit): the strength of a line at the instrumental width whose peak is the noise in its
             # continuum windows, observed and intrinsic (divided by the PAH extinction at the line). Blank on the other
-            # rows, and for a line with no data within 1 FWHM (noise NaN)
+            # rows, and for a line not measured (noise NaN: no data within 1 FWHM, or no continuum window)
             line_has_flux = {}
             for n, peak in zip(line_name, line_peak_list):
                 line_has_flux[n[:-1]] = line_has_flux.get(n[:-1], False) or peak > 0

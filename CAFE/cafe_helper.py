@@ -263,25 +263,29 @@ class CAFE_param_generator:
         # --------------------------
         # fwhm = gam*wave0
         # A line's peak is the least-squares amplitude of its Gaussian profile (the instrument's FWHM) over the channels
-        # within 1 FWHM of wave0, above the continuum. The continuum is the mean of the medians, on each side, of the
-        # nearest n_cont_channels channels beyond 2 FWHM that are not within 1 FWHM of another line (one side at the data's edge)
+        # within 1 FWHM of wave0, above the continuum. The continuum is the mean of the medians of its continuum windows: on
+        # each side, the nearest n_cont_channels channels beyond 2 FWHM, ending before the first one within 2 FWHM of another
+        # line, so that a window never passes a neighbour; a side with fewer than 2 such channels is not used
         # A line's noise is the pooled standard deviation of the flux in its continuum windows: each side's mean removed, the
         # summed squares divided by the number of channels minus the number of sides; NaN for a line with no channel within
-        # 1 FWHM of wave0, which is not measured. A line is fitted if its estimated peak is at least 2 times its noise
+        # 1 FWHM of wave0 or no continuum window, which is not measured. A line is fitted if its estimated peak is at least 2 times its noise
         peaks = np.zeros(wave0.shape)
         line_noise = np.full(wave0.shape, np.nan)
         if get_all == False:
             inst_fwhm = gam * wave0
             n_cont_channels = 5
             in_line_window = np.abs(wave[np.newaxis, :] - wave0[:, np.newaxis]) <= inst_fwhm[:, np.newaxis]
-            n_lines_on_channel = in_line_window.sum(axis=0)
+            near_line = np.abs(wave[np.newaxis, :] - wave0[:, np.newaxis]) <= 2. * inst_fwhm[:, np.newaxis]
+            n_lines_near_channel = near_line.sum(axis=0)
             line_channels, line_profiles, cont_channels = [], [], []
             for line_index in range(wave0.size):
-                free_of_other_lines = n_lines_on_channel - in_line_window[line_index] == 0
-                left_channels = np.flatnonzero(free_of_other_lines & (wave < wave0[line_index] - 2. * inst_fwhm[line_index]))[-n_cont_channels:]
-                right_channels = np.flatnonzero(free_of_other_lines & (wave > wave0[line_index] + 2. * inst_fwhm[line_index]))[:n_cont_channels]
-                cont_channels.append([side for side in (left_channels, right_channels) if side.size > 0])
-                line_channels.append(np.flatnonzero(in_line_window[line_index]))
+                free_of_other_lines = n_lines_near_channel - near_line[line_index] == 0
+                left_channels = np.flatnonzero(wave < wave0[line_index] - 2. * inst_fwhm[line_index])[::-1][:n_cont_channels]
+                right_channels = np.flatnonzero(wave > wave0[line_index] + 2. * inst_fwhm[line_index])[:n_cont_channels]
+                window_sides = [side[np.logical_and.accumulate(free_of_other_lines[side])] for side in (left_channels, right_channels)]
+                cont_channels.append([side for side in window_sides if side.size >= 2])
+                # A line with no continuum window is not measured, like a line with no channel within 1 FWHM
+                line_channels.append(np.flatnonzero(in_line_window[line_index]) if cont_channels[-1] else np.array([], dtype=int))
                 line_profiles.append(np.exp(-0.5 * ((wave[line_channels[-1]] - wave0[line_index]) / (inst_fwhm[line_index] / 2.35482)) ** 2))
                 if line_channels[-1].size > 0:
                     cont_residuals = np.concatenate([flux[side] - np.mean(flux[side]) for side in cont_channels[-1]])
@@ -398,7 +402,7 @@ class CAFE_param_generator:
         
 
         if get_all == False:
-            print('Out of',len(inds),'lines set to be fitted,',sum(peaks == 0.0),'have an estimated peak below 2 times the noise in their continuum windows, or no data within 1 FWHM, so they will not be fitted. These are:')
+            print('Out of',len(inds),'lines set to be fitted,',sum(peaks == 0.0),'have an estimated peak below 2 times the noise in their continuum windows, or no data within 1 FWHM, or no continuum window, so they will not be fitted. These are:')
             print(names[peaks == 0.0])
             print('If you think this is incorrect, please double check the input redshift and fine tune it')
         #print(len(gauss[0]),len(drude[0]),len(gauss_opc[0]))
