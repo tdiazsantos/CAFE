@@ -13,11 +13,11 @@
 ## 2. Git and GitHub
 - Remotes: `origin` = my fork `tdiazsantos/CAFE`; `upstream` = `GOALS-survey/CAFE`.
 - Ask before every `git push`, to any remote. Also ask before creating or pushing tags, deleting branches, `rebase`/`reset` of anything already pushed, any `--force`, and renaming, moving or deleting files or folders.
-- **Review of every change** (decided 2026-11-14 and 2026-12-04). For every change, on any branch:
+- **Review of every change** (decided 2026-11-14, 2026-12-04 and 2026-12-05). For every change, on any branch:
   - files in `CAFE/` and `CRETA/` (code, shipped inpars files, line and opacity tables, parameter files): show me the full diff, hunk by hunk, with a short reason for each change;
   - every other file (`PROJECT_BRIEF.md`, `HISTORY.md`, `DESIGN.md`, `CLAUDE.md` and the documentation): give one line per file saying what changed, and show the diff only when I ask.
 
-  Nothing is pushed and no next group starts until I approve it. For anything going to GOALS, the stricter rule below also applies.
+  Show each hunk in a ```diff code block, so that removed and added lines are coloured. Nothing is pushed and no next group starts until I approve it. For anything going to GOALS, the stricter rule below also applies.
 - **GOALS (`upstream`) is strictly protected.** I have push rights there, but:
   - Never push to `upstream`. Never merge, close or approve anything on GOALS (`gh pr merge` is forbidden).
   - Nothing you wrote, ported, edited or reformatted reaches GOALS until I have reviewed and approved it **line by line**. Before any PR to GOALS, show me the full diff against `upstream/master`, hunk by hunk, and wait for my approval of each hunk. If anything changes after my approval, show me the changed lines again.
