@@ -29,7 +29,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - Includes the fitting order (#6): the image for the fitting sequence is, for now, the `nansum` over all channels (M2, temporary); a proper SNR image is still to come (DESIGN.md, cube flow). Includes `NPROC` (#15).
 - **Benchmark cube** (decided 2026-12-05): NGC 7469's nucleus, 5 × 5 spaxels of 0.3″ (step = spaxel size), CRETA's grid extraction centred on region 1's MIRI position, from the MAST cubes of the GOALS tests (NIRSpec G140H, G235H and G395H; MIRI c set), each instrument centred at 5.12 µm, stitching reference ch1-short, `stitch_check = False` (2026-12-07) (`tests/M6/benchmark/`). Its fits use `inpars_jwst_nirspec-miri_AGN.ini`, `default_opt.cafe` and z = 0.0163, with CAFE's shipped settings and one process.
 - **Baseline:** the benchmark cube's reference run and its profile are done (2026-12-07, `HISTORY.md`, M6): almost all the time is in the model evaluations of the fits, and the per-spaxel regeneration, table reading and I/O take under 3%. A synthetic cube with known truth is still to come.
-- **Speed-ups that keep the fits bit-identical come first** (decided 2026-12-07), tested by exact equality with the code before them (every minimize call, the reported parameters and every product array): step 1, the dust emissivities cached within a fit. Step 2, caching every model component within a fit, awaits my decision.
+- **Speed-ups that keep the fits bit-identical come first** (decided 2026-12-07), tested by exact equality with the code before them (every minimize call, the reported parameters and every product array): step 1, the dust emissivities cached within a fit. Step 2, every part of the model cached within a fit, was not adopted (2026-12-07, my decision; see "Later").
 - **Then propose options with trade-offs. Plan first, no code.** Starting points from DESIGN.md:
   - cache the work that doesn't depend on the spaxel (tables, grain emissivities and opacities, `waveMod`) and recompute only the flux-dependent parts (`flux0`);
   - use `NPROC` to parallelise spaxels while keeping the neighbour-initialisation order from `get_fit_sequence`;
@@ -107,6 +107,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - Spitzer IRS and MIRI LRS support.
 - Docs.
 - Idea, logged 2026-11-15 (not tested, by my decision): one free spectrum-to-photometry scale factor, with a prior of the instrument's calibration uncertainty (MRS 5.6%). It would remove the calibration offset that a spectral error floor leaves in everything the spectrum pins down. It goes together with a floor: on its own, in the synthetic test, it stayed at its prior (s = 1.007 ± 0.044, truth 1.05).
+- **Every part of the model cached within a fit (M6's step 2), for when running times get too long** (logged 2026-12-07, my decision). Each part of the model (the opacities, the absorption features, each component's extinction, emissivity and flux, the PAH and line profiles) is computed by a helper that receives only the values it uses, through one generic mechanism: a helper's result is reused while its arguments that can change during a fit are the same to the bit and its arguments fixed for a fit (wavelengths, tables) are the same objects. Measured: the fits stay bit-identical, and the benchmark cube fits 1.86× faster than with step 1 alone (`HISTORY.md`, M6). Not adopted: it makes `get_model_fluxes` too hard to follow for its gain.
 
 ## Commands
 
@@ -301,7 +302,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 ### Awaiting my OK
 
-- Step 2 of the model cache: every model component cached within a fit (M6).
+None.
 
 ### Biases and small issues flagged
 
