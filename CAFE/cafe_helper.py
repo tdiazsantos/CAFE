@@ -892,7 +892,7 @@ class CAFE_prof_generator:
         # Get silicate abosorption. This should be moved to opacity!!!!
         scaleOHMc = np.genfromtxt(tablePath+'/opacity/ohmc_scale.txt', comments=';')
         if inopts['MODEL OPTIONS']['DRAINE_OR_OHMC'] != 'OHMc':
-            scaleOHMc[:,1] = np.ones(scaleOHMc.shape[1])
+            scaleOHMc[:,1] = 1
         
         if 'AGN' in sourceTypes:
             E_AGN = grain_emissivity(waveMod, T_bb, 'AGN', scaleOHMc, tablePath)
@@ -964,7 +964,7 @@ class CAFE_prof_generator:
         # Load additional opacity sources and Draine/OHMc scaling factors
         scaleOHMc = np.genfromtxt(tablePath+'/opacity/ohmc_scale.txt', comments=';')
         if inopts['MODEL OPTIONS']['DRAINE_OR_OHMC'] != 'OHMc':
-            scaleOHMc[:,1] = np.ones(scaleOHMc.shape[1])
+            scaleOHMc[:,1] = 1
         if not inopts['SWITCHES']['ORION_H2O']:
             kIce3 = load_opacity(waveMod, tablePath+'opacity/ice_opacity_idl_3um_upsampled.txt')
         else:
