@@ -26,10 +26,9 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - **First item (logged 2026-11-19, reworded 2026-12-01): R2's fits can end in either of two minima, with COO_TMP and WRM_TMP swapped.** Since `ac4724d` there is no 50 K wall: `COO_TMP` and `WRM_TMP` run from 0 to ∞ in every shipped inpars file, as in M4 stage 2. There, R2's fits ended either at COO 30.5 K and WRM 59.4 K or at COO 59.4 K and WRM 29.5 K, about 3,000 apart in χ², and 7 of its 10 stage 1 fits ended in the worse one (`HISTORY.md`, M4). M6's cube fits will show how often this happens. The candidate remedy is the ratio constraint on the dust temperatures under "Later".
 - **The M4 fit times are not a timing baseline** (logged 2026-11-19): the M4 fits ran while other jobs loaded the machine (during the baseline, load average 24–67 on 8 cores). M6 measures its own timing baseline.
 - **Stage 3 cost** (logged 2026-11-19, read-only; `tests/M4/logs/stage3_cost.txt`; in model evaluations, since the machine was loaded): on R1, restarts cost 5.5–19.3× the plain fit's nfev (median 11.6), and after 20 restarts the chains were still 610 (median) above their end point; `x_scale='jac'` + restart cost 1.0–14.7× (median 2.6) and was within 0.05 of its end point after 20 restarts in 9 of 10. On R2 and S1c both cost 0.5–1.5× the plain fit. The shipped settings have no restarts and no `x_scale` (see "Decisions"); their cost is revisited here, where spaxels start from their neighbours' fits.
-- **CRETA's grid extraction moves to per-instrument centring** (decided 2026-11-26). It still reads `lambda_cent`, centres once in the first cube that covers it, without re-placement, and extracts every cube at that position. It gets the single extraction's per-instrument centring (`8468f03`, `ee068a1`), with `grid_params.txt`, the two field grid files and the README's grid section.
-- **How CRETA's grid extraction handles stitching** (decided 2026-11-27). The single extraction checks every stitching ratio (`stitch_check`, `712ca70`); the grid extraction has no check.
 - Includes the fitting order (#6): the image for the fitting sequence is, for now, the `nansum` over all channels (M2, temporary); a proper SNR image is still to come (DESIGN.md, cube flow). Includes `NPROC` (#15).
-- **Baseline:** time `cubemod.fit_cube` on a real cube (I choose which) and on a synthetic cube with known truth. Profile where the time goes:
+- **Benchmark cube** (decided 2026-12-05): NGC 7469's nucleus, 5 × 5 spaxels of 0.3″ (step = spaxel size), CRETA's grid extraction centred on region 1's MIRI position, from the MAST cubes of the GOALS tests (NIRSpec G140H, G235H and G395H; MIRI c set), each instrument centred at 5.12 µm, stitching reference ch1-short, `stitch_check = False` (2026-12-07) (`tests/M6/benchmark/`). Its fits use `inpars_jwst_nirspec-miri_AGN.ini`, `default_opt.cafe` and z = 0.0163, with CAFE's shipped settings and one process.
+- **Baseline:** time `cubemod.fit_cube` on the benchmark cube and on a synthetic cube with known truth. Profile where the time goes:
   - per-spaxel parameter and profile regeneration;
   - table reading;
   - the number of lmfit function evaluations × the cost of `get_model_fluxes`;
@@ -60,6 +59,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 
 - Rebuild point-source cubes from the stage-2 cal files with `adaptive_trace_model`, apply the 1-D residual-fringe correction (Law & Clarke 2026, arXiv:2603.26916), and test it.
 - **A NIRSpec IFU FWHM law, our own** (2026-11-25, my decision): fit it to the calibration-star cubes (PIDs 1128, 1219, 1222, 1536, 1537 and 3399) with the rest of the PSF work. Until then, CRETA's NIRSpec point-source apertures don't scale with wavelength (see "Decisions", 2026-11-30). The published laws are under "Later".
+- **Bring the cubes to a common PSF** (2026-12-07, my decision), for the grid extraction's spaxels (DESIGN.md, stitching).
 - **The PSF-based aperture correction is part of M8** (2026-11-24, my decision). Compute it with the same cone and the same background annulus as the data: MIRI's real PSF wings put some of the source's light in the annulus, so the PSF must lose the same annulus background (decided for W2246, 2026-11-23).
 - Why (W2246 test, M5, finding 4):
   - MAST's MRS cubes skip both steps.
@@ -275,12 +275,18 @@ Grouped by topic. Each decision is in its current form, with its reason and what
   - CRETA reports the NIRSpec − MIRI offset (east, north, total) and writes it, with NIRSpec's position, into the metadata and the csv and FITS headers.
   - With centring off, `nirspec_offset` (east, north in arcsec; default 0, 0) moves only the NIRSpec extraction position. A non-zero value with centring on stops with an error. A region extracted at given coordinates takes them as MIRI's, and NIRSpec is moved by the offset measured on the field's main source.
   - Names, comments and messages added for it follow the code's spelling ("center").
-  - The grid extraction moves to per-instrument centring in M6.
+  - The grid extraction does the same since 2026-12-05 (below).
 - 2026-11-27: **The single extraction checks every stitching ratio** (`712ca70`, `7c08580`).
   - A ratio outside 0.5–2 (which includes ≤ 0) stops CRETA with an error naming the two bands, the aperture, the ratio and the keyword `stitch_check`. With `stitch_check = False` (True by default) the same message is a warning and CRETA continues. A misspelt value counts as False, as for the other True/False keywords; it is left as it is.
   - A ratio with S/N below 3 only prints a warning, whatever `stitch_check` is. The S/N comes from the scatter of the flux: each band's median over its N valid overlap channels has the error 1.2533 × std / √N.
   - Where CRETA can't measure a ratio (no overlap, or no valid data in it) and uses 1, it prints a warning naming the bands and the aperture.
-  - How the grid extraction handles stitching is decided in M6.
+  - The grid extraction checks every spaxel's ratios in the same way since 2026-12-05 (below).
+- 2026-12-05: **The grid extraction has the single extraction's centring and stitching options** (my request), with the code shared between the two extractions.
+  - With centring on, each instrument's cubes are centred on their own data (`lambda_cent_miri`, `lambda_cent_nirspec`; the box re-placed until it converges) and extracted on the same grid of spaxels, centred on that instrument's position. `lambda_cent` stops CRETA with the single extraction's message. With `perband_cent`, each band's re-centring starts from its instrument's position.
+  - With centring off, `nirspec_offset` moves the NIRSpec grid from `user_ra`, `user_dec`, or from the cube's centre with `user_center = False`; a non-zero value with centring on stops with the single extraction's error.
+  - `stitch_check` (default True) checks each spaxel's ratios, with messages that name the spaxel: a ratio outside 0.5–2 stops the whole extraction, or warns with `stitch_check = False`; the S/N and unmeasured-join warnings as in the single extraction.
+  - The output records each instrument's centring wavelength, the NIRSpec position and the NIRSpec − MIRI offset (metadata and `_cube.fits` header). The positions written are the MIRI grid's (the NIRSpec grid's without MIRI cubes).
+  - Aperture correction is unchanged; `point_source`, the background annulus and multiple radii stay out of the grid.
 
 #### Fit products
 
@@ -293,7 +299,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 ### Awaiting my OK
 
-- Which real cube is the M6 benchmark (cube-fit performance).
+None.
 
 ### Biases and small issues flagged
 
@@ -310,6 +316,7 @@ Open items only; the ones fixed or specific to the test data are in `HISTORY.md`
 - 2026-11-19: **The stitching reference sets the absolute flux level.** With photometry (M5) the absolute level matters, and which band, if any, is right is not known.
 - 2026-11-19: CRETA's "contains all NaNs" warning in `singleExtraction` checks only the first plane of each band (G18; M7).
 - 2026-11-26: `lambdaBasedCentering`'s `dxdy=True` branch uses an undefined name (`theCube`, `cube_preproc.py`), so it would stop with a NameError. Nothing calls it with `dxdy=True` (M7).
-- 2026-11-26: **`lambda_cent` leftovers outside the single extraction** (M7): `singleExtraction`'s keyword arguments, which the parameter file overrides, and its comment block; `cube_preproc.writeParamsFiles`, whose only call is commented out; the output cell of `CRETA/notebooks/IIZw096_MIRI_spec_CRETA.ipynb`; and the grid extraction, which moves to per-instrument centring in M6.
+- 2026-11-26: **`lambda_cent` leftovers outside the extractions' code** (M7): `singleExtraction`'s and `gridExtraction`'s keyword arguments, which the parameter file overrides, and `singleExtraction`'s comment block; `cube_preproc.writeParamsFiles`, whose only call is commented out; the output cell of `CRETA/notebooks/IIZw096_MIRI_spec_CRETA.ipynb`; and `docs/source/extract_spec.rst`, which still lists `lambda_cent` for the single extraction.
 - 2026-11-26: `getFieldRadii` (`cube_preproc.py`) spells "centre" in its comment and in `x_centre`, `y_centre`; the code elsewhere spells it "center" (M7).
 - 2026-12-05: **`init_feats`' continuum windows take in the wing of a neighbour broader than the instrument** (`cafe_helper.py`). They start 2 instrumental FWHM from the line and end before the channels within 2 instrumental FWHM of another candidate line, so a bright neighbour whose own FWHM is larger still has flux in them. In the synthetic test, [Fe II] 25.988 µm at 4σ, 5.6 instrumental FWHM from [O IV] at 200σ, is fitted with [O IV] at 1.5 × the instrumental FWHM and left out at 2 × (noise 2.0σ) (`HISTORY.md`, M6). Not acted on.
+- 2026-12-05: **CRETA creates only its default output folder** (`userAPI.create_output_path`): an `output_path` given to `singleExtraction` or `gridExtraction` must already exist, or the extraction stops when it writes its first file (M7).

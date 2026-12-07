@@ -67,12 +67,14 @@ Grid Extraction parameters:
 ```user_ra```: Center RA coordinates [degrees].<br/>
 ```user_dec```: Center Dec coordinates [degrees].<br/>
 ```user_center```: Use the user-defined center. Otherwise the center will be set to the FOV center of the last cube.<br/>
-```centering```: Whether to perform a centroid around the user given coordinates using a 11x11 pixel box.<br/>
-```lambda_cent```: When centering is requested, the reference wavelength at which it will be performed [um]. Ignored otherwise.<br/>
+```centering```: With ```user_center```, whether to center the grid on the source. As in the single extraction, the cubes of each instrument are centered on their own data around the user given coordinates. Each instrument's cubes are then extracted on the same grid of spaxels, centered on that instrument's position, and CRETA reports the NIRSpec - MIRI offset (printout, metadata and ```_cube.fits``` header). The positions written to the outputs are those of the MIRI grid (the NIRSpec grid's without MIRI cubes).<br/>
+```lambda_cent_miri```, ```lambda_cent_nirspec```: When centering is requested, the wavelengths at which the MIRI and the NIRSpec cubes are centered [um]; each is needed only when that instrument's cubes are extracted. Ignored otherwise.<br/>
+```nirspec_offset```: Without centering, the NIRSpec - MIRI offset [arcsec east, arcsec north] by which the NIRSpec grid is moved from the user given coordinates (or from the cube center without ```user_center```). Default 0, 0; it must be 0, 0 with centering.<br/>
 ```nx_steps```: Number of grid points in X coordinate. Use -1 value for default option.<br/>
 ```ny_steps```: Number of grid points in Y coordinate. Use -1 value for default option. <br/>
 ```spax_size```: Size of the box side used for extraction at each grid point. Use -1 value for defalut option, which is the same size as the distance between two points.<br/>
 ```step_size:```: Distance between two grid points. Use -1 for default option, which is the pixel scale of the longest wavelength cube.<br/>
+```stitch_check```: As in the single extraction, for every spaxel: a band-to-band stitching ratio outside 0.5-2 stops the extraction with an error that names the spaxel (True, the default) or only prints a warning (False). A ratio with S/N below 3, or one that cannot be measured and is set to 1, prints a warning either way.<br/>
 ```convolve:```:  Not currently supported. Whether to onvolve the cubes to a given resolution (PSF size at a given wavelength).<br/>
 
 ---
@@ -106,11 +108,14 @@ Grid Extraction parameters:
 | user_dec             |  0    |    float|
 | user_center          | True  |     bool|
 | centering            | False |     bool|
-| lambda_cent          |  None |    float|
+| lambda_cent_miri     |  None |    float|
+| lambda_cent_nirspec  |  None |    float|
+| nirspec_offset       |  0, 0 |     list|
 | nx_steps             | -1    |      int|
 | ny_steps             | -1    |      int|
 | spax_size            | -1    |    float|
 | step_size            | -1    |    float|
+| stitch_check         | True  |     bool|
 | convolve             | False |     bool|
 
 

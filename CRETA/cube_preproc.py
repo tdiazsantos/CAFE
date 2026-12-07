@@ -31,7 +31,7 @@ MIRI_MRS_SHORTEST_UM = 4.9  # where MIRI MRS starts (ch1-short)
 # CENTER_CONVERGENCE_PIX pixels, at most MAX_BOX_REPLACEMENTS times
 CENTER_CONVERGENCE_PIX = 0.1
 MAX_BOX_REPLACEMENTS = 10
-# Stitching check of the single extraction: a band-to-band ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA
+# Stitching check of the single and grid extractions: a band-to-band ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA
 # (with stitch_check = False, a warning), and one with S/N below STITCH_MIN_SIGNAL_TO_NOISE gives a warning
 STITCH_RATIO_MIN = 0.5
 STITCH_RATIO_MAX = 2.
@@ -522,6 +522,53 @@ class cube_preproc:
         sky = the_cube.wcs.pixel_to_world(xx, yy, the_cube.ls[z]*u.um)
         
         return sky, the_cube.ls[z]
+
+
+    #%% The extraction position of each instrument's cubes
+    # With centering, each instrument's cubes are centered on their own data at that instrument's centering wavelength
+    # (lambda_cent_miri, lambda_cent_nirspec in the parameter file), starting from the user's position; without it, the
+    # MIRI cubes are at the user's position and the NIRSpec cubes at that position moved by nirspec_offset
+    # @cubes: The data cubes. (list)
+    # @user_sky: The user's position. (SkyCoord)
+    # @centering: Whether to center. (boolean)
+    # @params: The parameters of the parameter file. (dict)
+    # @nirspec_offset: The NIRSpec - MIRI offset used without centering [arcsec east, arcsec north]. (tuple)
+    ########### --> Return [centers, extraction_sky, centering_meta, centering_lines]
+    # @centers: Each instrument's position. (dict of SkyCoord)
+    # @extraction_sky: The position recorded: MIRI's, or NIRSpec's without MIRI cubes. (SkyCoord)
+    # @centering_meta: Each instrument's centering wavelength, and with both instruments the NIRSpec position and the NIRSpec - MIRI offset. (dict)
+    # @centering_lines: The same, as lines of text. (list)
+    def instrumentCenters(self, cubes, user_sky, centering, params, nirspec_offset):
+        centers = {}
+        centering_meta = {}
+        centering_lines = []
+        for instrument in sorted({cube.instrument for cube in cubes}):
+            if centering:
+                centering_key = 'lambda_cent_' + instrument.lower()
+                if centering_key not in params:
+                    raise ValueError(f'centering = True with {instrument} cubes needs {centering_key} [um] in the parameter file')
+                instrument_cubes = [cube for cube in cubes if cube.instrument == instrument]
+                new_sky, l_c = self.lambdaBasedCentering(instrument_cubes, user_sky.ra.deg, user_sky.dec.deg, float(params[centering_key].split("#")[0]), iterate_box=True)
+                centers[instrument] = new_sky[0]
+                centering_meta['Centering_lambda_'+instrument] = l_c
+                centering_lines.append(f'Centering lambda {instrument}: {l_c} [um]')
+            elif instrument == 'NIRSPEC':
+                nirspec_offset_east, nirspec_offset_north = nirspec_offset
+                centers[instrument] = user_sky.spherical_offsets_by(nirspec_offset_east*u.arcsec, nirspec_offset_north*u.arcsec)
+            else:
+                centers[instrument] = user_sky
+            print(f'{instrument} extraction position:', centers[instrument])
+        extraction_sky = centers['MIRI'] if 'MIRI' in centers else centers['NIRSPEC']
+        if 'MIRI' in centers and 'NIRSPEC' in centers:
+            nirspec_miri_east, nirspec_miri_north = [float(angle.to_value(u.arcsec)) for angle in centers['MIRI'].spherical_offsets_to(centers['NIRSPEC'])]
+            nirspec_miri_total = float(np.hypot(nirspec_miri_east, nirspec_miri_north))
+            centering_meta.update({'NIRSpec_RA':centers['NIRSPEC'].ra, 'NIRSpec_DEC':centers['NIRSPEC'].dec, 'NIRSpec_MIRI_east':nirspec_miri_east,
+                                   'NIRSpec_MIRI_north':nirspec_miri_north, 'NIRSpec_MIRI_total':nirspec_miri_total})
+            centering_lines.append('NIRSpec [RA,dec] = ['+centers['NIRSPEC'].ra.to_string(unit=u.hour, sep=('h', 'm', 's'))+', '+str(centers['NIRSPEC'].dec)+']')
+            centering_lines.append(f'NIRSpec - MIRI offset: {nirspec_miri_east:+.3f} east, {nirspec_miri_north:+.3f} north, {nirspec_miri_total:.3f} total [arcsec]')
+            print(centering_lines[-1])
+
+        return centers, extraction_sky, centering_meta, centering_lines
 
 
     #%%   
@@ -1095,24 +1142,25 @@ class cube_preproc:
         return allRatio
 
 
-    #%% Check the band-to-band stitching ratios of one aperture of the single extraction
+    #%% Check the band-to-band stitching ratios of one aperture of the single extraction, or of one spaxel of the grid
     # Each band's median over the overlap channels of calculateStitchRatios has the error 1.2533 x std / sqrt(N), from the
     # scatter of its N valid channels; the ratio's S/N is 1 over the two medians' relative errors added in quadrature
     # @realData: The cubes, in the order of the stitching. (list)
     # @aperture_correction: Whether the spectra are PSF corrected. (boolean)
-    # @idx: The aperture's index. (int)
-    # @ratios: The aperture's stitching ratios, from calculateStitchRatios. (list)
-    # @aperture_r: The aperture's radius [arcsec]. (float)
+    # @idx: The aperture's index (0 in the grid, whose cubes hold the current spaxel's spectrum). (int)
+    # @ratios: The stitching ratios, from calculateStitchRatios. (list)
+    # @extraction_name: The aperture or the spaxel, as the messages name it (e.g. 'the r = 0.5" aperture'). (str)
     # @stitch_check: Whether a ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA (else a warning). (boolean)
-    def checkStitchRatios(self, realData, aperture_correction, idx, ratios, aperture_r, stitch_check):
+    # @grid: Whether the spectra without aperture correction have the grid's layout, as in calculateStitchRatios. (boolean)
+    def checkStitchRatios(self, realData, aperture_correction, idx, ratios, extraction_name, stitch_check, grid=False):
         for chA, chB, ratio in zip(realData[:-1], realData[1:], ratios):
-            ratio_name = f'Stitching ratio {chB.name_band} / {chA.name_band} of the r = {aperture_r}" aperture'
+            ratio_name = f'Stitching ratio {chB.name_band} / {chA.name_band} of {extraction_name}'
             relative_errors = []
             for cube, in_overlap in ((chA, np.array(chA.ls) >= chB.ls[0] - chB.CDELT3/2), (chB, np.array(chB.ls) <= chA.ls[-1] + chA.CDELT3/2)):
                 if aperture_correction:
                     flux = np.array(cube.spectrum_PSF_corrected)[idx,:]
                 else:
-                    flux = np.array(cube.corrected_spectrum)[:,idx]
+                    flux = np.array(cube.corrected_spectrum)[idx,:] if grid else np.array(cube.corrected_spectrum)[:,idx]
                 overlap_flux = flux[in_overlap & ~np.isnan(flux)]
                 if overlap_flux.size:
                     relative_errors.append(1.2533 * np.std(overlap_flux) / np.sqrt(overlap_flux.size) / np.median(overlap_flux))

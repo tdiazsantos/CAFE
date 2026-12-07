@@ -100,10 +100,7 @@ class creta:
 
             sel_cubes = params['cubes'].split("#")[0].split(",")
             sel_cubes = [sel_cube.strip(' ') for sel_cube in sel_cubes]
-            # The band whose flux level the stitched spectrum keeps (default: the last one)
-            stitch_ref_idx = sel_cubes.index(params.get('stitch_band', sel_cubes[-1]).split("#")[0].strip())
-            # Whether a stitching ratio outside the accepted range stops CRETA (else a warning)
-            stitch_check = params.get('stitch_check', 'True').split("#")[0].strip() == 'True'
+            stitch_ref_idx, stitch_check = user.readStitchParams(params, sel_cubes)
 
             # Store remaining parameters
             params['point_source'] = params['point_source'].split("#")[0].replace(" ","")
@@ -115,12 +112,7 @@ class creta:
             lambda_ap = float(params['lambda_ap'].split("#")[0])
             aperture_correction = params['aperture_correction'] == 'True'
             centering = params['centering'] == 'True'
-            if 'lambda_cent' in params:
-                raise ValueError('lambda_cent is not a CRETA parameter: give lambda_cent_miri and lambda_cent_nirspec, the wavelengths [um] at which the MIRI and the NIRSpec cubes are centered')
-            # NIRSpec - MIRI offset [arcsec] by which the NIRSpec extraction position is moved when not centering
-            nirspec_offset_east, nirspec_offset_north = (float(value) for value in params.get('nirspec_offset', '0, 0').split("#")[0].split(","))
-            if centering and (nirspec_offset_east or nirspec_offset_north):
-                raise ValueError('nirspec_offset applies only with centering = False: with centering = True, the offset is measured')
+            nirspec_offset = user.readCenteringParams(params, centering)
             background =  params['background_sub'] == 'True'
             bkg_ann_r_in = float(params['r_ann_in'].split("#")[0])
             bkg_ann_width = float(params['ann_width'].split("#")[0])
@@ -199,7 +191,7 @@ class creta:
         print('Point Source: '+str(point_source))
         print('Aperture Correction: '+str(aperture_correction)+' (PSF Correction)')
         print('Centering: '+str(centering))
-        print('NIRSpec offset (east, north): '+str(nirspec_offset_east)+', '+str(nirspec_offset_north)+' (arcsec)')
+        print('NIRSpec offset (east, north): %s, %s (arcsec)' % nirspec_offset)
         print('Background Subtraction: '+str(background))
         if background:
             print('Background Inner Radious, Annulus Width: '+str(bkg_ann_r_in)+','+str(bkg_ann_width)+' (arcsec,arcsec)')
@@ -239,36 +231,9 @@ class creta:
         #%% Centering: the cubes of each instrument are extracted at that instrument's position
         time_centering = time.time()
         user_sky = SkyCoord(ra=user_ra*u.degree, dec=user_dec*u.degree, frame='icrs')
-        centers = {}
-        centering_meta = {}
-        centering_lines = []
-        for instrument in sorted({cube.instrument for cube in realData_all}):
-            if centering:
-                centering_key = 'lambda_cent_' + instrument.lower()
-                if centering_key not in params:
-                    raise ValueError(f'centering = True with {instrument} cubes needs {centering_key} [um] in the parameter file')
-                instrument_cubes = [cube for cube in realData_all if cube.instrument == instrument]
-                new_sky, l_c = preprocess.lambdaBasedCentering(instrument_cubes, user_ra, user_dec, float(params[centering_key].split("#")[0]), iterate_box=True)
-                centers[instrument] = new_sky[0]
-                centering_meta['Centering_lambda_'+instrument] = l_c
-                centering_lines.append(f'Centering lambda {instrument}: {l_c} [um]')
-            elif instrument == 'NIRSPEC':
-                centers[instrument] = user_sky.spherical_offsets_by(nirspec_offset_east*u.arcsec, nirspec_offset_north*u.arcsec)
-            else:
-                centers[instrument] = user_sky
-            print(f'{instrument} extraction position:', centers[instrument])
-        # The extraction position recorded: MIRI's, or NIRSpec's without MIRI cubes
-        extraction_sky = centers['MIRI'] if 'MIRI' in centers else centers['NIRSPEC']
+        centers, extraction_sky, centering_meta, centering_lines = preprocess.instrumentCenters(realData_all, user_sky, centering, params, nirspec_offset)
         ra_cent = extraction_sky.ra
         dec_cent = extraction_sky.dec
-        if 'MIRI' in centers and 'NIRSPEC' in centers:
-            nirspec_miri_east, nirspec_miri_north = [float(angle.to_value(u.arcsec)) for angle in centers['MIRI'].spherical_offsets_to(centers['NIRSPEC'])]
-            nirspec_miri_total = float(np.hypot(nirspec_miri_east, nirspec_miri_north))
-            centering_meta.update({'NIRSpec_RA':centers['NIRSPEC'].ra, 'NIRSpec_DEC':centers['NIRSPEC'].dec, 'NIRSpec_MIRI_east':nirspec_miri_east,
-                                   'NIRSpec_MIRI_north':nirspec_miri_north, 'NIRSpec_MIRI_total':nirspec_miri_total})
-            centering_lines.append('NIRSpec [RA,dec] = ['+centers['NIRSPEC'].ra.to_string(unit=u.hour, sep=('h', 'm', 's'))+', '+str(centers['NIRSPEC'].dec)+']')
-            centering_lines.append(f'NIRSpec - MIRI offset: {nirspec_miri_east:+.3f} east, {nirspec_miri_north:+.3f} north, {nirspec_miri_total:.3f} total [arcsec]')
-            print(centering_lines[-1])
             
 
         #%% Generate detector/pixel coordinates for Apertures Photometry PSFs/Data
@@ -368,7 +333,8 @@ class creta:
             all_s_ratios.append(s_ratios)
         print('Stitch ratios:', all_s_ratios)
         for aperi, s_ratios in enumerate(all_s_ratios):
-            preprocess.checkStitchRatios(realData_all, aperture_correction, aperi, s_ratios, user_rs_arcsec[aperi], stitch_check)
+            extraction_name = f'the r = {user_rs_arcsec[aperi]}" aperture'
+            preprocess.checkStitchRatios(realData_all, aperture_correction, aperi, s_ratios, extraction_name, stitch_check)
 
         dfs_alls = []
         meta_alls = []
@@ -791,8 +757,7 @@ class creta:
             
             sel_cubes = grid_params['cubes'].split("#")[0].split(",")
             sel_cubes = [sel_cube.strip(' ') for sel_cube in sel_cubes]
-            # The band whose flux level the stitched spectrum keeps (default: the last one)
-            stitch_ref_idx = sel_cubes.index(grid_params.get('stitch_band', sel_cubes[-1]).split("#")[0].strip())
+            stitch_ref_idx, stitch_check = user.readStitchParams(grid_params, sel_cubes)
 
             # Read the list of cubes in data
             files = os.listdir(data_path)
@@ -828,7 +793,7 @@ class creta:
             #grid_params['aperture_correction'] = grid_params['aperture_correction'].split("#")[0].replace(" ","")
             #aperture_correction = grid_params['aperture_correction'].split("#")[0] == 'True'
             centering = grid_params['centering'].split("#")[0].replace(" ","") == 'True'
-            lambda_cent =  float(grid_params['lambda_cent'].split("#")[0])
+            nirspec_offset = user.readCenteringParams(grid_params, centering)
             nx_steps = int(grid_params['nx_steps'].split("#")[0])
             ny_steps = int(grid_params['ny_steps'].split("#")[0])
             r_ap = float(grid_params['spax_size'].split("#")[0]) / 2
@@ -920,6 +885,9 @@ class creta:
         print('NY Steps:', ny_steps)
         print('Spaxel Size: ', 2*r_ap)
         print('Step Size:', step_size)
+        print('Centering: '+str(centering))
+        print('NIRSpec offset (east, north): %s, %s (arcsec)' % nirspec_offset)
+        print('Stitching check: '+str(stitch_check))
         #print('Centered at (x,y): ', x_pix, y_pix)
         # print(NX, "oupla upla ",NY)
         
@@ -941,23 +909,21 @@ class creta:
             PSF_all = user.getSubCubes(PSFs_path, PSF_files_sort, r_ap, l_ap, point_source, True, centering, False, 0, 0, 1, convolve, ignore_DQ)         
             
         
-        #%% Centering Process
+        #%% Centering: the cubes of each instrument are extracted on a grid centered at that instrument's position
         if user_center:
-            if centering:
-                new_sky, lambda_cent =  preprocess.lambdaBasedCentering(realData_all, user_ra, user_dec, lambda_cent) #center by labda, using the 11x11 box
-                print('Old coordinates were:', user_ra, user_dec)
-                print('New coordinates are:', new_sky[0])
-                ra_cent = new_sky[0].ra
-                dec_cent = new_sky[0].dec
-            else:   
-                ra_cent = user_ra
-                dec_cent = user_dec
+            grid_sky = SkyCoord(ra=user_ra*u.degree, dec=user_dec*u.degree, frame='icrs')
         else:
             print('Using center of longest-wavelength cube to center the grid')
-            sky = wcs.pixel_to_world(x_pix, y_pix, ls[-1]*u.um)
-            ra_cent = sky[0].ra
-            dec_cent = sky[0].dec
+            grid_sky = wcs.pixel_to_world(x_pix, y_pix, ls[-1]*u.um)[0]
+        centers, extraction_sky, centering_meta, _ = preprocess.instrumentCenters(realData_all, grid_sky, centering and user_center, grid_params, nirspec_offset)
+        ra_cent = extraction_sky.ra
+        dec_cent = extraction_sky.dec
         
+        #%%Create Grid points: each instrument's grid laid out in the first cube's frame around that instrument's position
+        instrument_grids = {}
+        for instrument, center in centers.items():
+            sky_list, pixel_indices, names, sky_ra, sky_dec = preprocess.createGridInArcSec(center.ra, center.dec, step_size, nx_steps, ny_steps, realData_all[0], r_ap, False, l_ap)
+            instrument_grids[instrument] = (sky_ra, sky_dec)
         
         # Perform grid Photometry on each available sub-band
         all_photometries = []
@@ -965,24 +931,24 @@ class creta:
         for i in range(len(realData_all)):
             
             time_photometry = time.time()
-            # Perform per-band re-centering if requested, otherwise same center for all cubes
-            if perband_cent or i == 0: 
-                
-                if perband_cent:
-                    realData_all[i].doCenters(ra_cent, dec_cent, False, perband_cent)
-                    x, y = realData_all[i].xys[0]
-                    new_sky = realData_all[i].wcs.pixel_to_world(x, y, realData_all[i].ls[0])
-                    ra = new_sky[0].ra
-                    dec = new_sky[0].dec
-                else:
-                    ra = ra_cent
-                    dec = dec_cent
-                    
-                #%%Create Grid points    
+            center = centers[realData_all[i].instrument]
+            # Perform per-band re-centering, from the instrument's position, if requested; otherwise the instrument's grid
+            if perband_cent:
+                realData_all[i].doCenters(center.ra, center.dec, False, perband_cent)
+                x, y = realData_all[i].xys[0]
+                new_sky = realData_all[i].wcs.pixel_to_world(x, y, realData_all[i].ls[0])
+                ra = new_sky[0].ra
+                dec = new_sky[0].dec
                 sky_list, pixel_indices, names, sky_ra, sky_dec = preprocess.createGridInArcSec(ra, dec, step_size, nx_steps, ny_steps, realData_all[i], r_ap, False, l_ap)
+            else:
+                ra = center.ra
+                dec = center.dec
+                sky_ra, sky_dec = instrument_grids[realData_all[i].instrument]
                 
             realData_all[i].grid_cent_ra = ra
             realData_all[i].grid_cent_dec = dec
+            realData_all[i].grid_sky_ra = sky_ra
+            realData_all[i].grid_sky_dec = sky_dec
             # Now plotGrid is executed at the end
             #preprocess.plotGrid(ra, dec, step_size, nx_steps, ny_steps, realData_all[i], r_ap, output_path, file_naming)   
 
@@ -1068,14 +1034,15 @@ class creta:
         all_dfs = []
         all_spec1ds = []
         all_meta_dicts = []
+        # The grid recorded: MIRI's, or NIRSpec's without MIRI cubes (with per-band re-centering, that of the instrument's last cube)
+        recorded_cube = [cube for cube in realData_all if cube.instrument == ('MIRI' if 'MIRI' in centers else 'NIRSPEC')][-1]
         # For each grid point, generate the DFs
         for grid_point_idx in range(len(sky_list)):
 
-            # Note that the sky_ra is that of the last sub-band cube, which may differ from other cubes if per-band centering is turned on
-            # Also note that the grid center is the original (lambda-based centered) coordinates, before the per-band centering (if turned on)
-            meta_dict = {'extraction_RA':sky_ra[grid_point_idx], 'extraction_DEC':sky_dec[grid_point_idx], 'grid_center_RA':ra_cent,
+            # Note that the grid center is the instrument's position, before the per-band centering (if turned on)
+            meta_dict = {'extraction_RA':recorded_cube.grid_sky_ra[grid_point_idx], 'extraction_DEC':recorded_cube.grid_sky_dec[grid_point_idx], 'grid_center_RA':ra_cent,
                          'grid_center_DEC':dec_cent, 'exrtaction_type':aper_type, 'ap_corr':aperture_correction,
-                         'Centering':centering, 'Centering_lambda':lambda_cent, 'NX':nx_steps, 'NY':ny_steps, 'spax_size':2*r_ap,
+                         'Centering':centering, **centering_meta, 'NX':nx_steps, 'NY':ny_steps, 'spax_size':2*r_ap,
                          'step_size':step_size, 'step_indx': pixel_indices[grid_point_idx][0], 'step_indy':pixel_indices[grid_point_idx][1],
                          'CDELT1':step_size, 'CDELT2':step_size, 'CRVAL3':cubes[0]['CRVAL3'], 'CRPIX3':cubes[0]['CRPIX3'], 'CDELT3':cubes[0]['CDELT3'],
                          'bkg_sub':False, 'bkg_r_in':0., 'bkg_an_w':0.
@@ -1143,6 +1110,8 @@ class creta:
             all_s_ratios = []
             s_ratios = preprocess.calculateStitchRatios(realData_all, aperture_correction, 0, True)
             all_s_ratios = s_ratios
+            extraction_name = 'spaxel ({}, {})'.format(*pixel_indices[grid_point_idx])
+            preprocess.checkStitchRatios(realData_all, aperture_correction, 0, s_ratios, extraction_name, stitch_check, True)
             
             for i in range(len(realData_all)):         # for every band name that  exists
                 data = data_dict[realData_all[i].name_band]

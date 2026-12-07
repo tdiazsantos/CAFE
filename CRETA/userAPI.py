@@ -123,6 +123,38 @@ class userAPI:
         return cdict
 
 
+    # The stitching parameters: the index in sel_cubes of the band whose flux level the stitched spectrum keeps (default:
+    # the last one), and whether a stitching ratio outside the accepted range stops CRETA (else a warning)
+    @staticmethod
+    def readStitchParams(params, sel_cubes):
+        stitch_ref_idx = sel_cubes.index(params.get('stitch_band', sel_cubes[-1]).split("#")[0].strip())
+        stitch_check = params.get('stitch_check', 'True').split("#")[0].strip() == 'True'
+        return stitch_ref_idx, stitch_check
+
+
+    # The NIRSpec - MIRI offset [arcsec east, arcsec north] by which the NIRSpec extraction position is moved when not
+    # centering, after checking the centering parameters
+    @staticmethod
+    def readCenteringParams(params, centering):
+        if 'lambda_cent' in params:
+            raise ValueError('lambda_cent is not a CRETA parameter: give lambda_cent_miri and lambda_cent_nirspec, the wavelengths [um] at which the MIRI and the NIRSpec cubes are centered')
+        nirspec_offset = tuple(float(value) for value in params.get('nirspec_offset', '0, 0').split("#")[0].split(","))
+        if centering and any(nirspec_offset):
+            raise ValueError('nirspec_offset applies only with centering = False: with centering = True, the offset is measured')
+        return nirspec_offset
+
+
+    # The NIRSpec position and the NIRSpec - MIRI offset, from an extraction's metadata, in its _cube.fits header (when it has both instruments)
+    @staticmethod
+    def addNirspecHeader(header, dictionary):
+        if " 'NIRSpec_RA'" in dictionary:
+            header['NRS_RA'] = (float(dictionary[" 'NIRSpec_RA'"].split(" ")[2]), 'NIRSpec extraction RA [deg]')
+            header['NRS_DEC'] = (float(dictionary[" 'NIRSpec_DEC'"].split(" ")[2]), 'NIRSpec extraction Dec [deg]')
+            header['NRSOFF_E'] = (float(dictionary[" 'NIRSpec_MIRI_east'"]), 'NIRSpec - MIRI offset, east [arcsec]')
+            header['NRSOFF_N'] = (float(dictionary[" 'NIRSpec_MIRI_north'"]), 'NIRSpec - MIRI offset, north [arcsec]')
+            header['NRSOFF'] = (float(dictionary[" 'NIRSpec_MIRI_total'"]), 'NIRSpec - MIRI offset, total [arcsec]')
+
+
     #%%Write centroids to file
     def writeCubeCentroids(self,cube):
             print('Writing XY Centroids to file')
@@ -404,6 +436,7 @@ class userAPI:
         header['EXTRTYPE'] =dictionary[" 'exrtaction_type'"]
         header['SPAXSIZE'] = float(dictionary[" 'spax_size'"])
         header['STEPSIZE'] = float(dictionary[" 'step_size'"])
+        self.addNirspecHeader(header, dictionary)
 
         from astropy.table import Table
         df_names = pd.DataFrame(spec1dlist[0].meta['Band_name'][0])
@@ -556,12 +589,7 @@ class userAPI:
             #values[1] = values[1].replace("'", "")
             header['EXTRTYPE'] =dictionary[" 'exrtaction_type'"]
             header['APRAD'] = float(dictionary[" 'r_ap'"].split("'")[1])
-            if " 'NIRSpec_RA'" in dictionary:
-                header['NRS_RA'] = (float(dictionary[" 'NIRSpec_RA'"].split(" ")[2]), 'NIRSpec extraction RA [deg]')
-                header['NRS_DEC'] = (float(dictionary[" 'NIRSpec_DEC'"].split(" ")[2]), 'NIRSpec extraction Dec [deg]')
-                header['NRSOFF_E'] = (float(dictionary[" 'NIRSpec_MIRI_east'"]), 'NIRSpec - MIRI offset, east [arcsec]')
-                header['NRSOFF_N'] = (float(dictionary[" 'NIRSpec_MIRI_north'"]), 'NIRSpec - MIRI offset, north [arcsec]')
-                header['NRSOFF'] = (float(dictionary[" 'NIRSpec_MIRI_total'"]), 'NIRSpec - MIRI offset, total [arcsec]')
+            self.addNirspecHeader(header, dictionary)
             #add GRCNTRA , dec
             from astropy.table import Table
             df_names = pd.DataFrame(spec1dlist[0].meta['Band_name'][0])

@@ -2,11 +2,14 @@ cubes = g395h, ch1-short, ch1-medium, ch1-long, ch2-short, ch2-medium, ch2-long,
 user_ra = 23h03m15.614s
 user_dec = 08d52m26.23s
 user_center = True
-centering = True
-lambda_cent = 5.4
+centering = True                # [True/False] Center each instrument's cubes on their own data around user_ra,user_dec, at lambda_cent_miri and lambda_cent_nirspec, and extract each instrument's cubes on the grid centered there
+lambda_cent_miri = 5.4          # [microns] The wavelength at which to center the MIRI cubes (needed with centering=True and MIRI cubes)
+lambda_cent_nirspec = 5.12      # [microns] The wavelength at which to center the NIRSpec cubes (needed with centering=True and NIRSpec cubes)
+nirspec_offset = 0, 0           # [arcsec] East, north: with centering=False, the NIRSpec - MIRI offset by which the NIRSpec grid is moved from user_ra,user_dec, or from the cube center with user_center=False (0, 0 with centering=True)
 nx_steps = 3
 ny_steps = 3
 spax_size = 0.5
 step_size = -1 
 convolve = False
 stitch_band = ch4-long  # One of the cubes: the other bands are scaled to its flux level (default: the last cube)
+stitch_check = True             # [True/False] True = a band-to-band stitching ratio outside 0.5-2 in any spaxel stops CRETA. False = it gives a warning
