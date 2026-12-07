@@ -71,40 +71,27 @@ def get_fit_sequence(image, snr_ind_seq=None, sorting_seq='snr', neighbor_dist=1
         elif sorting_seq == 'spiral':
             print('Spiral sequence selected')
             
-            N, S, W, E = (0, -1), (0, 1), (-1, 0), (1, 0) # directions
-            turn_right = {N: E, E: S, S: W, W: N} # old -> new direction
+            # Square spiral around the brightest spaxel, as if the image had no edges: legs of 1, 1, 2, 2, 3, 3, ... steps east,
+            # south, west and north in turn (y grows southwards), skipping positions outside the image, until every spaxel of
+            # the image has been reached
+            y, x = snr_ind_seq[0][0], snr_ind_seq[1][0]
+            spiral_y, spiral_x = [y], [x]
+            step_directions = [(0, 1), (1, 0), (0, -1), (-1, 0)] # (dy, dx) of a step east, south, west and north
+            leg_number = 0
+            while len(spiral_y) < snr_image.size:
+                dy, dx = step_directions[leg_number % 4]
+                for _ in range(leg_number // 2 + 1):
+                    y, x = y + dy, x + dx
+                    if 0 <= y < snr_image.shape[0] and 0 <= x < snr_image.shape[1]:
+                        spiral_y.append(y)
+                        spiral_x.append(x)
+                leg_number += 1
             
-            dx, dy = N # initial direction
-            #matrix = [[None] * snr_image.shape[1] for _ in range(snr_image.shape[0])]
-            count = 0
-            param_ind_seq['parini_spx_ind'][:,snr_ind_seq[0][count],snr_ind_seq[1][count]] = np.array([snr_ind_seq[0][count], snr_ind_seq[1][count]])
-            param_ind_seq['track'][snr_ind_seq[0][count],snr_ind_seq[1][count]] = True
-            while True:
-                #matrix[y][x] = count # visit
-                # try to turn right
-                new_dx, new_dy = turn_right[dx,dy]
-                new_x, new_y = snr_ind_seq[1][count] + new_dx, snr_ind_seq[0][count] + new_dy
-                if (0 <= new_x < snr_image.shape[1] and 0 <= new_y < snr_image.shape[0] and param_ind_seq['track'][new_y,new_x] == False):
-                    #matrix[new_y][new_x] is None): # can turn right
-                    count += 1
-                    snr_ind_seq[1][count], snr_ind_seq[0][count] = new_x, new_y
-                    param_ind_seq['parini_spx_ind'][:,snr_ind_seq[0][count],snr_ind_seq[1][count]] = np.array([snr_ind_seq[0][count-1], snr_ind_seq[1][count-1]])
-                    param_ind_seq['track'][snr_ind_seq[0][count],snr_ind_seq[1][count]] = True
-                    dx, dy = new_dx, new_dy
-                else: # try to move straight
-                    new_x, new_y = snr_ind_seq[1][count] + dx, snr_ind_seq[0][count] + dy
-                    if not (0 <= new_x < snr_image.shape[1] and 0 <= new_y < snr_image.shape[0]):
-                        #return matrix # nowhere to go
-                        if len(snr_ind_seq[0]) != snr_image.shape[0]*snr_image.shape[1]: raise ValueError('The spiral pattern does not have as many elements as pixels in the total image')
-                        
-                        # Now call the sequencer to trim masked spaxels and assign initial spaxels based on SNR
-                        return get_fit_sequence(image, snr_ind_seq=snr_ind_seq, sorting_seq='snr', neighbor_dist=neighbor_dist, verbose=False, **kwargs)
-                        #return (snr_ind_seq[0],snr_ind_seq[1]), param_ind_seq['parini_spx_ind'].astype(int) # (y,x)
-                    else:
-                        count += 1
-                        snr_ind_seq[1][count], snr_ind_seq[0][count] = new_x, new_y
-                        param_ind_seq['parini_spx_ind'][:,snr_ind_seq[0][count],snr_ind_seq[1][count]] = np.array([snr_ind_seq[0][count-1], snr_ind_seq[1][count-1]])
-                        param_ind_seq['track'][snr_ind_seq[0][count],snr_ind_seq[1][count]] = True
+            # Now call the sequencer to trim masked spaxels and assign initial spaxels based on SNR
+            return get_fit_sequence(image, snr_ind_seq=(np.array(spiral_y), np.array(spiral_x)), sorting_seq='snr', neighbor_dist=neighbor_dist, verbose=False, **kwargs)
+
+        else:
+            raise ValueError(f"Unknown sorting_seq {sorting_seq!r}; use 'snr' or 'spiral'")
 
 
 
