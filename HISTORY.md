@@ -207,6 +207,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **`init_feats`' continuum windows (2026-12-05, `ea1f922`):** each side ends before the first channel within 2 FWHM of another candidate line, so it never passes a neighbour; a side of fewer than 2 channels is not used, and a line with no usable side is not measured. In R1, [Mg VII] 5.503 µm is fitted again (test record below).
 - **CRETA's grid extraction gets the single extraction's options (2026-12-05 to 2026-12-07, `0b023a1`):** per-instrument centring, `nirspec_offset`, `stitch_check` per spaxel and the centring record, with the code shared between the two extractions (test record below).
 - **Model cache, step 1 (2026-12-07, `bec0508`):** the dust emissivities cached within a fit; the fits stay bit-identical (test record below).
+- **G19 fixed (2026-12-07, `dd342c8`):** `Draine_Or_OHMc = 'Draine'` stopped CAFE (Bugs).
 - **Benchmark cube, reference run and profile (2026-12-07):** the cube made with `stitch_check = False`; `fit_cube` converges in all 25 spaxels in 35 min, almost all of it in the model evaluations of the fits (test record below).
 
 ## Bugs
@@ -240,6 +241,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | G16 | `get_model_fluxes` stops with a `NameError` when `PAH_FLX = 0` and lines are in the fit | fixed 2026-11-24 | `6e7aee1` | — |
 | G17 | `read_phot` stops on a photometry file with a single point | fixed 2026-11-25 | `71ae6e1` | — |
 | G18 | The single extraction's "contains all NaNs" warning tests one plane per band | open; logged 2026-11-27 | — | M7 (clean-up) |
+| G19 | Any `Draine_Or_OHMc` other than `'OHMc'` stops CAFE | fixed 2026-12-07 | `dd342c8` | — |
 
 ### M2 bug list
 
@@ -360,6 +362,14 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
   - `final_apers` (`creta.py:422–437` at `712ca70`) collects plane j of each band, j being the aperture's index, since `apers` is planes × apertures. The check then reads `final_apers[i]` as band i's spectrum.
   - So it reports band i as all NaN when that one plane is NaN, and says nothing when other planes are NaN. In the test, ch1-medium with 42 of 486 planes flagged was reported as all NaN.
   - Same code in GOALS `master` (`ca10c84`, `creta.py:411–422`). Not acted on.
+- **G19: any `Draine_Or_OHMc` other than `'OHMc'` stops CAFE** (logged 2026-12-07; my report).
+  - `load_grain_emissivity` and `load_grain_opacity` (`cafe_helper.py:895` and `:967` at `bec0508`) set the scale column of `ohmc_scale.txt` to `np.ones(scaleOHMc.shape[1])`, the number of columns (4) instead of rows (117), so the assignment raises a `ValueError`.
+  - Same code in GOALS `master` (`ca10c84`, `cafe_helper.py:849` and `:921`).
+  - Fix: `scaleOHMc[:,1] = 1`, a scale of 1 at every tabulated wavelength, so Draine's silicate cross sections are used unscaled.
+  - Failing case and test (`tests/M6/draine_fix/` and `tests/M6/model_cache/`, work folder), R2 with `default_opt.cafe`'s options but `Draine_Or_OHMc = 'Draine'`:
+    - before: building the starting model stops with that `ValueError`;
+    - after: the starting model builds, and the fit on starlight runs to the end (2 minimize calls, 27 s; χ² 286,891 against 288,051 with OHMc; COO 37.4 K < WRM 60.2 K < HOT 562 K).
+  - *(Fixed on `dev` 2026-12-07, commit `dd342c8`. No PR to GOALS.)*
 - **G13: `save_asdf` uses an undefined `self`** (logged 2026-11-15; found by the static name check). `cafe_io.save_asdf(cafe, …)` writes to `self.cafe_dir + "output/last_unnamed_cafefit.asdf"` when `file_name` is None (`cafe_io.py:1138`, GOALS code, 2023), so that call raises a `NameError`; it would also write into the repo's `CAFE/output/`. `save_products` always passes `file_name`, so the normal workflow is not affected. Not fixed.
 - **G12: the single extraction's metadata records the background annulus from the keywords** (logged 2026-11-15; found by reading). `meta_dict` (`creta.py:351–353` at `8177bb6`) takes `bkg_r_in` and `bkg_an_w` from the keywords `r_ann_in` and `ann_width` (default `None`), not from the parameter file's values (`r_in`, `width`). Metadata only.
   - Failing case (real single extraction, `single_all_bkgmeta.txt` = `single_all.txt` with `r_ann_in = 0.8`, `ann_width = 0.3`, background subtraction off; on `eb89a4f`): the metadata string in the `.fits` table header records `'bkg_r_in': None, 'bkg_an_w': None`.
