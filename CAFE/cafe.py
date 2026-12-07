@@ -69,6 +69,9 @@ def cafe_grinder(self, params, spec, phot):
         phot['weight'] = R_0 * phot['width'] / phot['wave']
         phot = dict(phot, flux=phot['flux'] / spec_norm_factor, flux_unc=phot['flux_unc'] / spec_norm_factor)
     
+    # Model parts reused between the evaluations of this fit (all its attempts) while their inputs are unchanged
+    model_cache = {}
+
     while acceptFit is False:
         
         start = time.time()
@@ -79,7 +82,7 @@ def cafe_grinder(self, params, spec, phot):
         ### Note that which fitting method is faster here is pretty uncertain, changes by target
         #method = 'leastsq'
         method = 'least_squares' #'nelder' if len(spec['wave']) >= 10000 else 'least_squares'
-        fitter = lm.Minimizer(chisquare, params, nan_policy='omit', fcn_args=(spec_with_unc_floor, phot, self.cont_profs, show))
+        fitter = lm.Minimizer(chisquare, params, nan_policy='omit', fcn_args=(spec_with_unc_floor, phot, self.cont_profs, show, model_cache))
         
         result = fitter.minimize(method=method, ftol=ftol, max_nfev=200*(len(params)+1))
 

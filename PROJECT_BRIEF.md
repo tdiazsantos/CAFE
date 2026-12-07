@@ -29,6 +29,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - Includes the fitting order (#6): the image for the fitting sequence is, for now, the `nansum` over all channels (M2, temporary); a proper SNR image is still to come (DESIGN.md, cube flow). Includes `NPROC` (#15).
 - **Benchmark cube** (decided 2026-12-05): NGC 7469's nucleus, 5 × 5 spaxels of 0.3″ (step = spaxel size), CRETA's grid extraction centred on region 1's MIRI position, from the MAST cubes of the GOALS tests (NIRSpec G140H, G235H and G395H; MIRI c set), each instrument centred at 5.12 µm, stitching reference ch1-short, `stitch_check = False` (2026-12-07) (`tests/M6/benchmark/`). Its fits use `inpars_jwst_nirspec-miri_AGN.ini`, `default_opt.cafe` and z = 0.0163, with CAFE's shipped settings and one process.
 - **Baseline:** the benchmark cube's reference run and its profile are done (2026-12-07, `HISTORY.md`, M6): almost all the time is in the model evaluations of the fits, and the per-spaxel regeneration, table reading and I/O take under 3%. A synthetic cube with known truth is still to come.
+- **Speed-ups that keep the fits bit-identical come first** (decided 2026-12-07), tested by exact equality with the code before them (every minimize call, the reported parameters and every product array): step 1, the dust emissivities cached within a fit. Step 2, caching every model component within a fit, awaits my decision.
 - **Then propose options with trade-offs. Plan first, no code.** Starting points from DESIGN.md:
   - cache the work that doesn't depend on the spaxel (tables, grain emissivities and opacities, `waveMod`) and recompute only the flux-dependent parts (`flux0`);
   - use `NPROC` to parallelise spaxels while keeping the neighbour-initialisation order from `get_fit_sequence`;
@@ -294,7 +295,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 ### Awaiting my OK
 
-None.
+- Step 2 of the model cache: every model component cached within a fit (M6).
 
 ### Biases and small issues flagged
 

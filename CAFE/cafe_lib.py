@@ -381,7 +381,7 @@ def intTab(f, h):
 ##############################
 ### Goodness of Fit        ###
 ##############################
-def chisquare(params, spec, phot, cont_profs, show=True):
+def chisquare(params, spec, phot, cont_profs, show=True, model_cache=None):
     """Objective function for fitting
 
     This is the objective function to minimize in the fitting. Note
@@ -395,11 +395,12 @@ def chisquare(params, spec, phot, cont_profs, show=True):
 
     Keyword Arguments:
     show -- whether to print the current chi2 of the fit (default True)
+    model_cache -- one fit's cache of model parts, passed to get_model_fluxes (default None: no cache)
 
     Returns: weighted mean-square difference between observed flux and the
     CAFE model from params and cont_profs.
     """
-    model = get_model_fluxes(params, spec["wave"], cont_profs, phot_dict=phot)
+    model = get_model_fluxes(params, spec["wave"], cont_profs, phot_dict=phot, model_cache=model_cache)
 
     # Note that this is the root of the thing who's sum you want to minimize
     # lmfit is kind of weird like that
@@ -558,7 +559,20 @@ def get_feat_pars(params, errors=False, apply_vgrad2waves=False):
 ############################
 #### Model Computations ####
 ############################
-def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None):
+def dust_emissivity(model_cache, component, waveMod, temperature, E_T, fasttemp):
+    """A dust component's grain emissivity at its temperature (grain_totemissivity). With a cache, the emissivity of the
+    component's last temperature is reused while the temperature is the same to the bit"""
+    if model_cache is None:
+        return grain_totemissivity(waveMod, temperature, E_T=E_T, FASTTEMP=fasttemp)
+    temperature_bits = np.float64(temperature).tobytes()
+    cached_entry = model_cache.get(("emissivity", component))
+    if cached_entry is None or cached_entry[0] != temperature_bits:
+        cached_entry = (temperature_bits, grain_totemissivity(waveMod, temperature, E_T=E_T, FASTTEMP=fasttemp))
+        model_cache[("emissivity", component)] = cached_entry
+    return cached_entry[1]
+
+
+def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, model_cache=None):
     """Return the model flux
 
     Computes the model CAFE flux corresponding to pars and cont_profs at
@@ -569,6 +583,8 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None):
     params -- lm Parameters object with CAFE continuum parameters
     wave -- wavelength points to compute flux
     phot_dict -- dictionary with the photometric data and filter info
+    model_cache -- one fit's cache of model parts (dust emissivities), reused while their inputs are the same to the
+        bit; None (the default) computes every part
     Cont_Profs -- a dictionary containing:
         waveSED
         wave0
@@ -657,11 +673,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None):
         # Skipping the if E_CIR = 0 conditional because I don't think it's actually called
         # NOTE - grain_totemissivity is completely untested
         # Tested by TDS
-        jCIR = grain_totemissivity(
+        jCIR = dust_emissivity(
+            model_cache,
+            "CIR",
             waveMod,
             p["CIR_TMP"],
-            E_T=cont_profs["E_CIR"],
-            FASTTEMP=cont_profs["FASTTEMP"],
+            cont_profs["E_CIR"],
+            cont_profs["FASTTEMP"],
         )
 
         jCIR0 = np.interp(np.log(cont_profs["wave0"]["CIR"]), logWaveMod, jCIR)
@@ -685,11 +703,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None):
     ### CLD component flux
     if p["CLD_FLX"] > 0:
         # Skipping if E_CLD = 0
-        jCLD = grain_totemissivity(
+        jCLD = dust_emissivity(
+            model_cache,
+            "CLD",
             waveMod,
             p["CLD_TMP"],
-            E_T=cont_profs["E_CLD"],
-            FASTTEMP=cont_profs["FASTTEMP"],
+            cont_profs["E_CLD"],
+            cont_profs["FASTTEMP"],
         )
 
         jCLD0 = np.interp(np.log(cont_profs["wave0"]["CLD"]), logWaveMod, jCLD)
@@ -723,11 +743,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None):
             extCOO = np.ones(waveMod.size)
 
         # Again skipping if size(E_COO) = 0 condition
-        jCOO_0 = grain_totemissivity(
+        jCOO_0 = dust_emissivity(
+            model_cache,
+            "COO",
             waveMod,
             p["COO_TMP"],
-            E_T=cont_profs["E_COO"],
-            FASTTEMP=cont_profs["FASTTEMP"],
+            cont_profs["E_COO"],
+            cont_profs["FASTTEMP"],
         )
 
         jCOO = extCOO * jCOO_0
@@ -764,11 +786,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None):
             extWRM = np.ones(waveMod.size)
 
         # Skipping the size 0 condition again
-        jWRM_0 = grain_totemissivity(
+        jWRM_0 = dust_emissivity(
+            model_cache,
+            "WRM",
             waveMod,
             p["WRM_TMP"],
-            E_T=cont_profs["E_WRM"],
-            FASTTEMP=cont_profs["FASTTEMP"],
+            cont_profs["E_WRM"],
+            cont_profs["FASTTEMP"],
         )
 
         jWRM = extWRM * jWRM_0
@@ -805,11 +829,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None):
             extHOT = np.ones(waveMod.size)
 
         # Skipping the size 0 condition again
-        jHOT_0 = grain_totemissivity(
+        jHOT_0 = dust_emissivity(
+            model_cache,
+            "HOT",
             waveMod,
             p["HOT_TMP"],
-            E_T=cont_profs["E_HOT"],
-            FASTTEMP=cont_profs["FASTTEMP"],
+            cont_profs["E_HOT"],
+            cont_profs["FASTTEMP"],
         )
 
         jHOT = extHOT * jHOT_0

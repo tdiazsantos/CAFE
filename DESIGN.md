@@ -180,6 +180,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
       - **Spectral error floor:** `chisquare` gets the uncertainties sqrt(unc² + (f·F)²), with F the observed flux and f = `SPEC_UNC_FLOOR`. `check_fit_pars` and the products keep the quoted uncertainties.
         - The parameters' uncertainties come from the fit (lmfit's `scale_covar=True`), so they reflect the floored χ²: the parcube's `STDERR` and `check_fit_pars`' relative-error tests (`REL_ERR_*`). Only its 0.5σ peak test uses the quoted spectral errors.
       - **Photometric weights:** each photometric point's χ² term is multiplied by R₀·Δλ/λ, computed once per fit.
+      - **Model cache:** `cafe_grinder` keeps a cache for one fit (all its attempts), passed through `chisquare` to `get_model_fluxes`. Each dust component's emissivity (`dust_emissivity`) is reused while the component's temperature is the same to the bit, so the fit is bit-identical to one that computes it every time. Callers without the cache (the products, `comps=True`) compute every part.
         - R₀ comes from the spectral sampling: the mean wavelength times half the number of channels, over the wavelength range (2 channels per resolution element): one value for the whole spectrum, whatever the local sampling.
         - Δλ is the point's width, so a point weighs as many spectral elements as fit in the range it samples, whatever its neighbours.
       - `check_fit_pars` then accepts the fit or asks for a refit.
@@ -236,6 +237,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    - `make_profcube` calls `get_model_fluxes` once per profile and spaxel (10 profiles for the continuum cube).
    - The neighbour initialisation creates a dependency between spaxels. Any parallel scheme must either keep each spaxel's initialisation source, or count as a change in results.
    - `least_squares` estimates the Jacobian numerically, so the cost is about (npar+1) evaluations of `get_model_fluxes` per iteration, times the number of refit loops.
+     - In a Jacobian each evaluation moves one parameter, so most of them reuse the cached dust emissivities.
    - The end point moves with rounding-level input differences. The cube-fit baseline in HISTORY.md measures this spread for two runs, R1 and R2.
 
 ## CRETA extraction and stitching
