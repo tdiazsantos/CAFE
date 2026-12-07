@@ -206,6 +206,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **First steps (2026-12-04):** the M4 baseline rerun with the current code (test record below), and candidates for the benchmark cube.
 - **`init_feats`' continuum windows (2026-12-05, `ea1f922`):** each side ends before the first channel within 2 FWHM of another candidate line, so it never passes a neighbour; a side of fewer than 2 channels is not used, and a line with no usable side is not measured. In R1, [Mg VII] 5.503 µm is fitted again (test record below).
 - **CRETA's grid extraction gets the single extraction's options (2026-12-05 to 2026-12-07, `0b023a1`):** per-instrument centring, `nirspec_offset`, `stitch_check` per spaxel and the centring record, with the code shared between the two extractions (test record below).
+- **Model cache, step 1 (2026-12-07, `bec0508`):** the dust emissivities cached within a fit; the fits stay bit-identical (test record below).
 - **Benchmark cube, reference run and profile (2026-12-07):** the cube made with `stitch_check = False`; `fit_cube` converges in all 25 spaxels in 35 min, almost all of it in the model evaluations of the fits (test record below).
 
 ## Bugs
@@ -1861,6 +1862,11 @@ cd /Users/tanio/pywork/cafe_work/tests/init_feats && env PYTHONDONTWRITEBYTECODE
   - **Dust temperatures out of order in 8 spaxels,** every component with flux: (1, 1), (3, 3), (1, 3) and (3, 1), the four diagonal neighbours of the centre, end with HOT_TMP at its lower bound (200 K) and WRM_TMP above it (220–550 K), COO 61–69 K; the four corners (0, 0), (4, 0), (0, 4) and (4, 4) end with COO_TMP above WRM_TMP (COO 65–76 K, WRM 37–61 K; HOT 524–1521 K).
   - **Profile** (the central spaxel's `fit_cube` alone under cProfile, 171 s; 162 s without it): 98% in lmfit's minimize, which made 11,909 model evaluations for 127 free parameters, nearly all for the finite-difference Jacobian. `get_model_fluxes` takes 83%; within it `grain_totemissivity` 40% (3 calls per model), `drude_prof` 11%, `gauss_prof` 10%, `np.interp` 9%. The SVD in the optimiser takes 11%. The parameter object, the continuum profiles and the table reading take under 3% together.
 
+- **Model cache, steps 0 and 1 (2026-12-07, my approval; step 1 is `bec0508`, run on `92d4b4a` with the change in the working tree; starlight).** Exact equality, no tolerance: every minimize call (number, nfev, χ², stop message), the reported parameters (value, stderr, vary) and every data array of the products (parameter and continuum cubes, line and PAH tables, the `.asdf`'s cafefit tree). Setups: R1 and R2 as in the baseline rerun above; PHOT, GOALS region 1 (M5's MAST extraction, z = 0.0163) with its HST/ALMA photometry with widths (`tests/M5/goals_fits_phot_widths/`), `inpars_jwst_nirspec-miri_AGN+phot.ini`, `photometry_opt.cafe`; the benchmark cube with `cubemod`. Folder `tests/M6/model_cache/`.
+  - **Step 0:** two fits of each single setup with `92d4b4a` (a `git archive` copy) are identical. The cube's reference is the reference run above (`e13be57`, the same CAFE code).
+  - **Step 1, the dust emissivities cached within a fit:** R1, R2, PHOT and the 25-spaxel cube are identical to the references.
+  - **Times:** fit_spec R1 91 s and 107 s → 73 s, R2 50 s and 39 s → 33 s, PHOT 923 s and 874 s → 488 s (it fits four dust components). The cube took 2,533 s against the reference's 2,121 s, but the reference ran on an idle starlight and step 1 beside eight other jobs on its 8 physical cores (load about 9.5), so these cube times are not comparable; the single fits also ran under that load.
+
 #### Commands
 
 **M6 tests** (work folder; the commands on starlight run from `~/cafe_work/`, those on the Mac from `/Users/tanio/pywork/cafe_work/`)
@@ -1891,4 +1897,8 @@ cd tests/M6/benchmark && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/S
 cd ~/cafe_work/tests/M6/reference_run && nohup setsid ./run.sh reference e13be57 > /dev/null 2>&1 < /dev/null &   # starlight: the reference run (and ./run.sh profile e13be57, the central spaxel under cProfile); m6_cube_fit.py <checkout> <commit> <mode>
 cd tests/M6/reference_run && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python summarise.py reference > logs/summary_reference.txt   # Mac: per spaxel and in total
 cd tests/M6/reference_run && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python profile_shares.py > logs/profile_shares.txt   # Mac: the profile's shares
+cd tests/M6/model_cache && mkdir -p checkout_92d4b4a && (cd /Users/tanio/Sync/pywork/CAFE && git archive 92d4b4a CAFE) | tar -x -C checkout_92d4b4a   # Mac: the reference code
+cd ~/cafe_work/tests/M6/model_cache && nohup setsid ./run.sh ref1 $PWD/checkout_92d4b4a 92d4b4a R1 > /dev/null 2>&1 < /dev/null &   # starlight: one fit (labels ref1, ref2 with the reference code; step1 with $HOME/Sync/pywork/CAFE; setups R1, R2, PHOT)
+cd ~/cafe_work/tests/M6/reference_run && nohup setsid ./run.sh step1 92d4b4a+step1 > /dev/null 2>&1 < /dev/null &   # starlight: the benchmark cube with step 1
+cd tests/M6/model_cache && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python compare.py <folder A> <folder B>   # Mac: exact equality of two runs (single fits or cubes)
 ```
