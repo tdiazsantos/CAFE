@@ -64,6 +64,12 @@ The records of finished work and its tests, the bugs and each milestone's summar
   - the cal files, which my MAST downloads don't include (checked for W2246, 2026-11-24);
   - jwst ≥ 3.0.0 (env `cafe-jwst`). There, `adaptive_trace_model` is off by default and runs in calwebb_spec3 before cube_build; its oversampling factor is `oversample`.
 
+### M9 — Dust attenuation chosen by the user (added 2026-12-07)
+
+- Let the user change the dust attenuation, either through a file that modifies Draine's silicate cross sections (as `ohmc_scale.txt` does for OHMc) or by adding another grain model.
+- **The change applies consistently to both attenuation and emission** (2026-12-07, my decision), as OHMc's does now.
+- Not planned yet.
+
 ### CRETA aperture-correction path (separate item, not a milestone)
 
 - G10, G11 and G11's two related problems (see "GOALS bugs found after M2"): fixed and tested end to end together once CRETA's PSF cubes are found, not with stand-in PSFs.
