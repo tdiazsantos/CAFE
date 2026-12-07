@@ -221,7 +221,10 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    2. **`get_fit_sequence(image, sorting_seq=pattern)`** returns:
       - `ind_seq`: the order in which spaxels are fitted, as (y, x);
       - `ref_ind_seq`: for each spaxel, the already-fitted neighbour (within 1.5 px, highest "SNR") that initialises it.
-      - The modes are `'snr'` and `'spiral'`; any other raises an error. `'spiral'` walks a square spiral around the brightest spaxel as if the grid had no edges (legs of 1, 1, 2, 2, … spaxels east, south, west and north), skips positions outside the grid and stops once it has reached every spaxel; masked spaxels are then dropped and each spaxel's initialising neighbour chosen as in `'snr'`.
+      - The modes are `'snr'` (by "SNR") and three patterns from the brightest spaxel, which cover every spaxel of the grid and then pass their order to `'snr'` to drop the masked spaxels and choose the initialising neighbours; any other mode raises an error. Directions are in grid terms, with the grid displayed with x to the right and y up:
+        - `'squared_spiral'`: a square spiral as if the grid had no edges, legs of 1, 1, 2, 2, … spaxels towards +y, +x, −y and −x (clockwise), skipping positions outside the grid;
+        - `'distance'`: by exact distance from the start, then by angle (from +y, clockwise);
+        - `'round_spiral'`: by annulus (distance rounded to the nearest whole spaxel), outwards, then by angle.
    3. The parcube is created with all possible parameters (`CAFE_cube_generator.make_parcube`).
    4. **The spaxel loop is strictly sequential.** For each spaxel:
       - `mask_spec` gets its spectrum;

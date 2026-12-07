@@ -68,15 +68,15 @@ def get_fit_sequence(image, snr_ind_seq=None, sorting_seq='snr', neighbor_dist=1
             return (ind_seq[0],ind_seq[1]), param_ind_seq['parini_spx_ind'].astype(int) # (y,x)
         
         
-        elif sorting_seq == 'spiral':
-            print('Spiral sequence selected')
+        elif sorting_seq == 'squared_spiral':
+            print('Squared spiral sequence selected')
             
-            # Square spiral around the brightest spaxel, as if the image had no edges: legs of 1, 1, 2, 2, 3, 3, ... steps east,
-            # south, west and north in turn (y grows southwards), skipping positions outside the image, until every spaxel of
-            # the image has been reached
+            # Square spiral around the brightest spaxel, as if the image had no edges: legs of 1, 1, 2, 2, 3, 3, ... steps towards
+            # +y, +x, -y and -x in turn (clockwise as the image is displayed with x to the right and y up), skipping positions
+            # outside the image, until every spaxel of the image has been reached
             y, x = snr_ind_seq[0][0], snr_ind_seq[1][0]
             spiral_y, spiral_x = [y], [x]
-            step_directions = [(0, 1), (1, 0), (0, -1), (-1, 0)] # (dy, dx) of a step east, south, west and north
+            step_directions = [(1, 0), (0, 1), (-1, 0), (0, -1)] # (dy, dx) of a step towards +y, +x, -y and -x
             leg_number = 0
             while len(spiral_y) < snr_image.size:
                 dy, dx = step_directions[leg_number % 4]
@@ -90,8 +90,25 @@ def get_fit_sequence(image, snr_ind_seq=None, sorting_seq='snr', neighbor_dist=1
             # Now call the sequencer to trim masked spaxels and assign initial spaxels based on SNR
             return get_fit_sequence(image, snr_ind_seq=(np.array(spiral_y), np.array(spiral_x)), sorting_seq='snr', neighbor_dist=neighbor_dist, verbose=False, **kwargs)
 
+        elif sorting_seq in ('distance', 'round_spiral'):
+            # Every spaxel's offset from the brightest spaxel, and its angle from +y, clockwise as the image is displayed with x
+            # to the right and y up
+            dy, dx = np.indices(snr_image.shape).reshape(2, -1) - np.array([[snr_ind_seq[0][0]], [snr_ind_seq[1][0]]])
+            angle_from_y = np.mod(np.arctan2(dx, dy), 2*np.pi)
+            if sorting_seq == 'distance':
+                print('Distance sequence selected')
+                # By distance (its exact square), then by angle
+                pattern_order = np.lexsort((angle_from_y, dy**2 + dx**2))
+            else:
+                print('Round spiral sequence selected')
+                # By annulus (the distance rounded to the nearest whole spaxel), then by angle
+                pattern_order = np.lexsort((angle_from_y, np.rint(np.hypot(dy, dx))))
+            
+            # Now call the sequencer to trim masked spaxels and assign initial spaxels based on SNR
+            return get_fit_sequence(image, snr_ind_seq=np.unravel_index(pattern_order, snr_image.shape), sorting_seq='snr', neighbor_dist=neighbor_dist, verbose=False, **kwargs)
+
         else:
-            raise ValueError(f"Unknown sorting_seq {sorting_seq!r}; use 'snr' or 'spiral'")
+            raise ValueError(f"Unknown sorting_seq {sorting_seq!r}; use 'snr', 'squared_spiral', 'distance' or 'round_spiral'")
 
 
 
