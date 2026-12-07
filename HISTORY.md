@@ -208,6 +208,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **CRETA's grid extraction gets the single extraction's options (2026-12-05 to 2026-12-07, `0b023a1`):** per-instrument centring, `nirspec_offset`, `stitch_check` per spaxel and the centring record, with the code shared between the two extractions (test record below).
 - **Model cache, step 1 (2026-12-07, `bec0508`):** the dust emissivities cached within a fit; the fits stay bit-identical (test record below).
 - **G19 fixed (2026-12-07, `dd342c8`):** `Draine_Or_OHMc = 'Draine'` stopped CAFE (Bugs).
+- **G20 fixed (2026-12-07, `2696a0a`):** `get_fit_sequence`'s 'spiral' order could fit spaxels twice and leave others out (Bugs).
 - **Model cache, step 2, not merged (2026-12-07):** every part of the model cached within a fit through one generic mechanism, `fit_cached`; the fits stay bit-identical, and the benchmark cube fits 1.86× faster than with step 1 alone (test record below). Not adopted, since it makes `get_model_fluxes` too hard to follow for its gain; it is an option under the brief's "Later".
 - **Benchmark cube, reference run and profile (2026-12-07):** the cube made with `stitch_check = False`; `fit_cube` converges in all 25 spaxels in 35 min, almost all of it in the model evaluations of the fits (test record below).
 
@@ -243,6 +244,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | G17 | `read_phot` stops on a photometry file with a single point | fixed 2026-11-25 | `71ae6e1` | — |
 | G18 | The single extraction's "contains all NaNs" warning tests one plane per band | open; logged 2026-11-27 | — | M7 (clean-up) |
 | G19 | Any `Draine_Or_OHMc` other than `'OHMc'` stops CAFE | fixed 2026-12-07 | `dd342c8` | — |
+| G20 | The 'spiral' fitting sequence could fit spaxels twice and leave others out | fixed 2026-12-07 | `2696a0a` | — |
 
 ### M2 bug list
 
@@ -371,6 +373,14 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
     - before: building the starting model stops with that `ValueError`;
     - after: the starting model builds, and the fit on starlight runs to the end (2 minimize calls, 27 s; χ² 286,891 against 288,051 with OHMc; COO 37.4 K < WRM 60.2 K < HOT 562 K).
   - *(Fixed on `dev` 2026-12-07, commit `dd342c8`. No PR to GOALS.)*
+- **G20: the 'spiral' fitting sequence could fit spaxels twice and leave others out** (logged 2026-12-07; my report).
+  - `get_fit_sequence` (`get_fit_sequence.py:71–107` at `1453e16`) walked a spiral from the brightest spaxel only until a straight step left the image, then passed on the whole array of spaxel indices: the spiral's positions followed by the leftover entries of the SNR order, which could repeat the spiral's spaxels and leave others out. Its length check compared that array with the image size and could never fail. An unknown `sorting_seq` returned None, which `fit_cube` then failed to unpack.
+  - Same code in GOALS `master` (`ca10c84`, `get_fit_sequence.py:71–107`).
+  - Fix: the spiral continues as if the grid had no edges, skipping positions outside it, until it has reached every spaxel; only its order goes to the 'snr' step, which drops masked spaxels and picks each spaxel's initialising neighbour. An unknown `sorting_seq` raises an error.
+  - Failing case and test (`tests/M6/fit_sequence/`, work folder, no fit), on synthetic 5 × 5 images and the benchmark cube:
+    - before: with the brightest spaxel off-centre, the 'spiral' sequence had 25 entries but 22 distinct spaxels (3 fitted twice, 3 never); an unknown mode gave a `TypeError`;
+    - after: every spaxel once, each initialised by a neighbour fitted earlier; the order equals a spiral traced by hand; the benchmark cube's 'snr' and 'spiral' orders and initialising neighbours are unchanged; an unknown mode raises an error naming it.
+  - *(Fixed on `dev` 2026-12-07, commit `2696a0a`. No PR to GOALS.)*
 - **G13: `save_asdf` uses an undefined `self`** (logged 2026-11-15; found by the static name check). `cafe_io.save_asdf(cafe, …)` writes to `self.cafe_dir + "output/last_unnamed_cafefit.asdf"` when `file_name` is None (`cafe_io.py:1138`, GOALS code, 2023), so that call raises a `NameError`; it would also write into the repo's `CAFE/output/`. `save_products` always passes `file_name`, so the normal workflow is not affected. Not fixed.
 - **G12: the single extraction's metadata records the background annulus from the keywords** (logged 2026-11-15; found by reading). `meta_dict` (`creta.py:351–353` at `8177bb6`) takes `bkg_r_in` and `bkg_an_w` from the keywords `r_ann_in` and `ann_width` (default `None`), not from the parameter file's values (`r_in`, `width`). Metadata only.
   - Failing case (real single extraction, `single_all_bkgmeta.txt` = `single_all.txt` with `r_ann_in = 0.8`, `ann_width = 0.3`, background subtraction off; on `eb89a4f`): the metadata string in the `.fits` table header records `'bkg_r_in': None, 'bkg_an_w': None`.
