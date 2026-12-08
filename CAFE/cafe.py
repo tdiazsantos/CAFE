@@ -7,6 +7,11 @@ from specutils import Spectrum1D, SpectrumList
 from astropy.nddata import StdDevUncertainty
 import lmfit as lm # https://dx.doi.org/10.5281/zenodo.11813
 import time, datetime
+import concurrent.futures
+import multiprocessing
+import sys
+import types
+import threadpoolctl
 import warnings
 import astropy.units as u
 from astropy import constants as const
@@ -21,7 +26,7 @@ import CAFE
 from CAFE.cafe_io import *
 from CAFE.cafe_lib import *
 from CAFE.cafe_helper import *
-from CAFE.get_fit_sequence import get_fit_sequence
+from CAFE.get_fit_sequence import get_fit_sequence, fitting_levels
 
 cafeio = cafe_io()
 
@@ -44,7 +49,6 @@ def cafe_grinder(self, params, spec, phot):
 
     ### Read in global fit settings
     ftol = self.inopts['FIT OPTIONS']['FTOL']
-    nproc = self.inopts['FIT OPTIONS']['NPROC']
     # The fit runs on the data divided by the spectrum's median |flux|, with the line and PAH peaks and the continuum reference
     # fluxes scaled to match, so that it does not depend on the source's flux level. Peaks and reference fluxes are scaled back after it
     spec_norm_factor = np.nanmedian(np.abs(spec['flux']))
@@ -134,6 +138,23 @@ def cafe_grinder(self, params, spec, phot):
     return result
 
 
+# What a process of fit_cube's pool fits spaxels with, set once in each process: the cube's data and init_parcube
+pool_cube, pool_init_parcube = None, False
+
+
+def prepare_pool_process(cube, init_parcube):
+    """Prepare a process of fit_cube's pool: one BLAS thread, as the processes share the cores; each message written out as it
+    is printed; and the cube's data and init_parcube"""
+    global pool_cube, pool_init_parcube
+    threadpoolctl.threadpool_limits(1, user_api='blas')
+    sys.stdout.reconfigure(line_buffering=True)
+    pool_cube, pool_init_parcube = cube, init_parcube
+
+
+def fit_pool_spaxel(spaxel, parent, parcube, inparfile, optfile, force_all_lines, spaxel_number, n_spaxels):
+    return pool_cube.fit_spaxel(spaxel, parent, parcube, inparfile, optfile, force_all_lines, pool_init_parcube, spaxel_number, n_spaxels)
+
+
 
 
 class cubemod:
@@ -213,9 +234,13 @@ class cubemod:
                  init_parcube=False,
                  cont_profs=None,
                  force_all_lines=False,
-                 pattern='snr'):
+                 pattern='snr',
+                 ncores=max(1, os.cpu_count() // 2)):
         """
         Main function setting up the parameters and profiles for cafe_grinder()
+
+        ncores: the number of processes fitting spaxels at the same time; by default, half of the computer's cores.
+        With 1, the spaxels are fitted one after another
         """
         
         cube = self.cube
@@ -270,69 +295,46 @@ class cubemod:
         # ### FIXME - RA/DEC/Spaxel info should go here, once we have a spectrum format that uses it
         
         start_cube = time.time()
-        spax = 1
-        for snr_ind in zip(ind_seq[0], ind_seq[1]): # (y,x)
-
-            wave, flux, flux_unc, bandname, mask = mask_spec(self, x=snr_ind[1], y=snr_ind[0])
-            weight = 1./flux_unc**2
-
-            if np.isnan(flux).any():
-                #ipdb.set_trace()
-                raise ValueError('Some of the flux values in the spectrum are NaN, which should not happen')
-            
-            spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
-            spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc, 'weight':weight}
-            
-            print('##############################################################################################################')
-            print('Regenerating parameter object for current spaxel:',np.flip(snr_ind), '(', spax, '/', len(ind_seq[0]), ')')        
-            param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname)
-            init_params = param_gen.make_parobj(force_all=force_all_lines)
-            
-            print('Regenerating continuum profiles')
-            prof_gen = CAFE_prof_generator(spec, inparfile, optfile, None, cafe_path=self.cafe_dir)
-            self.cont_profs = prof_gen.make_cont_profs()
-            
-            #if spax == 1:
-            #    if 'AGN' in inparfile: inparfile.replace('AGN', 'SB')
-            
-            # If it's not the first spaxel
-            if snr_ind != (ind_seq[0][0], ind_seq[1][0]):
-                print('Current spaxel',np.flip(snr_ind), 'will be initialized with results from spaxel',
-                      np.flip((ref_ind_seq[0,snr_ind[0],snr_ind[1]], ref_ind_seq[1,snr_ind[0],snr_ind[1]])))#,
-                #      'and set to a SB inppar file')
-                #
-                #self.inpar_fns[snr_ind[0], snr_ind[1]] = inparfile  # (y,x)
-
-                # We inject the common params in the parameter cube of the reference (fitted) spaxel
-                # assigned for the initialization of the current spaxel to the current spaxel params
-                cube_params = parcube2parobj(parcube, 
-                                             ref_ind_seq[1,snr_ind[0],snr_ind[1]],
-                                             ref_ind_seq[0,snr_ind[0],snr_ind[1]],
-                                             init_parobj=init_params) # indexation is (x=1,y=0)
-                
-                # The params file is regenerated but with the VARY, LIMS and ARG reset based on the new VALUES injected
-                params = param_gen.make_parobj(parobj_update=cube_params, get_all=True, init_parobj=init_params)
-
-            else:
-                if init_parcube is not False:
-                    print('The params will be set to the parameters of the parcube provided for initialization')
-                    cube_params = parcube2parobj(init_parcube, init_parobj=init_params)
-                    params = param_gen.make_parobj(parobj_update=cube_params, get_all=True, init_parobj=init_params)
-                else:
-                    params = init_params
-
-
-            unfixed_params = [True if params[par].vary == True else False for par in params.keys()]
-            print('Fitting',unfixed_params.count(True), 'unfixed parameters, out of the', len(params), 'defined in the parameter object')
-            # Fit the spectrum
-            result = cafe_grinder(self, params, spec_dict, None)
-            print('The VGRAD of the current spaxel is:',result.params['VGRAD'].value, '[km/s]')
-
-            # Inject the result into the parameter cube
-            parcube = parobj2parcube(result.params, parcube, snr_ind[1], snr_ind[0]) # indexation is (x,y)
-
-            spax += 1
-            
+        spaxel_sequence = list(zip(ind_seq[0], ind_seq[1])) # (y,x), in fitting order
+        parents = {spaxel: (ref_ind_seq[0, spaxel[0], spaxel[1]], ref_ind_seq[1, spaxel[0], spaxel[1]]) for spaxel in spaxel_sequence}
+        if ncores == 1:
+            for spaxel_number, spaxel in enumerate(spaxel_sequence, start=1):
+                params = self.fit_spaxel(spaxel, parents[spaxel], parcube, inparfile, optfile, force_all_lines, init_parcube, spaxel_number, len(spaxel_sequence))
+                parcube = parobj2parcube(params, parcube, spaxel[1], spaxel[0]) # indexation is (x,y)
+        else:
+            # Each process gets once the cube's data that fitting a spaxel uses, and init_parcube's data, without open files
+            pool_cube = cubemod(self.cafe_dir)
+            for attribute_name in ('waves', 'fluxes', 'flux_uncs', 'masks', 'bandnames', 'z', 'inpars', 'inopts'):
+                setattr(pool_cube, attribute_name, getattr(self, attribute_name))
+            pool_init_parcube = init_parcube if init_parcube is False else fits.HDUList(
+                [type(hdu)(data=None if hdu.data is None else np.array(hdu.data), header=hdu.header.copy()) for hdu in init_parcube])
+            # The processes start, as the pool needs them, as new interpreters that import CAFE but never the user's script or
+            # notebook: __main__ is an empty module while the spaxels are fitted
+            pool = concurrent.futures.ProcessPoolExecutor(ncores, mp_context=multiprocessing.get_context('spawn'),
+                                                          initializer=prepare_pool_process, initargs=(pool_cube, pool_init_parcube))
+            user_main = sys.modules['__main__']
+            sys.modules['__main__'] = types.ModuleType('__main__')
+            try:
+                # The levels are fitted one after another, and the spaxels of a level at the same time. A process that ends
+                # during the fit, for example when memory runs out, stops it with BrokenProcessPool
+                for level_spaxels in fitting_levels(ind_seq, ref_ind_seq):
+                    level_fits = {pool.submit(fit_pool_spaxel, spaxel, parents[spaxel], parcube, inparfile, optfile, force_all_lines,
+                                              spaxel_sequence.index(spaxel) + 1, len(spaxel_sequence)): spaxel for spaxel in level_spaxels}
+                    # The results as they come, so that an error in any spaxel stops the fit at once; the parcube is written
+                    # once the level is done, in fitting order
+                    level_params = {level_fits[spaxel_fit]: spaxel_fit.result() for spaxel_fit in concurrent.futures.as_completed(level_fits)}
+                    for spaxel in level_spaxels:
+                        parcube = parobj2parcube(level_params[spaxel], parcube, spaxel[1], spaxel[0]) # indexation is (x,y)
+            except BaseException:
+                # When the fit stops before its end (an error, a lost process, an interrupt), the processes stop at once,
+                # instead of fitting first every spaxel already submitted
+                for process in pool._processes.values():
+                    process.terminate()
+                raise
+            finally:
+                sys.modules['__main__'] = user_main
+                pool.shutdown()
+        
         self.parcube = parcube
         
         end_cube = time.time()
@@ -354,6 +356,60 @@ class cubemod:
         #cafeio.save_asdf(self, x=ind_seq[1][0], y=ind_seq[0][0], file_name=self.parcube_dir+self.result_file_name+'_cafefit')
                 
         return self
+
+
+    def fit_spaxel(self, spaxel, parent, parcube, inparfile, optfile, force_all_lines, init_parcube, spaxel_number, n_spaxels):
+        """
+        Fit one spaxel (y,x), starting from its parent's fit in parcube or, if it is its own parent (a starting spaxel), from
+        the inpars file with its lines and PAHs estimated from its own spectrum (or from init_parcube when given). Returns the
+        fitted parameters
+        """
+
+        wave, flux, flux_unc, bandname, mask = mask_spec(self, x=spaxel[1], y=spaxel[0])
+        weight = 1./flux_unc**2
+
+        if np.isnan(flux).any():
+            raise ValueError('Some of the flux values in the spectrum are NaN, which should not happen')
+        
+        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc, 'weight':weight}
+        
+        print('##############################################################################################################')
+        print('Regenerating parameter object for current spaxel:',np.flip(spaxel), '(', spaxel_number, '/', n_spaxels, ')')        
+        param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname)
+        init_params = param_gen.make_parobj(force_all=force_all_lines)
+        
+        print('Regenerating continuum profiles')
+        prof_gen = CAFE_prof_generator(spec, inparfile, optfile, None, cafe_path=self.cafe_dir)
+        self.cont_profs = prof_gen.make_cont_profs()
+        
+        # If it's not a starting spaxel
+        if parent != spaxel:
+            print('Current spaxel',np.flip(spaxel), 'will be initialized with results from spaxel', np.flip(parent))
+
+            # We inject the common params in the parameter cube of the reference (fitted) spaxel
+            # assigned for the initialization of the current spaxel to the current spaxel params
+            cube_params = parcube2parobj(parcube, parent[1], parent[0], init_parobj=init_params) # indexation is (x=1,y=0)
+            
+            # The params file is regenerated but with the VARY, LIMS and ARG reset based on the new VALUES injected
+            params = param_gen.make_parobj(parobj_update=cube_params, get_all=True, init_parobj=init_params)
+
+        else:
+            if init_parcube is not False:
+                print('The params will be set to the parameters of the parcube provided for initialization')
+                cube_params = parcube2parobj(init_parcube, init_parobj=init_params)
+                params = param_gen.make_parobj(parobj_update=cube_params, get_all=True, init_parobj=init_params)
+            else:
+                params = init_params
+
+
+        unfixed_params = [True if params[par].vary == True else False for par in params.keys()]
+        print('Fitting',unfixed_params.count(True), 'unfixed parameters, out of the', len(params), 'defined in the parameter object')
+        # Fit the spectrum
+        result = cafe_grinder(self, params, spec_dict, None)
+        print('The VGRAD of the current spaxel is:',result.params['VGRAD'].value, '[km/s]')
+
+        return result.params
 
 
     def make_map(self, parname, map_dir=''):

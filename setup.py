@@ -27,6 +27,7 @@ setup(
         'photutils>=1.5.0',
         'scipy>=1.7.3',
         'specutils>1.7.0',
+        'threadpoolctl>=3.0.0',
         'ipykernel>6.9.1'
     ]
 )

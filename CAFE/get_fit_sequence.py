@@ -4,6 +4,17 @@ import numpy as np
 import numpy.ma as ma
 #import ipdb
 
+def fitting_levels(ind_seq, ref_ind_seq):
+    """The spaxels (y,x) by fitting level, from get_fit_sequence's fitting order (ind_seq) and parents (ref_ind_seq) alone:
+    level 1 holds the starting spaxels (their own parents), each later level the spaxels whose parent is in the level before,
+    each level in fitting order"""
+    spaxel_levels = {}
+    for spaxel in zip(ind_seq[0], ind_seq[1]):
+        parent = (ref_ind_seq[0, spaxel[0], spaxel[1]], ref_ind_seq[1, spaxel[0], spaxel[1]])
+        spaxel_levels[spaxel] = 1 if parent == spaxel else spaxel_levels[parent] + 1
+    return [[spaxel for spaxel in spaxel_levels if spaxel_levels[spaxel] == level] for level in range(1, max(spaxel_levels.values()) + 1)]
+
+
 def get_fit_sequence(image, snr_ind_seq=None, sorting_seq='snr', neighbor_dist=1.5, verbose=True, **kwargs):
         
         if verbose == True: print('Generating fitting sequence. Mode:',sorting_seq)

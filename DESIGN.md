@@ -101,7 +101,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 
 **inopts (`.cafe`)** has these sections:
 - `[PATHS]`
-- `[FIT OPTIONS]`: `FTOL`, `SPEC_UNC_FLOOR`, `NPROC`, `FIT_CHK`, `MAX_LOOPS`, …
+- `[FIT OPTIONS]`: `FTOL`, `SPEC_UNC_FLOOR`, `FIT_CHK`, `MAX_LOOPS`, …
   - `SPEC_UNC_FLOOR` is the spectral error floor, as a fraction of the observed flux: 0.01 in the three shipped opt files, and 0.01 for opt files without it; 0 for none.
 - `[SWITCHES]`
   - `Orion_H2O = True` would stop the fit. It makes `cafe_helper.py` load `ICE3_TAU`'s profile from `tables/opacity/ice_opacity_idl_orion.txt`, which does not exist; `opacity/` holds `ice_opacity_orion_3um.txt` and `orion_3umfeat_raw.txt` instead. The switch is False in the three shipped opt files.
@@ -216,7 +216,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 1. **`read_cube`**
    - Reads a CRETA cube (`cafe_io.read_cretacube`). Wavelengths must be in µm.
    - Trims overlaps and moves to the rest frame, as in 1D.
-2. **`fit_cube(inparfile, optfile, output_path, init_parcube, force_all_lines, pattern)`**
+2. **`fit_cube(inparfile, optfile, output_path, init_parcube, force_all_lines, pattern, ncores)`**
    1. **"SNR" image** = `nansum(fluxes)`, the flux summed over all channels: a flux sum used as the SNR proxy, not an SNR (#6). It favours bright spaxels over high-S/N ones.
    2. **`get_fit_sequence(image, sorting_seq=pattern)`** returns:
       - `ind_seq`: the order in which spaxels are fitted, as (y, x);
@@ -226,19 +226,26 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
         - `'distance'`: by exact distance from the start, then by angle (from +y, clockwise);
         - `'round_spiral'`: by annulus (distance rounded to the nearest whole spaxel), outwards, then by angle.
    3. The parcube is created with all possible parameters (`CAFE_cube_generator.make_parcube`).
-   4. **The spaxel loop is strictly sequential.** For each spaxel:
-      - `mask_spec` gets its spectrum;
-      - a new `CAFE_param_generator` runs `make_parobj`;
-      - a **new `CAFE_prof_generator` runs `make_cont_profs`, re-reading the tables and rebuilding every continuum profile**;
-      - if this is not the first spaxel, `parcube2parobj` takes the values of the reference spaxel and `make_parobj(parobj_update=…)` resets vary flags and limits around them;
-      - `cafe_grinder` fits it, normalised by that spaxel's own median |flux|, with the error floor;
-      - `parobj2parcube` stores the result.
+   4. **The spaxels are fitted by `fit_spaxel`**, and `parobj2parcube` stores each result in the parcube. The argument `ncores` sets how many processes fit spaxels at the same time; by default, half of the computer's cores (`os.cpu_count() // 2`, at least 1).
+      - **`ncores = 1`**: one after another, in the fitting order, in the calling process, without a process pool. BLAS uses the threads the environment gives it.
+      - **`ncores > 1`**: by levels, with a pool of `ncores` processes (`concurrent.futures.ProcessPoolExecutor`). Level 1 holds the starting spaxels (their own parents); each later level, the spaxels whose parent is in the level before. The levels are fitted one after another, and the spaxels of a level at the same time.
+        - The levels come from `get_fit_sequence`'s order and parents alone, so every pattern works, with any number of starting spaxels.
+        - The processes are spawned on every platform, when the pool first needs them, as new interpreters that import CAFE but never the user's script or notebook: `__main__` is replaced by an empty module while the spaxels are fitted, so a script needs no `if __name__ == '__main__':` guard.
+        - Each process gets once, through the pool's initializer (`prepare_pool_process`), a new cube object with only the data a spaxel's fit uses (wavelengths, fluxes, errors, masks, band names, `z`, inpars and options) and an in-memory copy of `init_parcube`, since nothing sent to a spawned process may hold an open file. The initializer also limits the process to one BLAS thread with `threadpoolctl`, as the processes share the cores, and makes its standard output line-buffered, so that each message reaches the notebook or the log as it is printed. Each task gets the parcube as it was at the level's start and returns the fitted parameters; they are taken as they come, and written into the parcube once the level is done, in fitting order.
+        - An error in any spaxel's fit stops the fit as soon as it comes. If a process ends during the fit, for example when memory runs out, the pool breaks and the fit stops with `BrokenProcessPool`. Whenever the fit stops before its end (an error, a lost process, an interrupt), the remaining processes are terminated at once, since the pool would otherwise first fit every spaxel already submitted.
+        - Limitations: if the calling process is itself killed (not interrupted), its pool processes keep waiting for work and must be ended by hand. The processes start in the calling process's current folder with its `sys.path`, so a relative path to CAFE in `sys.path`, followed by a change of folder, keeps them from importing CAFE, and the fit stops with `BrokenProcessPool`.
+        - A spaxel's fit depends only on its spectrum, its parent's values in the parcube and the parameters' tie expressions, which the parcube keeps once for the whole cube and which are the same for every spaxel (inpars ties, Onion, line doublets). So the fits are the same as with `ncores = 1` and one BLAS thread. With more BLAS threads, the plain loop's fits may differ at the rounding level, if the thread count changes the order of BLAS's sums.
+      - For each spaxel, `fit_spaxel`:
+        - gets its spectrum with `mask_spec`;
+        - runs `make_parobj` with a new `CAFE_param_generator`;
+        - runs `make_cont_profs` with a **new `CAFE_prof_generator`, re-reading the tables and rebuilding every continuum profile**;
+        - if it is not a starting spaxel, takes its parent's values with `parcube2parobj`, and `make_parobj(parobj_update=…)` resets vary flags and limits around them; a starting spaxel starts from `init_parcube` when given, else from the inpars file with its lines and PAHs estimated from its own spectrum;
+        - fits it with `cafe_grinder`, normalised by the spaxel's own median |flux|, with the error floor.
    5. Writes the parcube FITS and the `_fitpars.ini` of the first (highest-"SNR") spaxel.
 3. **Facts relevant to performance:**
    - Tables are read and profiles rebuilt for every spaxel. Only `flux0`, the observed flux around the reference wavelengths, really depends on the spaxel.
-   - `NPROC` is read in `cafe_grinder` but never used (#15).
    - `make_profcube` calls `get_model_fluxes` once per profile and spaxel (10 profiles for the continuum cube).
-   - The neighbour initialisation creates a dependency between spaxels. Any parallel scheme must either keep each spaxel's initialisation source, or count as a change in results.
+   - The neighbour initialisation creates a dependency between spaxels: fitting by levels keeps each spaxel's initialisation source.
    - `least_squares` estimates the Jacobian numerically, so the cost is about (npar+1) evaluations of `get_model_fluxes` per iteration, times the number of refit loops.
      - In a Jacobian each evaluation moves one parameter, so most of them reuse the cached dust emissivities.
    - The end point moves with rounding-level input differences. The cube-fit baseline in HISTORY.md measures this spread for two runs, R1 and R2.
