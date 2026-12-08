@@ -41,11 +41,81 @@ def scale_peaks(params, scaling_factor):
             if par.stderr is not None:
                 par.stderr *= scaling_factor
 
-def cafe_grinder(self, params, spec, phot):
+def check_dust_order(params, wave, cont_profs, inpars, spaxel, file_name):
+    """
+    Warn when a fit ends with COO warmer than WRM, WRM warmer than HOT, or, while WRM has no flux, COO warmer than HOT, both
+    with flux; the warning names the spaxel (given as (y,x), printed as [x y]), or the spectrum's file when spaxel is None.
+    COO and WRM are relabelled when they are interchangeable (the same heating source, the same constraints in the inpars with
+    _FLX free in both, and no parameter expression involving either): their parameters swap, so that the model is the same
+    with COO the colder component. TMP, TAU, MIX and COV move with their stderr and vary flags, and _FLX is converted between
+    the two reference wavelengths, its stderr scaled with it; a value that would fall outside the bounds of the parameter it
+    moves to leaves the fit as it is. HOT is not relabelled
+    """
+    fit_label = f"spectrum {file_name}" if spaxel is None else f"spaxel [{spaxel[1]} {spaxel[0]}]"
+    with_flux = {comp_name: params[comp_name + '_FLX'].value > 0 for comp_name in ('COO', 'WRM', 'HOT')}
+
+    if with_flux['COO'] and with_flux['WRM'] and params['COO_TMP'].value > params['WRM_TMP'].value:
+        heating_sources, cont_inpars = inpars['COMPONENT SOURCE SEDs'], inpars['CONTINUA INITIAL VALUES AND OPTIONS']
+        # The same constraints in the inpars: each of TMP, TAU, MIX and COV free in both or fixed at the same value
+        same_constraints = all(
+            cont_inpars['COO_' + par_kind][1] == cont_inpars['WRM_' + par_kind][1] and (cont_inpars['COO_' + par_kind][1] or cont_inpars['COO_' + par_kind][0] == cont_inpars['WRM_' + par_kind][0])
+            for par_kind in ('TMP', 'TAU', 'MIX', 'COV'))
+        tied_names = [par.name for par in params.values() if par.expr and (par.name[:4] in ('COO_', 'WRM_') or 'COO_' in par.expr or 'WRM_' in par.expr)]
+        # What keeps COO and WRM from being relabelled, if anything
+        relabel_obstacles = []
+        if tied_names:
+            tied_obstacle = f"{', '.join(tied_names)} {'is' if len(tied_names) == 1 else 'are'} tied to them"
+            relabel_obstacles.append(tied_obstacle)
+        if heating_sources['SOURCE_COO'] != heating_sources['SOURCE_WRM']:
+            relabel_obstacles.append('they have different heating sources')
+        if not same_constraints:
+            relabel_obstacles.append('the inpars constrain them differently')
+        if not (cont_inpars['COO_FLX'][1] and cont_inpars['WRM_FLX'][1]):
+            relabel_obstacles.append('an _FLX is fixed in the inpars')
+        # Each parameter's new value, stderr and vary flag, from the other component; the _FLX value is the other component's flux
+        # at this component's reference wavelength, as a fraction of the observed flux there (flux0)
+        relabelled_pars = {}
+        if not relabel_obstacles:
+            comp_fluxes = get_model_fluxes(params, wave, cont_profs, comps=True)[0]
+            for comp_name, other_comp_name in (('COO', 'WRM'), ('WRM', 'COO')):
+                for par_kind in ('TMP', 'TAU', 'MIX', 'COV'):
+                    other_par = params[f'{other_comp_name}_{par_kind}']
+                    relabelled_pars[f'{comp_name}_{par_kind}'] = (other_par.value, other_par.stderr, other_par.vary)
+                other_flx = params[f'{other_comp_name}_FLX']
+                new_flx = (np.interp(np.log(cont_profs['wave0'][comp_name]), np.log(comp_fluxes['wave']), comp_fluxes['f' + other_comp_name])
+                           / cont_profs['flux0'][comp_name])
+                relabelled_pars[f'{comp_name}_FLX'] = (new_flx, None if other_flx.stderr is None else other_flx.stderr * new_flx / other_flx.value, other_flx.vary)
+            outside_bounds = [par_name for par_name, (value, _, _) in relabelled_pars.items() if not params[par_name].min <= value <= params[par_name].max]
+            if outside_bounds:
+                bounds_obstacle = f"a new value would fall outside the bounds of {', '.join(outside_bounds)}"
+                relabel_obstacles.append(bounds_obstacle)
+        if relabel_obstacles:
+            relabel_outcome = f"COO and WRM were not relabelled, since {' and '.join(relabel_obstacles)}."
+        else:
+            relabel_outcome = "COO and WRM were relabelled, so that COO is the colder component, with the same model."
+        coo_wrm_warning = (f"WARNING: {fit_label}: the fit ended with COO_TMP = {params['COO_TMP'].value:.1f} K above WRM_TMP = "
+                           f"{params['WRM_TMP'].value:.1f} K, which should not happen in principle. {relabel_outcome}")
+        print(coo_wrm_warning)
+        if not relabel_obstacles:
+            for par_name, (value, stderr, vary) in relabelled_pars.items():
+                params[par_name].set(value=value, vary=vary)
+                params[par_name].stderr = stderr
+
+    # HOT against WRM, or against COO while WRM has no flux
+    hot_neighbour = 'WRM' if with_flux['WRM'] else 'COO'
+    if with_flux[hot_neighbour] and with_flux['HOT'] and params[hot_neighbour + '_TMP'].value > params['HOT_TMP'].value:
+        hot_warning = (f"WARNING: {fit_label}: the fit ended with {hot_neighbour}_TMP = {params[hot_neighbour + '_TMP'].value:.1f} K above "
+                       f"HOT_TMP = {params['HOT_TMP'].value:.1f} K, which should not happen in principle. {hot_neighbour} and HOT can't be "
+                       f"relabelled, so the fit is kept as it is.")
+        print(hot_warning)
+
+
+def cafe_grinder(self, params, spec, phot, spaxel):
     """
     params [lmfit.parameter() object]: parameters of the model
     spec [dictionary]: spectrum/a to be fitted
     phot [dictionary]: photometry to be fitted
+    spaxel [tuple]: the cube spaxel (y,x) the spectrum comes from, or None
     """
 
     ### Read in global fit settings
@@ -135,6 +205,7 @@ def cafe_grinder(self, params, spec, phot):
 
     scale_peaks(result.params, spec_norm_factor)
     self.cont_profs['flux0'] = {comp_name: comp_flux0 * spec_norm_factor for comp_name, comp_flux0 in self.cont_profs['flux0'].items()}
+    check_dust_order(result.params, spec['wave'], self.cont_profs, self.inpars, spaxel, self.file_name)
 
     return result
 
@@ -312,7 +383,7 @@ class cubemod:
         else:
             # Each process gets once the cube's data that fitting a spaxel uses, and init_parcube's data, without open files
             pool_cube = cubemod(self.cafe_dir)
-            for attribute_name in ('waves', 'fluxes', 'flux_uncs', 'masks', 'bandnames', 'z', 'inpars', 'inopts'):
+            for attribute_name in ('waves', 'fluxes', 'flux_uncs', 'masks', 'bandnames', 'z', 'inpars', 'inopts', 'file_name'):
                 setattr(pool_cube, attribute_name, getattr(self, attribute_name))
             pool_init_parcube = init_parcube if init_parcube is False else fits.HDUList(
                 [type(hdu)(data=None if hdu.data is None else np.array(hdu.data), header=hdu.header.copy()) for hdu in init_parcube])
@@ -414,7 +485,7 @@ class cubemod:
         unfixed_params = [True if params[par].vary == True else False for par in params.keys()]
         print('Fitting',unfixed_params.count(True), 'unfixed parameters, out of the', len(params), 'defined in the parameter object')
         # Fit the spectrum
-        result = cafe_grinder(self, params, spec_dict, None)
+        result = cafe_grinder(self, params, spec_dict, None, spaxel)
         print('The VGRAD of the current spaxel is:',result.params['VGRAD'].value, '[km/s]')
 
         return result.params
@@ -682,6 +753,7 @@ class specmod:
         self.file_name = file_name #cube.cube.filename().split('/')[-1]
         self.result_file_name = ''.join(self.file_name.split('.')[0:-1])
         self.extract = extract
+        self.spaxel = None if xy is None else (xy[1], xy[0]) # (y,x) of the cube spaxel read, if any
         
         # Remove the overlapping wavelengths between the spectral modules
         val_inds = trim_overlapping(cube.bandnames, keep_next) if trim == True else np.full(len(cube.waves), True)
@@ -827,7 +899,7 @@ class specmod:
         print('Fitting',unfixed_params.count(True), 'unfixed parameters, out of the', len(params), 'defined in the parameter object')
 
         # Fit the spectrum
-        result = cafe_grinder(self, params, spec_dict, phot_dict)
+        result = cafe_grinder(self, params, spec_dict, phot_dict, self.spaxel)
         print('The VGRAD of the spectrum is:', result.params['VGRAD'].value, '[km/s]')
 
         self.params = result.params

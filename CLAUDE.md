@@ -127,3 +127,6 @@
 - **Work folder:** `/home/tanio/cafe_work`, for runs, outputs and copied inputs. A test's inputs (spectra, inpars and opt files) are copied there from the Mac with rsync. When a run on starlight finishes, its outputs are copied with rsync to the Mac's work folder, `/Users/tanio/pywork/cafe_work`, under the same relative path. The copy on starlight is kept.
 - **Environment:** `cafe-dev`, made from the repository's `environment-dev.yml` with starlight's conda (`~/miniconda3/envs/cafe-dev`). Run code with `PYTHONPATH=/home/tanio/Sync/pywork/CAFE` and pass `cafe_dir=/home/tanio/Sync/pywork/CAFE/CAFE/`.
   - starlight has only cafe-dev. If a fit needs cafe-legacy, that environment is first built on starlight from the repository's environment-legacy.yml.
+
+## 13. Function arguments (decided 2026-12-08)
+- Function arguments are the values the function uses, named for what they are. Never pass text composed to describe a value in place of the value; a function that needs such text composes it from the values it receives. Never put inside an argument list a string built from the result of a function operating on variables; compose it in a named variable first.
