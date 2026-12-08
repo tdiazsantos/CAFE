@@ -10,6 +10,7 @@ import time, datetime
 import concurrent.futures
 import multiprocessing
 import sys
+import threading
 import types
 import threadpoolctl
 import warnings
@@ -142,12 +143,19 @@ def cafe_grinder(self, params, spec, phot):
 pool_cube, pool_init_parcube = None, False
 
 
+def end_with_calling_process():
+    """End this pool process as soon as the process that started it ends, also when that one is killed"""
+    multiprocessing.parent_process().join()
+    os._exit(1)
+
+
 def prepare_pool_process(cube, init_parcube):
     """Prepare a process of fit_cube's pool: one BLAS thread, as the processes share the cores; each message written out as it
-    is printed; and the cube's data and init_parcube"""
+    is printed; a thread that ends the process when the calling process ends; and the cube's data and init_parcube"""
     global pool_cube, pool_init_parcube
     threadpoolctl.threadpool_limits(1, user_api='blas')
     sys.stdout.reconfigure(line_buffering=True)
+    threading.Thread(target=end_with_calling_process, daemon=True).start()
     pool_cube, pool_init_parcube = cube, init_parcube
 
 
