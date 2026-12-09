@@ -42,7 +42,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 
 - Logging instead of `print`.
 - Generic variable names elsewhere in CAFE and CRETA (naming rule, CLAUDE.md §9, 2026-11-15): rename them to names that identify what they hold. Includes the older names on lines M3 rewrote: `tab` in `read_phot`, `cmap` in `gridExtraction`, `aper` in `doPSFGridPhotometry`, `stitchSpectrum`'s `idx`, `ratio_list` and `spectrum`, and the parameters `r_in`, `width` of `getSubCubes` and `doBackgroundSubtraction`.
-- Removing dead and commented-out code. Includes G2 (`make_profcube`'s `'Feat'` branch) and `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4).
+- Removing dead and commented-out code. Includes G2 (`make_profcube`'s `'Feat'` branch) and `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4), CRETA's `write_single_fitscube.py` and `write_grid_fitscube.py` (imported by `creta.py` but never called; they read a column, `Flux_ap`, that CRETA's tables no longer have), and `creta.customFITSReader` (only a commented-out line calls it).
 - The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
 - The other items logged for the clean-up in this brief and in `HISTORY.md` (e.g. keywords the parameter file overrides, the README's keyword tables, the line table's row order, G13, G18).
 

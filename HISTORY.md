@@ -220,6 +220,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 ### M7 part 1 — The user-facing clean-up, from 2026-12-09
 
 - **`fit_cube`'s unused `fit_pattern` argument removed, and its message names the first, brightest spaxel (2026-12-09, `5413542`)** (test record below).
+- **`Spectrum` in place of `Spectrum1D` (#16; 2026-12-09, `21359d6`):** the class's specutils 2 name in CAFE and CRETA, which now need specutils ≥ 2.0; no result changes (test record below).
 
 ## Bugs
 
@@ -274,7 +275,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | #13 | The PAH peak's lower bound uses `1.*` instead of `1.+` | fixed 2026-11-06 | `02fae32` (#102) | — |
 | #14 | A live `ipdb.set_trace()` in `dustgrainfunc.py` | fixed 2026-11-06 (a clear error instead) | `357303c` (#101) | — |
 | #15 | `NPROC` is read but never used | fixed 2026-12-08: removed, replaced by `fit_cube`'s `ncores` | `229cbb7` | — |
-| #16 | `Spectrum1D` is deprecated in specutils 2 | open; deferred 2026-11-06 | — | not planned |
+| #16 | `Spectrum1D` is deprecated in specutils 2 | fixed 2026-12-09 (`Spectrum`) | `21359d6` | — |
 | #17 | Invalid `'\,'` escapes in `cafe_lib.py` | fixed 2026-11-06 | `f76a4c0` (#101) | — |
 | #18 | Packaging: `setup.py` lacks `asdf` and `scikit-learn`, and lists `ipykernel` | open; deferred 2026-11-06 | — | M7 (packaging) |
 
@@ -2010,6 +2011,11 @@ cd tests/M6/fit_order_names && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTH
 ### M7 part 1 — The user-facing clean-up
 
 - **`fit_cube`'s `fit_pattern` removed (2026-12-09, `5413542`).** Mac, no fit: `fit_cube`'s parameters no longer include `fit_pattern`, and its code never names it, so the function runs as before; a call with `fit_pattern=` stops with a `TypeError`.
+- **`Spectrum` in place of `Spectrum1D` (#16; 2026-12-09, `21359d6`), run on `5d74574` with the change in the working tree.** Mac, no fit; the code before the change is a `git archive` copy of `5d74574`. Work folder `tests/M7/spectrum_class/`.
+  - **CRETA:** GOALS region 1's single extraction and the M6 benchmark's grid extraction, from the MAST cubes. The grid's 19 files are identical before and after; the single extraction's 20 files too, except one line of the `.csv` header, the PSF folder's path, which names the checkout.
+  - **CAFE** (`spectrum_check.py`, with the no-fit hook and `PYTHONHASHSEED=0`): every function that builds a spectrum runs once: `read_spec` of region 1's CRETA table (`customFITSReader`) and of the same spectrum as plain text, `plot_spec_ini`, `fit_spec` (its products, `make_profcube` included), `plot_spec_fit` and `plot_spec`; on the benchmark cube, `plot_cube_ini`, `fit_cube` with one process, `plot_cube_fit` and `plot_spec` at the central spaxel. All 20 outputs are identical before and after; warnings naming `Spectrum1D`: 36 before, 0 after.
+  - Not run: CRETA's standalone `write_single_fitscube.py` and `write_grid_fitscube.py`, which `creta.py` imports but never calls; on today's extraction tables they stop with `KeyError: 'Flux_ap'`, before and after alike.
+  - Found on the way: `plot_cube_fit(..., savefig=...)` stops with an `AttributeError` (G21, Bugs).
 
 #### Commands
 
@@ -2017,4 +2023,6 @@ cd tests/M6/fit_order_names && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTH
 
 ```
 env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore -c "import inspect; from CAFE.cafe import cubemod; f = cubemod.fit_cube; print(list(inspect.signature(f).parameters), 'fit_pattern' in f.__code__.co_names + f.__code__.co_varnames)"   # Mac, no fit: fit_cube's parameters, and whether its code names fit_pattern
+cd tests/M6/arguments_rule && ./run_extractions.sh <before_spectrum|after_spectrum> <checkout>   # Mac: region 1's single and the benchmark's grid extraction (checkouts: tests/M7/spectrum_class/checkout_5d74574, the repository); then compare_extractions.py <single|grid>_before_spectrum <single|grid>_after_spectrum
+cd tests/M7/spectrum_class && env PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout>:$PWD/../../M6/hooks CAFE_TEST_HOOK=nofit_stub ~/miniforge3/envs/cafe-dev/bin/python spectrum_check.py <checkout> out_<before|after> ../../M6/arguments_rule/single_before_spectrum/region01_SingleExt_r0.25as.fits > logs/<before|after>.txt   # Mac, no fit: every CAFE function that builds a spectrum; then ../../M6/arguments_rule/compare_extractions.py out_before out_after
 ```
