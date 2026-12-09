@@ -3,7 +3,7 @@ import numpy as np
 import copy
 import matplotlib.pyplot as plt 
 from matplotlib.backends.backend_pdf import PdfPages
-from specutils import Spectrum1D, SpectrumList
+from specutils import Spectrum, SpectrumList
 from astropy.nddata import StdDevUncertainty
 import lmfit as lm # https://dx.doi.org/10.5281/zenodo.11813
 import time, datetime
@@ -330,7 +330,7 @@ class cubemod:
         
         # Convert the brightest spaxel to a spectrum1D
         wave, flux, flux_unc, bandname, mask = mask_spec(self,ind_seq[1][0],ind_seq[0][0])
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
 
         self.inpars = cafeio.read_inifile(inparfile)
         self.inopts = cafeio.read_inifile(optfile)
@@ -449,7 +449,7 @@ class cubemod:
         if np.isnan(flux).any():
             raise ValueError('Some of the flux values in the spectrum are NaN, which should not happen')
         
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
         spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc, 'weight':weight}
         
         print('##############################################################################################################')
@@ -523,7 +523,7 @@ class cubemod:
 
         if np.isnan(flux).any() == True: raise ValueError('Requested spaxel has NaN values')
 
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
         spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc}
         
         # Plot features based on inital intput parameters
@@ -561,7 +561,7 @@ class cubemod:
             params = parcube2parobj(self.parcube, x, y)
 
             wave, flux, flux_unc, bandname, mask = mask_spec(self, x, y)
-            spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+            spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
             spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc}
 
             prof_gen = CAFE_prof_generator(spec, inparfile, optfile, None, cafe_path=self.cafe_dir)
@@ -589,7 +589,7 @@ class cubemod:
     def plot_spec(self, x, y, savefig=None):
 
         wave, flux, flux_unc, bandname, mask = mask_spec(self,x,y)
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
         
         fig = plt.figure()
         ax = fig.add_subplot(111)
@@ -718,7 +718,7 @@ class specmod:
                 except:
                     raise IOError('The file is not a valid .txt (column-based) or .fits (CRETA output) file. Or maybe the data are not there.')
                 else:
-                    spec = Spectrum1D(spectral_axis=tab['wave']*u.micron, flux=tab['flux']*u.Jy, uncertainty=StdDevUncertainty(tab['flux_unc']), redshift=z)
+                    spec = Spectrum(spectral_axis=tab['wave']*u.micron, flux=tab['flux']*u.Jy, uncertainty=StdDevUncertainty(tab['flux_unc']), redshift=z)
                     spec.mask = np.full(len(spec.flux), 0)
                     spec.meta = {'bandname':[None]}
 
@@ -851,8 +851,8 @@ class specmod:
         # Get the spectrum details from self.
         wave, flux, flux_unc, bandname, mask = mask_spec(self)
         weight = 1./flux_unc**2
-        # Assemble it in a Spectrum1D for the profile generator and in a dictionary for the fitting and plotting
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        # Assemble it in a Spectrum for the profile generator and in a dictionary for the fitting and plotting
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
         spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc, 'weight':weight}
         self.spec_dict = spec_dict
         
@@ -985,7 +985,7 @@ class specmod:
         self.inopts = cafeio.read_inifile(optfile)
 
         wave, flux, flux_unc, bandname, mask = mask_spec(self)
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
         spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc}
 
         self.fitphot = self.inopts['MODEL OPTIONS']['FITPHOT']
@@ -1034,7 +1034,7 @@ class specmod:
         self.inopts = cafeio.read_inifile(optfile)
 
         wave, flux, flux_unc, bandname, mask = mask_spec(self)
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
         spec_dict = {'wave':wave, 'flux':flux, 'flux_unc':flux_unc}
 
         self.fitphot = self.inopts['MODEL OPTIONS']['FITPHOT']
@@ -1074,7 +1074,7 @@ class specmod:
     def plot_spec(self, savefig=None):
 
         wave, flux, flux_unc, bandname, mask = mask_spec(self)
-        spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
         
         fig = plt.figure()
         ax = fig.add_subplot(111)

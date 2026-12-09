@@ -6,7 +6,7 @@ import configparser
 import ast
 from os.path import exists
 import pandas as pd
-from specutils import Spectrum1D, SpectrumList
+from specutils import Spectrum, SpectrumList
 import astropy
 from astropy.nddata import StdDevUncertainty
 import astropy.units as u
@@ -91,7 +91,7 @@ class cafe_io:
     ###############################################################################
     # @filename: The fits filename . (string)
     ########### --> Return res_spec1d  ############################
-    # @res_spec1d: A list of extracted spectra. (list of Spectrum1D)
+    # @res_spec1d: A list of extracted spectra. (list of Spectrum)
     ###############################################################################
 
     @staticmethod
@@ -125,7 +125,7 @@ class cafe_io:
 
             q = astropy.units.Quantity(np.array(flux), unit=u.Jy)
             unc = StdDevUncertainty(np.array(error))
-            spec1d = Spectrum1D(
+            spec1d = Spectrum(
                 spectral_axis=wave[i].T,
                 flux=q,
                 uncertainty=unc,

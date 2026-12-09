@@ -1184,7 +1184,7 @@ class cube_preproc:
     # @idx: dec of grid central point in arcsec. (float) 
     # @spectrum: Number of points in X pixel coordinates. (int)    
     ########### --> Return [df_res,realData_all,spec1ds]   ############################
-    # @stitched_spectrum: The spectrum 1D element. (Spectrum1D)           
+    # @stitched_spectrum: The spectrum 1D element. (Spectrum)           
     ###############################################################################    
     def stitchSpectrum(self, ratio_list, idx, spectrum, stitch_ref_idx):
 

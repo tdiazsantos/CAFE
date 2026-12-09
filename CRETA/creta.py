@@ -12,7 +12,7 @@ import pandas as pd
 import time
 import datetime
 import os
-from specutils import Spectrum1D
+from specutils import Spectrum
 import astropy
 from astropy import units as u
 from astropy.nddata import StdDevUncertainty
@@ -61,7 +61,7 @@ class creta:
     # @df_res: A dataframe with extraction information. (pandas.DataFrame)
     # @data: A list of data elements. (list of SubeCube)
     # @meta: Dictionary with metadata information. (dict)
-    # @sp1d: The spectrum 1D element. (Spectrum1D)        
+    # @sp1d: The spectrum 1D element. (Spectrum)        
     ###############################################################################   
         
     def singleExtraction(self, data_path, parfile_path, output_path=None, parfile_name='single_params.txt',
@@ -203,7 +203,7 @@ class creta:
         
         #%% 
         ###
-        # Step 3: Create the metadata Dictionary that we will use it for the Spectrum1D output file
+        # Step 3: Create the metadata Dictionary that we will use it for the Spectrum output file
         ###
         if point_source:
             aper_type = "point source"
@@ -574,12 +574,12 @@ class creta:
         
         
 #%%
-    ##### Function for Spectrum1D output file creation                          ###
+    ##### Function for Spectrum output file creation                            ###
     ###############################################################################    
     # @df_res: A dataframe with extraction information. (pandas.DataFrame)
     # @meta: Dictionary with metadata information. (dict)
     ########### --> Return [df_res,data, meta, sp1d]   ############################
-    # @sp1d: The spectrum 1D element. (Spectrum1D)        
+    # @sp1d: The spectrum 1D element. (Spectrum)        
     ###############################################################################    
     
     def create1DSpectrum(self, df_res, meta):
@@ -607,7 +607,7 @@ class creta:
             # q = astropy.units.Quantity(np.array(fluxes[1]), unit=u.Jy) 
             wave_all = np.array(wave_all).T * u.um
             unc = StdDevUncertainty(np.array(errors))
-            sp1d = Spectrum1D(spectral_axis=wave, flux=q ,uncertainty = unc, meta=meta)   
+            sp1d = Spectrum(spectral_axis=wave, flux=q ,uncertainty = unc, meta=meta)   
             return sp1d
         
 
@@ -674,7 +674,7 @@ class creta:
     ###############################################################################    
     # @filename: CRETA fits filename . (string)
     ########### --> Return res_spec1d  ############################
-    # @res_spec1d: A list of extracted spectra. (list of Spectrum1D)        
+    # @res_spec1d: A list of extracted spectra. (list of Spectrum)        
     ###############################################################################   
 
     def customFITSReader(self, filename):
@@ -716,7 +716,7 @@ class creta:
             
             q = astropy.units.Quantity(np.array(fluxes), unit=u.Jy) 
             unc = StdDevUncertainty(np.array(errors))
-            sp1d = Spectrum1D(spectral_axis=wave[i].T, flux=q ,uncertainty = unc, meta = meta_dict) 
+            sp1d = Spectrum(spectral_axis=wave[i].T, flux=q ,uncertainty = unc, meta = meta_dict) 
             res_spec1d.append(sp1d)
 
         hdu_list.close()
@@ -1024,7 +1024,7 @@ class creta:
                 
                 #%% 
         ###
-        # Step 3: Create the metadata Dictionary that we will use it for the Spectrum1D output file
+        # Step 3: Create the metadata Dictionary that we will use it for the Spectrum output file
         ###
         
         aper_type = "extended_source"

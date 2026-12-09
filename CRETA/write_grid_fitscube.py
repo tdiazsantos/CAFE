@@ -12,7 +12,7 @@ def write_grid_fitscube(file_name, output_name=None):
 
        import numpy as np
        from astropy import units as u
-       from specutils import Spectrum1D
+       from specutils import Spectrum
        import astropy
        from astropy.nddata import StdDevUncertainty
        from specutils import SpectrumList
@@ -57,7 +57,7 @@ def write_grid_fitscube(file_name, output_name=None):
 
            q = astropy.units.Quantity(np.array(fluxes), unit=u.Jy) 
            unc = StdDevUncertainty(np.array(errors))
-           spec1d = Spectrum1D(spectral_axis=wave[i].T, flux=q, uncertainty=unc, meta=dct)
+           spec1d = Spectrum(spectral_axis=wave[i].T, flux=q, uncertainty=unc, meta=dct)
            res_spec1d.append(spec1d)
 
        res = SpectrumList(res_spec1d)

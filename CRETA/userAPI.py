@@ -12,7 +12,7 @@ from astropy.io import fits
 import pandas as pd
 import numpy as np
 from astropy import units as u
-from specutils import Spectrum1D
+from specutils import Spectrum
 from astropy.nddata import StdDevUncertainty
 from specutils import SpectrumList
 
@@ -354,7 +354,7 @@ class userAPI:
                 
             q = u.Quantity(np.array(fluxes), unit=u.Jy) 
             unc = StdDevUncertainty(np.array(errors))
-            spec1d = Spectrum1D(spectral_axis=wave[ext].T, flux=q, uncertainty=unc, meta=dct)
+            spec1d = Spectrum(spectral_axis=wave[ext].T, flux=q, uncertainty=unc, meta=dct)
             all_spec1d.append(spec1d)
             
         spec1dlist = SpectrumList(all_spec1d)
@@ -515,7 +515,7 @@ class userAPI:
                 errors.append(Err_PSC[i])
             q = u.Quantity(np.array(fluxes), unit=u.Jy) 
             unc = StdDevUncertainty(np.array(errors))
-            pec1d = Spectrum1D(spectral_axis=wave[i].T, flux=q, uncertainty=unc, meta=dct)
+            pec1d = Spectrum(spectral_axis=wave[i].T, flux=q, uncertainty=unc, meta=dct)
             all_spec1d.append(pec1d)
             spec1dlist = SpectrumList(all_spec1d)    
 

@@ -2,7 +2,7 @@ def write_single_fitscube(file_name, output_name):
 
        import numpy as np
        from astropy import units as u
-       from specutils import Spectrum1D
+       from specutils import Spectrum
        import astropy
        from astropy.nddata import StdDevUncertainty
        from specutils import SpectrumList
@@ -46,7 +46,7 @@ def write_single_fitscube(file_name, output_name):
            errors.append(len(DQ[i]) * [0])
            q = astropy.units.Quantity(np.array(fluxes), unit=u.Jy) 
            unc = StdDevUncertainty(np.array(errors))
-           pec1d = Spectrum1D(spectral_axis=wave[i].T, flux=q, uncertainty=unc, meta=dct)
+           pec1d = Spectrum(spectral_axis=wave[i].T, flux=q, uncertainty=unc, meta=dct)
            res_spec1d.append(pec1d)
            res = SpectrumList(res_spec1d)    
   

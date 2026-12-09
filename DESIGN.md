@@ -309,7 +309,7 @@ Both extractions read their parameters from the parameter file (`single_params.t
    - Which error sum is right depends on how correlated the cube's resampled pixels are.
 
 ## Conventions and invariants
-- **Units are fixed:** fluxes in Jy, wavelengths in µm. The reading code labels the data so (`Spectrum1D(..., flux=...*u.Jy)`) without converting them. Nothing depends on "flux units": a result that changes with the flux scale depends on the source's flux level (brightness).
+- **Units are fixed:** fluxes in Jy, wavelengths in µm. The reading code labels the data so (`Spectrum(..., flux=...*u.Jy)`) without converting them. Nothing depends on "flux units": a result that changes with the flux scale depends on the source's flux level (brightness).
 - Only `cafe_grinder` works on normalised data. Everything it receives, stores or returns is physical: the parcube (VALUE, STDERR, MIN, MAX), `cont_profs['flux0']` and the products.
 - Wavelengths are in the rest frame after reading. The redshift is stored on the object.
 - Parcube: FITS image HDUs (e.g. `VALUE`) with shape `(n_params, ny, nx)`. In the tutorial, `parcube['VALUE'].data[-1,0,0]` is `VGRAD`.
@@ -319,6 +319,6 @@ Both extractions read their parameters from the parameter file (`single_params.t
   - Check carefully when touching the loop.
 - `cafe_dir` points to the CAFE package folder, and tables are found through it and `[PATHS]`. The tutorial uses `site-packages`. To compare versions side by side, pass each checkout's `CAFE/` path.
 - Dependencies in `setup.py`: astropy, lmfit, matplotlib, numpy, pandas, photutils, scipy, specutils, ipykernel. It allows NumPy 1.x, although the code needs NumPy ≥ 2 (#10). `asdf` and scikit-learn (CRETA's `cube_handler.py`) are used but not listed, and ipykernel is listed although running CAFE does not need it (#18).
-- The spectra are `Spectrum1D` objects, a name that specutils 2 deprecates (#16).
+- The spectra are specutils `Spectrum` objects, which need specutils ≥ 2.0.
 - CRETA's `.py` files have CRLF line endings; CAFE's have LF.
 - GOALS master needs `scipy.integrate.simpson` and `trapezoid`. The fork and local versions still use `simps` and `np.trapz`.

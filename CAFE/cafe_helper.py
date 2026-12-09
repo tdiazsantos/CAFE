@@ -3,7 +3,7 @@ import copy
 import lmfit as lm # https://dx.doi.org/10.5281/zenodo.11813
 from astropy.io import fits
 from astropy.table import Table
-from specutils import Spectrum1D, SpectrumList
+from specutils import Spectrum, SpectrumList
 from astropy.nddata import StdDevUncertainty
 import astropy.units as u
 
@@ -1188,7 +1188,7 @@ class CAFE_cube_generator:
 
         self.wave, self.flux, self.flux_unc, self.bandname, self.mask = mask_spec(self.cube)
         self.weight = 1./self.flux_unc**2
-        self.spec = Spectrum1D(spectral_axis=self.wave*u.micron, flux=self.flux*u.Jy, uncertainty=StdDevUncertainty(self.flux_unc), redshift=self.z)
+        self.spec = Spectrum(spectral_axis=self.wave*u.micron, flux=self.flux*u.Jy, uncertainty=StdDevUncertainty(self.flux_unc), redshift=self.z)
 
         prof_gen = CAFE_prof_generator(self.spec, inparfile, optfile, self.cube.phot_dict, cafe_path=self.cafe_dir)
         self.cont_profs = prof_gen.make_cont_profs()
