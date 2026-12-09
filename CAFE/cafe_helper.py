@@ -967,10 +967,7 @@ class CAFE_prof_generator:
         scaleOHMc = np.genfromtxt(tablePath+'/opacity/ohmc_scale.txt', comments=';')
         if inopts['MODEL OPTIONS']['DRAINE_OR_OHMC'] != 'OHMc':
             scaleOHMc[:,1] = 1
-        if not inopts['SWITCHES']['ORION_H2O']:
-            kIce3 = load_opacity(waveMod, tablePath+'opacity/ice_opacity_idl_3um_upsampled.txt')
-        else:
-            kIce3 = load_opacity(waveMod, tablePath+'opacity/ice_opacity_idl_orion.txt')
+        kIce3 = load_opacity(waveMod, tablePath+'opacity/ice_opacity_idl_3um_upsampled.txt')
         kIce6 = load_opacity(waveMod, tablePath+'opacity/ice_opacity_idl_6um_upsampled.txt')
         kHac = load_opacity(waveMod, tablePath+'opacity/hac_opacity_upsampled.txt')
         kCOrv = load_opacity(waveMod, tablePath+'opacity/corv_opacity_upsampled.txt')

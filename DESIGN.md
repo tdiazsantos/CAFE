@@ -104,7 +104,6 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 - `[FIT OPTIONS]`: `FTOL`, `SPEC_UNC_FLOOR`, `FIT_CHK`, `MAX_LOOPS`, …
   - `SPEC_UNC_FLOOR` is the spectral error floor, as a fraction of the observed flux: 0.01 in the three shipped opt files, and 0.01 for opt files without it; 0 for none.
 - `[SWITCHES]`
-  - `Orion_H2O = True` would stop the fit. It makes `cafe_helper.py` load `ICE3_TAU`'s profile from `tables/opacity/ice_opacity_idl_orion.txt`, which does not exist; `opacity/` holds `ice_opacity_orion_3um.txt` and `orion_3umfeat_raw.txt` instead. The switch is False in the three shipped opt files.
 - `[OUTPUT FILE OPTIONS]`
 - `[PLOT OPTIONS]`
 - `[MODEL OPTIONS]`, e.g. `FITPHOT`
