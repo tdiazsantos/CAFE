@@ -217,7 +217,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **Fitting order by brightness (2026-12-09, `17242d9`):** the order stays by brightness, by design (#6). `get_fit_sequence`'s `'snr'` mode is renamed `'brightness'`, also as `fit_cube`'s default, and `'snr'` now stops with the unknown-mode error. The fitting orders and parents are unchanged (test record below).
 - **Closed 2026-12-09.** The synthetic cube with known truth and a cheaper `get_model_fluxes` for building the continuum cube moved to the brief's "Later"; the revisit of the shipped fit settings' cost (no restarts, no `x_scale`) in cube fits was dropped. The benchmark cube, the bit-identical speed-ups first, and fitting by levels in parallel stay in the brief's "Decisions".
 
-### M7 part 1 — The user-facing clean-up, from 2026-12-09
+### M7 part 1 — The user-facing clean-up and packaging, 2026-12-09 (`e6ad209..5527517`)
 
 - **`fit_cube`'s unused `fit_pattern` argument removed, and its message names the first, brightest spaxel (2026-12-09, `5413542`)** (test record below).
 - **`Spectrum` in place of `Spectrum1D` (#16; 2026-12-09, `21359d6`):** the class's specutils 2 name in CAFE and CRETA, which now need specutils ≥ 2.0; no result changes (test record below).
@@ -226,6 +226,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **[S IX], [S VIII] and [Si X] in the line tables (2026-12-09, `1d712d6`):** the masked `SiIX 1.2520` row is [S IX], now at NIST's 1.2523 µm; [S VIII] 0.9916 and [Si X] 1.43049 µm are new rows, from NIST; `lines.atomic_prominent_AGN.txt` fits all three. The wavelengths of the four prominent tables were checked against NIST, the MPE ISO lists and Gemini's H₂ list; [Si VI] keeps MPE's 1.9634 µm, and the differences left are in the brief's "Biases" (test records below).
 - **`read_inst` matches table names regardless of case, and the reg inpars file is deleted (2026-12-09, `8903181`):** a `RESOLUTIONS` name in mixed case (e.g. `JWST_NIRSpec_G395H`) stopped the fit, since only the names were upper-cased; `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini`, in an older format that could not be loaded, is gone (test record below).
 - **`setup.py`'s dependencies and version (2026-12-09, `2c491e1`; #10, #18):** only the packages the code imports, ipykernel removed and asdf and scikit-learn added, with the minimum versions of the brief's Packaging decision; version 1.1.0. Through photutils 3.1.0, CAFE needs Python ≥ 3.12 (test record below).
+- **Closed 2026-12-09.** Every result of the shipped setups is unchanged, apart from [S VIII] and [S IX], now fitted with the AGN prominent-line tables. Left as they are, in the brief's "Biases": the line-table wavelengths and EPs that differ from their references, and the files pip does not install. M7 part 2 comes last, after M8; composite cubes and the Onion option are to be planned next.
 
 ## Bugs
 

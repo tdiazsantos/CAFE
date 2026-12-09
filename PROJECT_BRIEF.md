@@ -4,7 +4,7 @@ Owner: Tanio Díaz-Santos. Started 2026-11-04.
 
 ## Goal
 
-Develop CAFE and CRETA on my fork's `dev` branch: clean-up and packaging (M7), and point-source cubes prepared before CRETA (M8). The first goals, one checked and synchronised state of my three CAFE versions and the freeze of the old setup, were reached on 2026-11-06, fits of JWST spectra with real photometry (M5) on 2026-12-04, and the speed of cube fitting (M6) on 2026-12-09 (`HISTORY.md`).
+Develop CAFE and CRETA on my fork's `dev` branch: the internal clean-up (M7 part 2), point-source cubes prepared before CRETA (M8) and dust attenuation chosen by the user (M9). The first goals, one checked and synchronised state of my three CAFE versions and the freeze of the old setup, were reached on 2026-11-06, fits of JWST spectra with real photometry (M5) on 2026-12-04, the speed of cube fitting (M6) on 2026-12-09, and the user-facing clean-up and packaging (M7 part 1) on 2026-12-09 (`HISTORY.md`).
 
 ## Repositories and folders
 
@@ -19,26 +19,11 @@ Develop CAFE and CRETA on my fork's `dev` branch: clean-up and packaging (M7), a
 
 The records of finished work and its tests, the bugs and each milestone's summary are in `HISTORY.md`; the steps taken only to make the tests possible are in the work folder's `tests/TEST_LOG.md`. Pointers in this brief to a milestone's records, to "GOALS bugs found after M2" or to a milestone's settled questions lead there. Each milestone starts only after my approval (CLAUDE.md §1).
 
-**Done:** M0 setup and M1 code comparison (2026-11-04 to 2026-11-05); the freeze (2026-11-06); M2, bugs in the synced version, through GOALS PRs #99–#102 (2026-11-06); M3, my local changes (2026-11-14 to 2026-11-15); M4, fitting a JWST spectrum alone (2026-11-16 to 2026-11-19); M5, fits with real photometry (2026-11-19 to 2026-12-04); M6, cube-fit performance and parallelisation (2026-12-04 to 2026-12-09).
+**Done:** M0 setup and M1 code comparison (2026-11-04 to 2026-11-05); the freeze (2026-11-06); M2, bugs in the synced version, through GOALS PRs #99–#102 (2026-11-06); M3, my local changes (2026-11-14 to 2026-11-15); M4, fitting a JWST spectrum alone (2026-11-16 to 2026-11-19); M5, fits with real photometry (2026-11-19 to 2026-12-04); M6, cube-fit performance and parallelisation (2026-12-04 to 2026-12-09); M7 part 1, the user-facing clean-up and packaging (2026-12-09).
 
-**Next, in this order** (decided 2026-12-09): M7 part 1 (the user-facing items), M9, M8, and last M7 part 2 (the internal tidy-up, in one pass over all the code).
+**Next, in this order** (decided 2026-12-09): M9, M8, and last M7 part 2 (the internal tidy-up, in one pass over all the code). The two separate items below M7, composite cubes and the Onion option, are to be planned now.
 
-### M7 — Clean-up and packaging
-
-**Part 1, the user-facing items (first):**
-
-- Packaging (#10, #18): `setup.py` and `MANIFEST.in` stay, with no `pyproject.toml` and no PyPI. Correct `setup.py`'s dependencies and their minimum versions, and set its version to 1.1.0 ("Decisions", Packaging).
-- `Spectrum1D`, which specutils 2 deprecates (#16): use `Spectrum`.
-- The `Orion_H2O` switch (opt files, `[SWITCHES]`; logged 2026-12-01): set to True, it loads `opacity/ice_opacity_idl_orion.txt`, which does not exist, and the fit stops (see DESIGN.md). It is False in the three shipped opt files. Remove the switch, and delete the two Orion tables that nothing reads (`opacity/ice_opacity_orion_3um.txt`, `opacity/orion_3umfeat_raw.txt`).
-- `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` (logged 2026-11-20): it cannot be loaded (DESIGN.md, Configuration). Delete it, and add `read_inst`'s case-insensitive matching (option (i), chosen 2026-11-20).
-- The masked row `SiIX 1.2520E+00` in the four full atomic tables, `lines.atomic_AGN.txt`, `_SB.txt`, `_SB_and_AGN.txt` and `_SB_narrow_only.txt` (logged 2026-12-02), is probably [S IX] 1.2520 µm under the wrong ion.
-  - Rename it [S IX] and correct its ionisation potential from NIST, with the tables' convention (the energy to create the ion).
-  - Add [S VIII] 0.991 µm and [Si X] 1.430 µm to the same four tables, with NIST's wavelengths and ionisation potentials, in the existing rows' wavelength convention. In each table they are masked or fitted as [Si VI] 1.963 µm is there, and their names collide with no existing row.
-  - Add [S VIII], [S IX] and [Si X], fitted, to `lines.atomic_prominent_AGN.txt`.
-- `fit_cube`'s `fit_pattern` argument (logged 2026-12-09): nothing uses it; `pattern` sets the fitting order.
-- `fit_cube`'s message "Saving init file of the central spaxel to disk" (`cafe.py`, logged 2026-12-09): the spaxel is the first, brightest one, not the central one.
-
-**Part 2, the internal tidy-up (last, after M8), in one pass over all the code:**
+### M7 part 2 — The internal tidy-up (last, after M8), in one pass over all the code
 
 - Logging instead of `print`.
 - Generic variable names elsewhere in CAFE and CRETA (naming rule, CLAUDE.md §9, 2026-11-15): rename them to names that identify what they hold. Includes the older names on lines M3 rewrote: `tab` in `read_phot`, `cmap` in `gridExtraction`, `aper` in `doPSFGridPhotometry`, `stitchSpectrum`'s `idx`, `ratio_list` and `spectrum`, and the parameters `r_in`, `width` of `getSubCubes` and `doBackgroundSubtraction`.
@@ -349,5 +334,6 @@ Open items only; the ones fixed or specific to the test data are in `HISTORY.md`
 - 2026-12-05: **`init_feats`' continuum windows take in the wing of a neighbour broader than the instrument** (`cafe_helper.py`). They start 2 instrumental FWHM from the line and end before the channels within 2 instrumental FWHM of another candidate line, so a bright neighbour whose own FWHM is larger still has flux in them. In the synthetic test, [Fe II] 25.988 µm at 4σ, 5.6 instrumental FWHM from [O IV] at 200σ, is fitted with [O IV] at 1.5 × the instrumental FWHM and left out at 2 × (noise 2.0σ) (`HISTORY.md`, M6). Not acted on.
 - 2026-12-05: **CRETA creates only its default output folder** (`userAPI.create_output_path`): an `output_path` given to `singleExtraction` or `gridExtraction` must already exist, or the extraction stops when it writes its first file (M7).
 - 2026-12-08: **The relabelled `_FLX`'s uncertainty is approximate** (`check_dust_order`): it keeps the other component's relative error, ignoring the `TMP` and `TAU` uncertainty in carrying the flux from one reference wavelength to the other, so it is somewhat small. The swapped parameters' correlations are not relabelled; only `corrmatrixplot`, which nothing calls, reads them. Not acted on.
+- 2026-12-09: **pip does not install CRETA's example parameter files (`CRETA/param_files/`), README or notebook,** since `MANIFEST.in` does not list them; `docs/source/install.rst` still suggests Python 3.11.5, below the 3.12 that CAFE now needs ("Later", Docs).
 - 2026-12-09: **Line-table EPs that differ from the NIST Atomic Spectra Database:** [Si IX] 2.584 and 3.936 µm have 303.17 eV (NIST: 303.59) and [Si VII] 2.483 and 6.492 µm 205.05 eV (NIST: 205.28). No code reads EP.
 - 2026-12-09: **Prominent-table wavelengths that differ from their references by more than rounding** (`HISTORY.md`, M7 part 1); not changed (my decision). Pf α 7.45780 and Hu α 12.36800 µm are 82 and 95 km/s bluer than NIST's 7.45984 and 12.37191 µm. The H₂ lines equal Gemini's near-IR list (Black & van Dishoeck 1987), but 0-0 S(0), S(4), S(5) and S(7) differ by +23, +28, −18 and +17 km/s from the MPE ISO list by the same authors.
