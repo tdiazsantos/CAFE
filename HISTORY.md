@@ -217,6 +217,10 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **Fitting order by brightness (2026-12-09, `17242d9`):** the order stays by brightness, by design (#6). `get_fit_sequence`'s `'snr'` mode is renamed `'brightness'`, also as `fit_cube`'s default, and `'snr'` now stops with the unknown-mode error. The fitting orders and parents are unchanged (test record below).
 - **Closed 2026-12-09.** The synthetic cube with known truth and a cheaper `get_model_fluxes` for building the continuum cube moved to the brief's "Later"; the revisit of the shipped fit settings' cost (no restarts, no `x_scale`) in cube fits was dropped. The benchmark cube, the bit-identical speed-ups first, and fitting by levels in parallel stay in the brief's "Decisions".
 
+### M7 part 1 — The user-facing clean-up, from 2026-12-09
+
+- **`fit_cube`'s unused `fit_pattern` argument removed, and its message names the first, brightest spaxel (2026-12-09, `5413542`)** (test record below).
+
 ## Bugs
 
 - **G numbers:** the GOALS bugs found after M2, in GOALS `master` (`ca10c84`) as well as in `dev`. Their fixes went only into `dev`.
@@ -2001,4 +2005,16 @@ cd tests/M6/arguments_rule && ./run_extractions.sh <before|after> <checkout_10c7
 cd ~/cafe_work/tests/M6/reference_run && (nohup setsid ./run_checkout.sh args_n5 $HOME/Sync/pywork/CAFE 10c7ac8+section13 5 > /dev/null 2>&1 < /dev/null &)   # starlight: the benchmark cube with the change (and ../baseline_rerun/run_fit.sh args ... R2)
 cd tests/M6/model_cache && env PYTHONDONTWRITEBYTECODE=1 ~/miniforge3/envs/cafe-dev/bin/python compare.py ../reference_run/screen_n5 ../reference_run/args_n5   # Mac: exact equality (and ../baseline_rerun/out/screen_R2 ../baseline_rerun/out/args_R2)
 cd tests/M6/fit_order_names && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore check_brightness.py /Users/tanio/Sync/pywork/CAFE > check_brightness.txt   # Mac, no fit: each mode's order and parents against f04240b's get_fit_sequence (copied as get_fit_sequence_f04240b.py), and 'snr'
+```
+
+### M7 part 1 — The user-facing clean-up
+
+- **`fit_cube`'s `fit_pattern` removed (2026-12-09, `5413542`).** Mac, no fit: `fit_cube`'s parameters no longer include `fit_pattern`, and its code never names it, so the function runs as before; a call with `fit_pattern=` stops with a `TypeError`.
+
+#### Commands
+
+**M7 part 1 tests** (work folder; `cafe-dev` on the Mac)
+
+```
+env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore -c "import inspect; from CAFE.cafe import cubemod; f = cubemod.fit_cube; print(list(inspect.signature(f).parameters), 'fit_pattern' in f.__code__.co_names + f.__code__.co_varnames)"   # Mac, no fit: fit_cube's parameters, and whether its code names fit_pattern
 ```
