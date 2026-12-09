@@ -21,20 +21,27 @@ The records of finished work and its tests, the bugs and each milestone's summar
 
 **Done:** M0 setup and M1 code comparison (2026-11-04 to 2026-11-05); the freeze (2026-11-06); M2, bugs in the synced version, through GOALS PRs #99–#102 (2026-11-06); M3, my local changes (2026-11-14 to 2026-11-15); M4, fitting a JWST spectrum alone (2026-11-16 to 2026-11-19); M5, fits with real photometry (2026-11-19 to 2026-12-04); M6, cube-fit performance and parallelisation (2026-12-04 to 2026-12-09).
 
+**Next, in this order** (decided 2026-12-09): M7 part 1 (the user-facing items), M9, M8, and last M7 part 2 (the internal tidy-up, in one pass over all the code).
+
 ### M7 — Clean-up and packaging
 
+**Part 1, the user-facing items (first):**
+
 - Packaging: pyproject-only, correct dependencies (#10, #18).
-- Logging instead of `print`.
-- Generic variable names elsewhere in CAFE and CRETA (naming rule, CLAUDE.md §9, 2026-11-15): rename them to names that identify what they hold. Includes the older names on lines M3 rewrote: `tab` in `read_phot`, `cmap` in `gridExtraction`, `aper` in `doPSFGridPhotometry`, `stitchSpectrum`'s `idx`, `ratio_list` and `spectrum`, and the parameters `r_in`, `width` of `getSubCubes` and `doBackgroundSubtraction`.
-- Removing dead and commented-out code. Includes G2 (`make_profcube`'s `'Feat'` branch) and `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4).
 - `Spectrum1D`, which specutils 2 deprecates (#16).
-- The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
-- `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` (logged 2026-11-20): it cannot be loaded (DESIGN.md, Configuration). Bringing it to the current format needs my choices then (line lists, PAH and opacity tables, OPC/Vgrad settings). `read_inst`'s case-insensitive matching (option (i), chosen 2026-11-20 for this file) waits with it.
 - The `Orion_H2O` switch (opt files, `[SWITCHES]`; logged 2026-12-01): set to True, it loads `opacity/ice_opacity_idl_orion.txt`, which does not exist, and the fit stops (see DESIGN.md). It is False in the three shipped opt files.
+- `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` (logged 2026-11-20): it cannot be loaded (DESIGN.md, Configuration). Bringing it to the current format needs my choices then (line lists, PAH and opacity tables, OPC/Vgrad settings). `read_inst`'s case-insensitive matching (option (i), chosen 2026-11-20 for this file) waits with it.
 - Line tables that no shipped inpars file names (logged 2026-12-02): `lines.{atomic,molecular,H_recombination}_SB_and_AGN.txt` and `lines.{atomic,molecular,H_recombination}_SB_narrow_only.txt`.
 - The masked row `SiIX 1.2520E+00` in `lines.atomic_AGN.txt`, `_SB.txt`, `_SB_and_AGN.txt` and `_SB_narrow_only.txt` (logged 2026-12-02) is probably [S IX] 1.2520 µm under the wrong ion.
 - `fit_cube`'s `fit_pattern` argument (logged 2026-12-09): nothing uses it; `pattern` sets the fitting order.
 - `fit_cube`'s message "Saving init file of the central spaxel to disk" (`cafe.py`, logged 2026-12-09): the spaxel is the first, brightest one, not the central one.
+
+**Part 2, the internal tidy-up (last, after M8), in one pass over all the code:**
+
+- Logging instead of `print`.
+- Generic variable names elsewhere in CAFE and CRETA (naming rule, CLAUDE.md §9, 2026-11-15): rename them to names that identify what they hold. Includes the older names on lines M3 rewrote: `tab` in `read_phot`, `cmap` in `gridExtraction`, `aper` in `doPSFGridPhotometry`, `stitchSpectrum`'s `idx`, `ratio_list` and `spectrum`, and the parameters `r_in`, `width` of `getSubCubes` and `doBackgroundSubtraction`.
+- Removing dead and commented-out code. Includes G2 (`make_profcube`'s `'Feat'` branch) and `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4).
+- The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
 - The other items logged for the clean-up in this brief and in `HISTORY.md` (e.g. keywords the parameter file overrides, the README's keyword tables, the line table's row order, G13, G18).
 
 ### M8 — Point-source cubes prepared before CRETA (added 2026-11-24)
