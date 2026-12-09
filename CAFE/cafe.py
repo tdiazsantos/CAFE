@@ -582,7 +582,7 @@ class cubemod:
             #         pdf.savefig(bbox_inches='tight')
 
             if savefig is not None:
-                cafefig.savefig(savefig)
+                cafefig[0].savefig(savefig)
 
 
 
