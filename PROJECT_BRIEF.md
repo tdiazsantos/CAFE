@@ -50,6 +50,10 @@ The records of finished work and its tests, the bugs and each milestone's summar
 
 - Test cube fits with `inpars_jwst_nirspec-miri_SB_and_AGN.ini` on a grid of NGC 7469 that reaches the starburst ring.
 
+### The Onion option (separate item, to plan after M7 part 1; added 2026-12-09)
+
+- Test that `Onion = True` (opt file, `[SWITCHES]`) works with the current code, on R2 and the benchmark cube: the fits run and converge, the optical depths keep `HOT_TAU` ≥ `WRM_TAU` ≥ `COO_TAU`, and the dust-order check reports the tie instead of relabelling.
+
 ### M8 — Point-source cubes prepared before CRETA (added 2026-11-24)
 
 - Rebuild point-source cubes from the stage-2 cal files with `adaptive_trace_model`, apply the 1-D residual-fringe correction (Law & Clarke 2026, arXiv:2603.26916), and test it.
@@ -256,6 +260,12 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 - 2026-12-04: **Three `+phot` inpars files ship for NIRSpec + MIRI fits with photometry beyond the spectrum:** `inpars_jwst_nirspec-miri_AGN+phot.ini`, `_SB+phot.ini` and `_SB_and_AGN+phot.ini`. Each is its NIRSpec + MIRI file with four lines changed: `CLD_FLX = 5., True, 0., 20.` and `CLD_TMP = 10., True, 5., 25.` (the values of my `inpars_jwst_miri+phot.ini`), `STR_FLX` free from the file's `STB_FLX` start between 0 and 2, and `STR_TAU = 0.1, True, 0., 'np.inf'`. FAQ 4 and DESIGN.md point to them. In the GOALS photometry tests (2026-12-03 and 04), the far-IR points lay 6–212× above the model with the cold dust off, and 0.66–2.5× with it free.
 - 2026-12-08: **`PAH_TAU` is a free parameter, as a screen, in all 10 shipped inpars files:** `PAH_TAU = 0.1, True, 0., 'np.inf'` (`WRM_TAU`'s start and bounds) and `PAH_MIX = 0., False, 0., 1.`, instead of the tie to `WRM_TAU` with a mixed geometry. Reason: in the benchmark cube, the tie put the dust temperatures out of order in 8 of 25 spaxels, since the fit could get a large extinction of the PAHs and lines only by burying WRM; untied but mixed, `PAH_TAU` ran to 12–1,819, undetermined in 22 of 25; untied as a screen, it stays at 0–4.2, determined in 23 of 25, every spaxel ends in order, and the cube's χ² is 3.9% below the tied fit's (`HISTORY.md`, M6).
 - 2026-12-09: **The six line tables that no shipped inpars file names stay, as alternatives a user can name:** `lines.{atomic,molecular,H_recombination}_SB_and_AGN.txt` and `lines.{atomic,molecular,H_recombination}_SB_narrow_only.txt`.
+- 2026-12-09: **The four full atomic tables hold [S VIII] 0.9916, [S IX] 1.2523 and [Si X] 1.43049 µm, and `lines.atomic_prominent_AGN.txt` fits all three** (`lines.atomic_AGN.txt`, `_SB.txt`, `_SB_and_AGN.txt` and `_SB_narrow_only.txt`).
+  - The masked row `SiIX 1.2520` was [S IX] under the wrong ion. It is renamed `SIX` and keeps its mask; its wavelength is NIST's vacuum 1.2523 µm and its EP 328.79 eV.
+  - [S VIII] and [Si X] are new rows, with vacuum wavelengths and EP from the NIST Atomic Spectra Database (280.95 and 351.28 eV). In each table they are masked or fitted as [Si VI] is there.
+  - Reason for checking the wavelengths: the shipped inpars fix the narrow lines' centres (`FitWave0_LIN_N = False`; `VGRAD` shifts all lines together), so an error in a rest wavelength stays in every fit of that line.
+  - [Si VI] keeps 1.9634 µm, the value of the atomic tables' source, the MPE ISO list of fine-structure lines (measured, ± 0.0001 µm). NIST's 1.9646 µm comes from a level given to 1 cm⁻¹ (59 km/s at 1.96 µm), with no uncertainty. The other lines keep their wavelengths too.
+  - A table's EP is the energy needed to create the ion: the ionisation energy of the stage below.
 
 #### Lines and resolving power
 
@@ -339,3 +349,5 @@ Open items only; the ones fixed or specific to the test data are in `HISTORY.md`
 - 2026-12-05: **`init_feats`' continuum windows take in the wing of a neighbour broader than the instrument** (`cafe_helper.py`). They start 2 instrumental FWHM from the line and end before the channels within 2 instrumental FWHM of another candidate line, so a bright neighbour whose own FWHM is larger still has flux in them. In the synthetic test, [Fe II] 25.988 µm at 4σ, 5.6 instrumental FWHM from [O IV] at 200σ, is fitted with [O IV] at 1.5 × the instrumental FWHM and left out at 2 × (noise 2.0σ) (`HISTORY.md`, M6). Not acted on.
 - 2026-12-05: **CRETA creates only its default output folder** (`userAPI.create_output_path`): an `output_path` given to `singleExtraction` or `gridExtraction` must already exist, or the extraction stops when it writes its first file (M7).
 - 2026-12-08: **The relabelled `_FLX`'s uncertainty is approximate** (`check_dust_order`): it keeps the other component's relative error, ignoring the `TMP` and `TAU` uncertainty in carrying the flux from one reference wavelength to the other, so it is somewhat small. The swapped parameters' correlations are not relabelled; only `corrmatrixplot`, which nothing calls, reads them. Not acted on.
+- 2026-12-09: **Line-table EPs that differ from the NIST Atomic Spectra Database:** [Si IX] 2.584 and 3.936 µm have 303.17 eV (NIST: 303.59) and [Si VII] 2.483 and 6.492 µm 205.05 eV (NIST: 205.28). No code reads EP.
+- 2026-12-09: **Prominent-table wavelengths that differ from their references by more than rounding** (`HISTORY.md`, M7 part 1); not changed (my decision). Pf α 7.45780 and Hu α 12.36800 µm are 82 and 95 km/s bluer than NIST's 7.45984 and 12.37191 µm. The H₂ lines equal Gemini's near-IR list (Black & van Dishoeck 1987), but 0-0 S(0), S(4), S(5) and S(7) differ by +23, +28, −18 and +17 km/s from the MPE ISO list by the same authors.
