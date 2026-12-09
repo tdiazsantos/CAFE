@@ -225,6 +225,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **`Orion_H2O` removed (2026-12-09, `1d140a5`):** the switch, which loaded a table that does not exist, is gone from the code and the three shipped opt files, and the two Orion tables that nothing read are deleted; `ICE3_TAU`'s profile is always the IDL 3 µm table, as with the switch off (test record below).
 - **[S IX], [S VIII] and [Si X] in the line tables (2026-12-09, `1d712d6`):** the masked `SiIX 1.2520` row is [S IX], now at NIST's 1.2523 µm; [S VIII] 0.9916 and [Si X] 1.43049 µm are new rows, from NIST; `lines.atomic_prominent_AGN.txt` fits all three. The wavelengths of the four prominent tables were checked against NIST, the MPE ISO lists and Gemini's H₂ list; [Si VI] keeps MPE's 1.9634 µm, and the differences left are in the brief's "Biases" (test records below).
 - **`read_inst` matches table names regardless of case, and the reg inpars file is deleted (2026-12-09, `8903181`):** a `RESOLUTIONS` name in mixed case (e.g. `JWST_NIRSpec_G395H`) stopped the fit, since only the names were upper-cased; `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini`, in an older format that could not be loaded, is gone (test record below).
+- **`setup.py`'s dependencies and version (2026-12-09, `2c491e1`; #10, #18):** only the packages the code imports, ipykernel removed and asdf and scikit-learn added, with the minimum versions of the brief's Packaging decision; version 1.1.0. Through photutils 3.1.0, CAFE needs Python ≥ 3.12 (test record below).
 
 ## Bugs
 
@@ -274,7 +275,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | #7 | The line `'strength'` in the `.asdf`: wrong width factor, mixed units | fixed 2026-11-06 (W m⁻²) | `f3d81f2` (#102) | — |
 | #8 | `cafe_grinder`'s bare `except` hides or misreports lmfit's errors | fixed 2026-11-06 | `a2d2ba1` (#101) | — |
 | #9 | CRETA's trailing-slash lines discard their result | fixed 2026-11-06 | `40cac7c` (#100) | — |
-| #10 | `setup.py` allows NumPy 1.x; CAFE needs NumPy ≥ 2 | open; deferred 2026-11-06 | — | M7 (packaging) |
+| #10 | `setup.py` allows NumPy 1.x; CAFE needs NumPy ≥ 2 | fixed 2026-12-09 (NumPy ≥ 2.0) | `2c491e1` | — |
 | #11 | `check_fit_pars` uses an absolute 10⁻⁵ tolerance at lower bounds | fixed 2026-11-15 by the normalisation: the tolerance is now relative to the median \|flux\| | `476c6ef` | — |
 | #12 | CRETA's hidden-file loops remove items from the list they loop over | fixed 2026-11-06 | `ae383a7` (#101) | — |
 | #13 | The PAH peak's lower bound uses `1.*` instead of `1.+` | fixed 2026-11-06 | `02fae32` (#102) | — |
@@ -282,7 +283,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | #15 | `NPROC` is read but never used | fixed 2026-12-08: removed, replaced by `fit_cube`'s `ncores` | `229cbb7` | — |
 | #16 | `Spectrum1D` is deprecated in specutils 2 | fixed 2026-12-09 (`Spectrum`) | `21359d6` | — |
 | #17 | Invalid `'\,'` escapes in `cafe_lib.py` | fixed 2026-11-06 | `f76a4c0` (#101) | — |
-| #18 | Packaging: `setup.py` lacks `asdf` and `scikit-learn`, and lists `ipykernel` | open; deferred 2026-11-06 | — | M7 (packaging) |
+| #18 | Packaging: `setup.py` lacks `asdf` and `scikit-learn`, and lists `ipykernel` | fixed 2026-12-09 | `2c491e1` | — |
 
 ### Findings (a)–(c) of the NIRSpec + MIRI fits
 
@@ -2041,6 +2042,11 @@ cd tests/M6/fit_order_names && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTH
 - **`read_inst`'s case-insensitive matching (2026-12-09, `8903181`), run on `1af4edd` with the change in the working tree.** Mac, no fit; work folder `tests/M7/read_inst/` (`read_inst_check.py`): `read_inst`'s table (each band's wavelength range and resolving-power slope and bias) for the `RESOLUTIONS` of the nine shipped inpars files, and for three names in mixed case.
   - **Before:** `JWST_NIRSpec_G395H`, `jwst_miri_ch1s` and `NIRSpec_G140H` stop with "One or more resolving-power files not in directory".
   - **After:** they give exactly the table of `G395H`, `MIRI_CH1S` and `G140H`; the nine shipped files' tables are identical to before.
+- **`setup.py`'s dependencies and version (2026-12-09, `2c491e1`), run on `debf85a` with the change in the working tree.** Mac, no fit; work folder `tests/M7/setup_py/`.
+  - **The imports:** the CAFE and CRETA modules import 11 packages besides the standard library: numpy, scipy, astropy, lmfit, matplotlib, pandas, photutils, specutils, asdf, scikit-learn and threadpoolctl.
+  - **The minimums** (release notes and PyPI's metadata, `downloads/`): numpy 2.0.0 (`np.trapezoid`); specutils 2.0.0 (`Spectrum`); photutils 3.1.0, the first with exact overlaps for rectangles (before, a 32× subpixel approximation) and errors weighted by the squared overlap, as 3.1.1, whose notes change neither; scipy 1.13.0 (its notes: support for NumPy 2.0.0); astropy 6.1.0 (the first compiled against NumPy 2.0; 6.0.1 pinned numpy < 2); matplotlib 3.8.4 (the first without numpy < 2); pandas 2.2.2 (its notes: compatible with numpy 2.0); scikit-learn 1.4.2 (its notes: support for numpy 2; 1.4.1 pinned numpy < 2); lmfit 1.3.0 (its notes: compatibility with numpy 2.0; 1.3.2 fixed `Parameters.dumps` under NumPy 2, which CAFE does not call); asdf 3.2.0 (it fixed saving masked arrays with NumPy 2); threadpoolctl 3.0.0, unchanged, since it does not depend on numpy. photutils 3.1.0 itself requires Python ≥ 3.12, astropy ≥ 7.0, numpy ≥ 2.0 and scipy ≥ 1.15, and specutils 2.0.0 asdf ≥ 3.3.0.
+  - **The install:** a clean clone of the repository with the new `setup.py`, installed with `pip install ./clone` into a new venv from Python 3.12 with nothing else in it, as pip installs from GitHub. pip resolved every dependency from PyPI (numpy 2.5.5, scipy 1.18.1, astropy 8.0.3, photutils 3.1.1, specutils 2.5.0, pandas 3.1.2, scikit-learn 1.9.1, lmfit 1.3.4, asdf 6.0.0, threadpoolctl 3.8.0), and `pip check` finds no broken requirements. The installed files are those `MANIFEST.in` lists; CRETA's example parameter files, README and notebook, and the example outputs in `CAFE/output/`, are not shipped, as before.
+  - **Loading as the tutorial does** (`install_check.py`, `cafe_dir = site.getsitepackages()[0] + '/CAFE/'`): every CAFE and CRETA module imports; all nine shipped inpars files build parameter objects and starting models for the M6 benchmark cube's central spaxel bit-identical to the repository's in `cafe-dev`; the tutorial's `read_spec` and `plot_spec_ini` on its spectrum give a byte-identical figure.
 
 #### Commands
 
@@ -2055,4 +2061,6 @@ cd tests/M7/orion_switch && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONP
 cd tests/M7/coronal_lines && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore lines_check.py /Users/tanio/Sync/pywork/CAFE <before|after>.json [before.json]   # Mac, no fit: the shipped files' parameter objects and the atomic tables' rows (and estimate_check.py <checkout>, the new lines' estimates over noise; centroid_check.py <checkout> <guess um> <half width um> <reference um> ..., a line's centre in the spaxel)
 cd tests/M7/line_wavelengths && ~/miniforge3/envs/cafe-dev/bin/python -I nist_query.py /Users/tanio/Sync/pywork/CAFE/CAFE/tables > nist_candidates.txt   # Mac: NIST's lines near each atomic and H I line of the prominent tables (then compile_report.py, the offsets from NIST and MPE; h2_check.py <tables folder>, the H2 lines)
 cd tests/M7/read_inst && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore read_inst_check.py /Users/tanio/Sync/pywork/CAFE <before|after>.json   # Mac, no fit: read_inst's tables for the shipped inpars and for names in mixed case; the two .json files compared
+cd tests/M7/setup_py && git clone -q /Users/tanio/Sync/pywork/CAFE clone && cp /Users/tanio/Sync/pywork/CAFE/setup.py clone/ && ~/miniforge3/envs/cafe-dev/bin/python3.12 -m venv venv && venv/bin/pip install ./clone && venv/bin/pip check   # Mac: the install, as from GitHub, into a fresh venv
+cd tests/M7/setup_py && env PYTHONDONTWRITEBYTECODE=1 venv/bin/python -W ignore install_check.py site installed.json   # Mac, no fit: from the installed package (and with cafe-dev, PYTHONPATH=<repository>: install_check.py <repository>/CAFE repository.json); the two .json files and figures compared
 ```
