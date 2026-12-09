@@ -309,7 +309,6 @@ class cubemod:
                  inparfile,
                  optfile,
                  output_path=None,
-                 fit_pattern='default',
                  init_parcube=False,
                  cont_profs=None,
                  force_all_lines=False,
@@ -426,7 +425,7 @@ class cubemod:
         parcube.writeto(self.parcube_dir+self.parcube_name+'.fits', overwrite=True)
         
         # Write .ini file as paramfile
-        print('Saving init file of the central spaxel to disk:', self.parcube_dir+self.result_file_name+'_fitpars.ini')
+        print('Saving init file of the first (brightest) spaxel to disk:', self.parcube_dir+self.result_file_name+'_fitpars.ini')
         cafeio.write_inifile(parcube2parobj(parcube, x=ind_seq[1][0], y=ind_seq[0][0]), self.inpars, self.parcube_dir+self.result_file_name+'_fitpars.ini')
         
         ## Make and save tables (IMPROVE FOR CUBES: NOW WILL ONLY WRITE DOWN THE CENTRAL SPAXEL)
