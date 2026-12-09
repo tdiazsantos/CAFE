@@ -212,13 +212,14 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 - 2026-11-04: **`cafe-legacy` reproduces the local version's last env:** Python 3.11 and the package versions of `/usr/local/anaconda3/envs/cafe_env`, with specutils 1.12.0 from pip, since conda-forge doesn't have it. So the fork and local versions run unchanged (CLAUDE.md §6).
 - 2026-11-04: **`ipdb` is installed in `cafe-legacy` only,** so the local version imports unchanged. It is not in `cafe-dev` and not a code dependency.
-- 2026-11-04: **scikit-learn is installed in both envs,** because CRETA calls it at run time. In `cafe-legacy`, the old `cafe_env`'s version, or one compatible with its pins. An env change only, not a code dependency (it is missing from `setup.py`; see "Biases").
+- 2026-11-04: **scikit-learn is installed in both envs,** because CRETA calls it at run time. In `cafe-legacy`, the old `cafe_env`'s version, or one compatible with its pins.
 
 #### Packaging
 
 - 2026-12-09: **CAFE is installed from its GitHub repository with pip, through `setup.py` and `MANIFEST.in`; no `pyproject.toml` and no PyPI.** Version 1.1.0.
   - `setup.py` lists only the packages the code imports.
   - Minimum versions: NumPy 2.0, which the code needs (`np.trapezoid`); specutils 2.0 (`Spectrum`); photutils from the first release whose rectangle overlaps and error sums match 3.1.1's, so that CRETA's results do not depend on the version ("Biases", 2026-11-15); every other package from its first release that supports NumPy 2.
+  - The resulting minimums are in `setup.py`, with their sources in `HISTORY.md` (M7 part 1). photutils 3.1.0, the first with exact rectangle overlaps and errors weighted by the squared overlap, itself requires Python ≥ 3.12, astropy ≥ 7.0 and scipy ≥ 1.15, so CAFE does too (Python ≥ 3.12 accepted, 2026-12-09).
 
 #### Fit settings and physics
 
@@ -336,7 +337,6 @@ Open items only; the ones fixed or specific to the test data are in `HISTORY.md`
 - 2026-11-04: **The repository is inside a Syncthing folder,** which already has `.sync-conflict` files: a sync during a git operation could corrupt `.git`. (After a `git stash` in a worktree on 2026-11-06 its index was empty; `git stash` is not used here.)
 - 2026-11-04: **A push that names the GOALS URL directly would still reach GOALS:** its `master` is not branch-protected, and I have push rights there. Push to `upstream` is disabled in the project and work-folder clones, but the read-only pre-sync repo still has a live `upstream` push URL.
 - 2026-11-04: In `cafe-legacy`, `pip check` reports that `imagecodecs` 2026.3.6 requires numpy ≥ 2 (via photutils 1.10.0 → scikit-image → tifffile). It imports fine with numpy 1.26.2: a metadata mismatch only.
-- 2026-11-04: scikit-learn is used in `CRETA/cube_handler.py` but missing from `setup.py` (M7, packaging).
 - 2026-11-06: The CRETA `.py` files have CRLF line endings, the CAFE files LF. Edits keep each file's endings.
 - 2026-11-06: `CRETA/cube_handler.py:129` (`self.delta_factor_list * len(self.rs)`) throws its result away. No effect, since `delta_factor_list` is never read (M7, dead code).
 - 2026-11-14: `make_profcube` calls `get_model_fluxes` once per profile per spaxel. With the 10 contcube profiles (3 before), building the contcube takes about 3.3× as long; it adds up for cubes ("Later").

@@ -315,7 +315,7 @@ Both extractions read their parameters from the parameter file (`single_params.t
   - several helpers take `(x, y)`; see comments such as "indexation is (x=1,y=0)".
   - Check carefully when touching the loop.
 - `cafe_dir` points to the CAFE package folder, and tables are found through it and `[PATHS]`. The tutorial uses `site-packages`. To compare versions side by side, pass each checkout's `CAFE/` path.
-- Dependencies in `setup.py`: astropy, lmfit, matplotlib, numpy, pandas, photutils, scipy, specutils, ipykernel. It allows NumPy 1.x, although the code needs NumPy ≥ 2 (#10). `asdf` and scikit-learn (CRETA's `cube_handler.py`) are used but not listed, and ipykernel is listed although running CAFE does not need it (#18).
+- Dependencies in `setup.py`: the packages the code imports, asdf, astropy, lmfit, matplotlib, numpy (≥ 2.0), pandas, photutils (≥ 3.1.0), scikit-learn, scipy, specutils (≥ 2.0) and threadpoolctl. Through photutils 3.1.0, CAFE needs Python ≥ 3.12.
 - The spectra are specutils `Spectrum` objects, which need specutils ≥ 2.0.
 - CRETA's `.py` files have CRLF line endings; CAFE's have LF.
 - GOALS master needs `scipy.integrate.simpson` and `trapezoid`. The fork and local versions still use `simps` and `np.trapz`.
