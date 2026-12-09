@@ -221,6 +221,8 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 
 - **`fit_cube`'s unused `fit_pattern` argument removed, and its message names the first, brightest spaxel (2026-12-09, `5413542`)** (test record below).
 - **`Spectrum` in place of `Spectrum1D` (#16; 2026-12-09, `21359d6`):** the class's specutils 2 name in CAFE and CRETA, which now need specutils ≥ 2.0; no result changes (test record below).
+- **G21 fixed (2026-12-09, `88447df`):** `plot_cube_fit` with `savefig` stopped (Bugs).
+- **`Orion_H2O` removed (2026-12-09, `1d140a5`):** the switch, which loaded a table that does not exist, is gone from the code and the three shipped opt files, and the two Orion tables that nothing read are deleted; `ICE3_TAU`'s profile is always the IDL 3 µm table, as with the switch off (test record below).
 
 ## Bugs
 
@@ -255,6 +257,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | G18 | The single extraction's "contains all NaNs" warning tests one plane per band | open; logged 2026-11-27 | — | M7 (clean-up) |
 | G19 | Any `Draine_Or_OHMc` other than `'OHMc'` stops CAFE | fixed 2026-12-07 | `dd342c8` | — |
 | G20 | The 'spiral' fitting sequence could fit spaxels twice and leave others out | fixed 2026-12-07 | `2696a0a` | — |
+| G21 | `plot_cube_fit` with `savefig` stops with an `AttributeError` | fixed 2026-12-09 | `88447df` | — |
 
 ### M2 bug list
 
@@ -391,6 +394,14 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
     - before: with the brightest spaxel off-centre, the 'spiral' sequence had 25 entries but 22 distinct spaxels (3 fitted twice, 3 never); an unknown mode gave a `TypeError`;
     - after: every spaxel once, each initialised by a neighbour fitted earlier; the order equals a spiral traced by hand; the benchmark cube's 'snr' and 'spiral' orders and initialising neighbours are unchanged; an unknown mode raises an error naming it.
   - *(Fixed on `dev` 2026-12-07, commit `2696a0a`. No PR to GOALS.)*
+- **G21: `plot_cube_fit` with `savefig` stops** (logged 2026-12-09; found by the check of `Spectrum`, M7 part 1).
+  - `cubemod.plot_cube_fit` (`cafe.py:585` at `0f135d2`) calls `savefig` on what `cafeplot` returns, the tuple `(fig, ax1, ax2)`, so a call with `savefig` stops with `AttributeError: 'tuple' object has no attribute 'savefig'`. `plot_spec_fit` saves `cafefig[0]`.
+  - Same code in GOALS `master` (`ca10c84`, `cafe.py:421`).
+  - Fix: `cafefig[0].savefig(savefig)`.
+  - Failing case and test (`tests/M7/plot_cube_fit/`, work folder, no fit), the M6 benchmark cube with its reference fit with the shipped settings (`screen_n5`), at the central spaxel:
+    - before: the call stops with that `AttributeError`;
+    - after: the file is written and equals, byte for byte, the same figure saved by the test script; it is the fit's figure.
+  - *(Fixed on `dev` 2026-12-09, commit `88447df`. No PR to GOALS.)*
 - **G13: `save_asdf` uses an undefined `self`** (logged 2026-11-15; found by the static name check). `cafe_io.save_asdf(cafe, …)` writes to `self.cafe_dir + "output/last_unnamed_cafefit.asdf"` when `file_name` is None (`cafe_io.py:1138`, GOALS code, 2023), so that call raises a `NameError`; it would also write into the repo's `CAFE/output/`. `save_products` always passes `file_name`, so the normal workflow is not affected. Not fixed.
 - **G12: the single extraction's metadata records the background annulus from the keywords** (logged 2026-11-15; found by reading). `meta_dict` (`creta.py:351–353` at `8177bb6`) takes `bkg_r_in` and `bkg_an_w` from the keywords `r_ann_in` and `ann_width` (default `None`), not from the parameter file's values (`r_in`, `width`). Metadata only.
   - Failing case (real single extraction, `single_all_bkgmeta.txt` = `single_all.txt` with `r_ann_in = 0.8`, `ann_width = 0.3`, background subtraction off; on `eb89a4f`): the metadata string in the `.fits` table header records `'bkg_r_in': None, 'bkg_an_w': None`.
@@ -2016,6 +2027,7 @@ cd tests/M6/fit_order_names && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTH
   - **CAFE** (`spectrum_check.py`, with the no-fit hook and `PYTHONHASHSEED=0`): every function that builds a spectrum runs once: `read_spec` of region 1's CRETA table (`customFITSReader`) and of the same spectrum as plain text, `plot_spec_ini`, `fit_spec` (its products, `make_profcube` included), `plot_spec_fit` and `plot_spec`; on the benchmark cube, `plot_cube_ini`, `fit_cube` with one process, `plot_cube_fit` and `plot_spec` at the central spaxel. All 20 outputs are identical before and after; warnings naming `Spectrum1D`: 36 before, 0 after.
   - Not run: CRETA's standalone `write_single_fitscube.py` and `write_grid_fitscube.py`, which `creta.py` imports but never calls; on today's extraction tables they stop with `KeyError: 'Flux_ap'`, before and after alike.
   - Found on the way: `plot_cube_fit(..., savefig=...)` stops with an `AttributeError` (G21, Bugs).
+- **`Orion_H2O` removed (2026-12-09, `1d140a5`), run on `0f135d2` with the change in the working tree.** Mac, no fit; work folder `tests/M7/orion_switch/` (`kice3_check.py`). For each of the three shipped opt files, the continuum profiles and the starting model of the M6 benchmark cube's central spaxel with `inpars_jwst_nirspec-miri_AGN.ini` (`ICE3_TAU` free): 39 arrays, `kIce3` among them. The code after the change gives every array exactly equal to the code before, with the new opt files and with the old ones, which still set `Orion_H2O = False`. `kIce3` peaks at 3.929 at 2.986 µm in every run.
 
 #### Commands
 
@@ -2025,4 +2037,6 @@ cd tests/M6/fit_order_names && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTH
 env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore -c "import inspect; from CAFE.cafe import cubemod; f = cubemod.fit_cube; print(list(inspect.signature(f).parameters), 'fit_pattern' in f.__code__.co_names + f.__code__.co_varnames)"   # Mac, no fit: fit_cube's parameters, and whether its code names fit_pattern
 cd tests/M6/arguments_rule && ./run_extractions.sh <before_spectrum|after_spectrum> <checkout>   # Mac: region 1's single and the benchmark's grid extraction (checkouts: tests/M7/spectrum_class/checkout_5d74574, the repository); then compare_extractions.py <single|grid>_before_spectrum <single|grid>_after_spectrum
 cd tests/M7/spectrum_class && env PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout>:$PWD/../../M6/hooks CAFE_TEST_HOOK=nofit_stub ~/miniforge3/envs/cafe-dev/bin/python spectrum_check.py <checkout> out_<before|after> ../../M6/arguments_rule/single_before_spectrum/region01_SingleExt_r0.25as.fits > logs/<before|after>.txt   # Mac, no fit: every CAFE function that builds a spectrum; then ../../M6/arguments_rule/compare_extractions.py out_before out_after
+cd tests/M7/plot_cube_fit && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore savefig_check.py /Users/tanio/Sync/pywork/CAFE <before|after> > <before|after>.txt   # Mac, no fit: G21's failing case and test
+cd tests/M7/orion_switch && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore kice3_check.py /Users/tanio/Sync/pywork/CAFE <opt folder: the repository's CAFE/opt_parfiles, or opt_with_switch, a copy of the old ones> <before|after|after_old_opt>.npz   # Mac, no fit: the profiles and starting models with each opt file; the .npz files compared with np.array_equal
 ```
