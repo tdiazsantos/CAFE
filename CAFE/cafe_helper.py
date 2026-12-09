@@ -367,7 +367,9 @@ class CAFE_param_generator:
             raise ValueError("Input spectrum does not contain any PAH band available to perform the PAH component scaling.")
 
         namePAH = []
-        for i in range(len(wave0PAH)): namePAH.append(str(int(compPAH[i]))+'_PAH'+str(round(wave0PAH[i]*1e1))+'_'+str(round(wave0PAH[i]*1e4)))
+        for i in range(len(wave0PAH)):
+            pah_feature_name = str(int(compPAH[i]))+'_PAH'+str(round(wave0PAH[i]*1e1))+'_'+str(round(wave0PAH[i]*1e4))
+            namePAH.append(pah_feature_name)
 
         drude = [np.asarray(wave0PAH), np.asarray(gamPAH), np.asarray(peakPAH_guess), namePAH, compPAH]
 
@@ -1243,7 +1245,8 @@ class CAFE_cube_generator:
         except:
             if 'Flux' or 'Sigma' or 'FWHM' in parname:
                 try:
-                    ind = self.parcube['PARNAME'].data['parname'].tolist().index(parname.replace(parname.split('_')[-1], 'Wave'))
+                    wave_parname = parname.replace(parname.split('_')[-1], 'Wave')
+                    ind = self.parcube['PARNAME'].data['parname'].tolist().index(wave_parname)
                 except:
                     #ipdb.set_trace()
                     raise ValueError("Parameter is not in parameter cube. Use s.parcube['PARNAME'].data['parname'] to list the available parameters")

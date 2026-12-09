@@ -129,4 +129,4 @@
   - starlight has only cafe-dev. If a fit needs cafe-legacy, that environment is first built on starlight from the repository's environment-legacy.yml.
 
 ## 13. Function arguments (decided 2026-12-08)
-- Function arguments are the values the function uses, named for what they are. Never pass text composed to describe a value in place of the value; a function that needs such text composes it from the values it receives. Never put inside an argument list a string built from the result of a function operating on variables; compose it in a named variable first.
+- Function arguments are the values the function uses, named for what they are. Never pass text composed to describe a value in place of the value; a function that needs such text composes it from the values it receives. When a value passed to a function is built from the result of another function computing something from variables, compute it in a named variable first; converting a variable to text does not count. Text that is only printed, raised or shown as a message may be composed freely.

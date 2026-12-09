@@ -244,9 +244,8 @@ def synphot(
     if type(filters) is str:
         # Load filter transmission curves
         for filt in filters:
-            data = np.genfromtxt(
-                filterPath + "filter." + filt.lower() + ".txt", comments=";"
-            )
+            filter_file = filterPath + "filter." + filt.lower() + ".txt"
+            data = np.genfromtxt(filter_file, comments=";")
             fwaves.append(data[:, 0])
             ftrans.append(data[:, 1])
     elif type(filters) is dict:

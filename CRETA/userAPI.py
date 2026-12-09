@@ -94,7 +94,8 @@ class userAPI:
         config = configparser.RawConfigParser()
         #config.read(fname)
         with open(fname) as inifile:
-            config.read_string("[FAKE SECTION]\n"+inifile.read())
+            ini_text = "[FAKE SECTION]\n"+inifile.read()
+            config.read_string(ini_text)
         ### ConfigParser uses strings, which is irritating,
         ### so evalueate all as literal
         cdict = {}
@@ -127,7 +128,8 @@ class userAPI:
     # the last one), and whether a stitching ratio outside the accepted range stops CRETA (else a warning)
     @staticmethod
     def readStitchParams(params, sel_cubes):
-        stitch_ref_idx = sel_cubes.index(params.get('stitch_band', sel_cubes[-1]).split("#")[0].strip())
+        stitch_band = params.get('stitch_band', sel_cubes[-1]).split("#")[0].strip()
+        stitch_ref_idx = sel_cubes.index(stitch_band)
         stitch_check = params.get('stitch_check', 'True').split("#")[0].strip() == 'True'
         return stitch_ref_idx, stitch_check
 
@@ -292,8 +294,10 @@ class userAPI:
         with open(output_path+filename, 'r+') as f:
             content = f.read()
             f.seek(0, 0)
-            f.write(line.rstrip('\n') + '\n' )
-            f.write('Stitching Ratio(s): '+str(final_ratio).rstrip('\n') + '\n' + content) 
+            header_text = line.rstrip('\n') + '\n'
+            f.write(header_text)
+            ratios_and_content = 'Stitching Ratio(s): '+str(final_ratio).rstrip('\n') + '\n' + content
+            f.write(ratios_and_content)
             f.close()
         # print(str(final_ratio))
         
