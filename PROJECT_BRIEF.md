@@ -27,12 +27,14 @@ The records of finished work and its tests, the bugs and each milestone's summar
 
 **Part 1, the user-facing items (first):**
 
-- Packaging: pyproject-only, correct dependencies (#10, #18).
-- `Spectrum1D`, which specutils 2 deprecates (#16).
-- The `Orion_H2O` switch (opt files, `[SWITCHES]`; logged 2026-12-01): set to True, it loads `opacity/ice_opacity_idl_orion.txt`, which does not exist, and the fit stops (see DESIGN.md). It is False in the three shipped opt files.
-- `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` (logged 2026-11-20): it cannot be loaded (DESIGN.md, Configuration). Bringing it to the current format needs my choices then (line lists, PAH and opacity tables, OPC/Vgrad settings). `read_inst`'s case-insensitive matching (option (i), chosen 2026-11-20 for this file) waits with it.
-- Line tables that no shipped inpars file names (logged 2026-12-02): `lines.{atomic,molecular,H_recombination}_SB_and_AGN.txt` and `lines.{atomic,molecular,H_recombination}_SB_narrow_only.txt`.
-- The masked row `SiIX 1.2520E+00` in `lines.atomic_AGN.txt`, `_SB.txt`, `_SB_and_AGN.txt` and `_SB_narrow_only.txt` (logged 2026-12-02) is probably [S IX] 1.2520 µm under the wrong ion.
+- Packaging (#10, #18): `setup.py` and `MANIFEST.in` stay, with no `pyproject.toml` and no PyPI. Correct `setup.py`'s dependencies and their minimum versions, and set its version to 1.1.0 ("Decisions", Packaging).
+- `Spectrum1D`, which specutils 2 deprecates (#16): use `Spectrum`.
+- The `Orion_H2O` switch (opt files, `[SWITCHES]`; logged 2026-12-01): set to True, it loads `opacity/ice_opacity_idl_orion.txt`, which does not exist, and the fit stops (see DESIGN.md). It is False in the three shipped opt files. Remove the switch, and delete the two Orion tables that nothing reads (`opacity/ice_opacity_orion_3um.txt`, `opacity/orion_3umfeat_raw.txt`).
+- `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` (logged 2026-11-20): it cannot be loaded (DESIGN.md, Configuration). Delete it, and add `read_inst`'s case-insensitive matching (option (i), chosen 2026-11-20).
+- The masked row `SiIX 1.2520E+00` in the four full atomic tables, `lines.atomic_AGN.txt`, `_SB.txt`, `_SB_and_AGN.txt` and `_SB_narrow_only.txt` (logged 2026-12-02), is probably [S IX] 1.2520 µm under the wrong ion.
+  - Rename it [S IX] and correct its ionisation potential from NIST, with the tables' convention (the energy to create the ion).
+  - Add [S VIII] 0.991 µm and [Si X] 1.430 µm to the same four tables, with NIST's wavelengths and ionisation potentials, in the existing rows' wavelength convention. In each table they are masked or fitted as [Si VI] 1.963 µm is there, and their names collide with no existing row.
+  - Add [S VIII], [S IX] and [Si X], fitted, to `lines.atomic_prominent_AGN.txt`.
 - `fit_cube`'s `fit_pattern` argument (logged 2026-12-09): nothing uses it; `pattern` sets the fitting order.
 - `fit_cube`'s message "Saving init file of the central spaxel to disk" (`cafe.py`, logged 2026-12-09): the spaxel is the first, brightest one, not the central one.
 
@@ -43,6 +45,10 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - Removing dead and commented-out code. Includes G2 (`make_profcube`'s `'Feat'` branch) and `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4).
 - The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
 - The other items logged for the clean-up in this brief and in `HISTORY.md` (e.g. keywords the parameter file overrides, the README's keyword tables, the line table's row order, G13, G18).
+
+### Composite cubes (separate item, to plan after M7 part 1; added 2026-12-09)
+
+- Test cube fits with `inpars_jwst_nirspec-miri_SB_and_AGN.ini` on a grid of NGC 7469 that reaches the starburst ring.
 
 ### M8 — Point-source cubes prepared before CRETA (added 2026-11-24)
 
@@ -204,6 +210,12 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 - 2026-11-04: **`ipdb` is installed in `cafe-legacy` only,** so the local version imports unchanged. It is not in `cafe-dev` and not a code dependency.
 - 2026-11-04: **scikit-learn is installed in both envs,** because CRETA calls it at run time. In `cafe-legacy`, the old `cafe_env`'s version, or one compatible with its pins. An env change only, not a code dependency (it is missing from `setup.py`; see "Biases").
 
+#### Packaging
+
+- 2026-12-09: **CAFE is installed from its GitHub repository with pip, through `setup.py` and `MANIFEST.in`; no `pyproject.toml` and no PyPI.** Version 1.1.0.
+  - `setup.py` lists only the packages the code imports.
+  - Minimum versions: NumPy 2.0, which the code needs (`np.trapezoid`); specutils 2.0 (`Spectrum`); photutils from the first release whose rectangle overlaps and error sums match 3.1.1's, so that CRETA's results do not depend on the version ("Biases", 2026-11-15); every other package from its first release that supports NumPy 2.
+
 #### Fit settings and physics
 
 - 2026-11-15: **Spectral error floor: 1% of the observed flux,** added in quadrature to the quoted uncertainties and used only in the fit's χ². The saved products and `check_fit_pars` keep the quoted errors. One option, `SPEC_UNC_FLOOR` in the opt file's `[FIT OPTIONS]`: 0.01 by default and for opt files without it, 0 for none. Reason: with the quoted errors the spectrum outweighs everything else in the fit, photometry included (the tutorial fit's median error is 0.028% of the flux, its model mismatch 1.2%); in the synthetic known-truth tests a floor of 0.75–3% recovered the dust shape and the far-IR bands that the fit without a floor missed (`HISTORY.md`, M3).
@@ -243,6 +255,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
   - Lines already tabulated keep their names and wavelengths; [S III] 0.9071 and 0.9533 µm are new rows, with NIST vacuum wavelengths. The other shipped inpars files and the existing tables are unchanged.
 - 2026-12-04: **Three `+phot` inpars files ship for NIRSpec + MIRI fits with photometry beyond the spectrum:** `inpars_jwst_nirspec-miri_AGN+phot.ini`, `_SB+phot.ini` and `_SB_and_AGN+phot.ini`. Each is its NIRSpec + MIRI file with four lines changed: `CLD_FLX = 5., True, 0., 20.` and `CLD_TMP = 10., True, 5., 25.` (the values of my `inpars_jwst_miri+phot.ini`), `STR_FLX` free from the file's `STB_FLX` start between 0 and 2, and `STR_TAU = 0.1, True, 0., 'np.inf'`. FAQ 4 and DESIGN.md point to them. In the GOALS photometry tests (2026-12-03 and 04), the far-IR points lay 6–212× above the model with the cold dust off, and 0.66–2.5× with it free.
 - 2026-12-08: **`PAH_TAU` is a free parameter, as a screen, in all 10 shipped inpars files:** `PAH_TAU = 0.1, True, 0., 'np.inf'` (`WRM_TAU`'s start and bounds) and `PAH_MIX = 0., False, 0., 1.`, instead of the tie to `WRM_TAU` with a mixed geometry. Reason: in the benchmark cube, the tie put the dust temperatures out of order in 8 of 25 spaxels, since the fit could get a large extinction of the PAHs and lines only by burying WRM; untied but mixed, `PAH_TAU` ran to 12–1,819, undetermined in 22 of 25; untied as a screen, it stays at 0–4.2, determined in 23 of 25, every spaxel ends in order, and the cube's χ² is 3.9% below the tied fit's (`HISTORY.md`, M6).
+- 2026-12-09: **The six line tables that no shipped inpars file names stay, as alternatives a user can name:** `lines.{atomic,molecular,H_recombination}_SB_and_AGN.txt` and `lines.{atomic,molecular,H_recombination}_SB_narrow_only.txt`.
 
 #### Lines and resolving power
 
