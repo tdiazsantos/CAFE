@@ -201,7 +201,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
   - Shipped inpars: the G140H and G235H tables in SB_and_AGN (`173f758`); optical depths from 0.1, `HOT_TMP` up to 1750 K (`9ffc4b7`), then 1521.3 K (`c2c4e64`); `DSK_TAU` free up to 0.5 (`72e9edd`); HOT heated by the AGN in `nirspec-miri_AGN` (`657f29d`) and `SB_and_AGN` (`ed12ff2`); `COO_TMP` and `WRM_TMP` back to GOALS master's lines (`ac4724d`); in the three NIRSpec + MIRI files, the water-ice, CO₂, HAC and CO absorption (`efb5fdb`, `8c4a471`), the prominent-line tables (`29b082e`), and He I broad in SB, O I 1.1290 in AGN, optical depths up to 5 and broad lines up to 5000 km/s in AGN (`4052193`); the three `+phot` NIRSpec + MIRI files, with the cold dust and the old stars free (`ad547aa`).
   - CRETA parameter files: `point_source` and `lambda_ap` described with the README's wording (`527e70a`).
 
-### M6 — Cube-fit performance and parallelisation, since 2026-12-04 (from `cca7ca1`)
+### M6 — Cube-fit performance and parallelisation, 2026-12-04 to 2026-12-09 (`cca7ca1..66fd47a`)
 
 - **First steps (2026-12-04):** the M4 baseline rerun with the current code (test record below), and candidates for the benchmark cube.
 - **`init_feats`' continuum windows (2026-12-05, `ea1f922`):** each side ends before the first channel within 2 FWHM of another candidate line, so it never passes a neighbour; a side of fewer than 2 channels is not used, and a line with no usable side is not measured. In R1, [Mg VII] 5.503 µm is fitted again (test record below).
@@ -215,6 +215,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 - **Dust temperatures in order (2026-12-08, `da3bfe9`):** `PAH_TAU` is free, as a screen, in the shipped inpars files, and COO and WRM are relabelled after a fit that ends with COO warmer. In the benchmark cube, every spaxel ends in order (8 of 25 were out of order with the tie to `WRM_TAU`), and the cube's χ² is 3.9% lower (test record below).
 - **Function arguments, CLAUDE.md §13 (2026-12-08 to 2026-12-09, `160553e`):** 7 places in CAFE and CRETA now compute, in a named variable before the call, a value that a call's argument list built from another function's result; no result changes (test record below).
 - **Fitting order by brightness (2026-12-09, `17242d9`):** the order stays by brightness, by design (#6). `get_fit_sequence`'s `'snr'` mode is renamed `'brightness'`, also as `fit_cube`'s default, and `'snr'` now stops with the unknown-mode error. The fitting orders and parents are unchanged (test record below).
+- **Closed 2026-12-09.** The synthetic cube with known truth and a cheaper `get_model_fluxes` for building the continuum cube moved to the brief's "Later"; the revisit of the shipped fit settings' cost (no restarts, no `x_scale`) in cube fits was dropped. The benchmark cube, the bit-identical speed-ups first, and fitting by levels in parallel stay in the brief's "Decisions".
 
 ## Bugs
 
