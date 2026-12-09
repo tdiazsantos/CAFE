@@ -223,11 +223,11 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    - Reads a CRETA cube (`cafe_io.read_cretacube`). Wavelengths must be in µm.
    - Trims overlaps and moves to the rest frame, as in 1D.
 2. **`fit_cube(inparfile, optfile, output_path, init_parcube, force_all_lines, pattern, ncores)`**
-   1. **"SNR" image** = `nansum(fluxes)`, the flux summed over all channels: a flux sum used as the SNR proxy, not an SNR (#6). It favours bright spaxels over high-S/N ones.
+   1. **Brightness image** = `nansum(fluxes)`, the flux summed over all channels: the fitting order is by brightness (#6).
    2. **`get_fit_sequence(image, sorting_seq=pattern)`** returns:
       - `ind_seq`: the order in which spaxels are fitted, as (y, x);
-      - `ref_ind_seq`: for each spaxel, the already-fitted neighbour (within 1.5 px, highest "SNR") that initialises it.
-      - The modes are `'snr'` (by "SNR") and three patterns from the brightest spaxel, which cover every spaxel of the grid and then pass their order to `'snr'` to drop the masked spaxels and choose the initialising neighbours; any other mode raises an error. Directions are in grid terms, with the grid displayed with x to the right and y up:
+      - `ref_ind_seq`: for each spaxel, the already-fitted neighbour (within 1.5 px, the brightest) that initialises it.
+      - The modes are `'brightness'` (by brightness) and three patterns from the brightest spaxel, which cover every spaxel of the grid and then pass their order to `'brightness'` to drop the masked spaxels and choose the initialising neighbours; any other mode raises an error. Directions are in grid terms, with the grid displayed with x to the right and y up:
         - `'squared_spiral'`: a square spiral as if the grid had no edges, legs of 1, 1, 2, 2, … spaxels towards +y, +x, −y and −x (clockwise), skipping positions outside the grid;
         - `'distance'`: by exact distance from the start, then by angle (from +y, clockwise);
         - `'round_spiral'`: by annulus (distance rounded to the nearest whole spaxel), outwards, then by angle.
@@ -248,7 +248,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
         - runs `make_cont_profs` with a **new `CAFE_prof_generator`, re-reading the tables and rebuilding every continuum profile**;
         - if it is not a starting spaxel, takes its parent's values with `parcube2parobj`, and `make_parobj(parobj_update=…)` resets vary flags and limits around them; a starting spaxel starts from `init_parcube` when given, else from the inpars file with its lines and PAHs estimated from its own spectrum;
         - fits it with `cafe_grinder`, normalised by the spaxel's own median |flux|, with the error floor.
-   5. Writes the parcube FITS and the `_fitpars.ini` of the first (highest-"SNR") spaxel.
+   5. Writes the parcube FITS and the `_fitpars.ini` of the first (brightest) spaxel.
 3. **Facts relevant to performance:**
    - Tables are read and profiles rebuilt for every spaxel. Only `flux0`, the observed flux around the reference wavelengths, really depends on the spaxel.
    - `make_profcube` calls `get_model_fluxes` once per profile and spaxel (10 profiles for the continuum cube).

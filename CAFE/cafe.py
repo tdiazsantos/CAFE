@@ -313,7 +313,7 @@ class cubemod:
                  init_parcube=False,
                  cont_profs=None,
                  force_all_lines=False,
-                 pattern='snr',
+                 pattern='brightness',
                  ncores=max(1, os.cpu_count() // 2)):
         """
         Main function setting up the parameters and profiles for cafe_grinder()
@@ -325,11 +325,11 @@ class cubemod:
         cube = self.cube
         
         # Get the fitting sequence
-        snr_image = np.nansum(self.fluxes, axis=0)
-        ind_seq, ref_ind_seq = get_fit_sequence(snr_image, sorting_seq=pattern)
-        print('Highest SNR spaxel is:',np.flip((ind_seq[0][0],ind_seq[1][0])))
+        brightness_image = np.nansum(self.fluxes, axis=0)
+        ind_seq, ref_ind_seq = get_fit_sequence(brightness_image, sorting_seq=pattern)
+        print('Brightest spaxel is:',np.flip((ind_seq[0][0],ind_seq[1][0])))
         
-        # Convert the highest SNR spaxel to a spectrum1D
+        # Convert the brightest spaxel to a spectrum1D
         wave, flux, flux_unc, bandname, mask = mask_spec(self,ind_seq[1][0],ind_seq[0][0])
         spec = Spectrum1D(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
 
@@ -339,7 +339,7 @@ class cubemod:
         #self.inpar_fns = np.full((self.ny, self.nx), '')
         #self.inpar_fns[ind_seq[0][0], ind_seq[1][0]] = inparfile  # (y,x)
 
-        # Initialize CAFE param generator for the highest SNR spaxel
+        # Initialize CAFE param generator for the brightest spaxel
         print('Generating initial/full parameter object with all potential lines')        
         param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname)
         # These are keywords used by deeper layers of cafe
