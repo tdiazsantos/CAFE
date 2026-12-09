@@ -169,9 +169,9 @@ class cafe_io:
             # Get the names of the files for each instrument/module
             inst_files = []
             for inst in list(map(str.upper, instnames)):
-                if any(inst in file for file in files):
+                if any(inst in file.upper() for file in files):
                     for file in files:
-                        if inst in file:
+                        if inst in file.upper():
                             inst_files.append(file)
                 else:
                     raise IOError(

@@ -76,7 +76,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 - `[METADATA]`
 - `[COMPONENT SOURCE SEDs]`
 - `[MODULES & TABLES]`, which includes `RESOLUTIONS` (instrument resolving-power tables)
-  - `read_inst` upper-cases the names in `RESOLUTIONS` and looks for each as a substring of the file names in `tables/resolving_power/`, case-sensitively, so a file whose name holds lower-case letters (e.g. `R_JWST_NIRSpec_G395H.txt`) is never matched.
+  - `read_inst` looks for each name in `RESOLUTIONS` as a substring of the file names in `tables/resolving_power/`, regardless of case (e.g. `g395h` or `JWST_NIRSpec_G395H` for `R_JWST_NIRSpec_G395H.txt`).
   - The line tables, in `tables/`, are named by `atomic_input`, `molecular_input` and `hrecomb_input`. A row with `MASK = 1` is skipped; `DOUBLE = 1` adds a broad component. `EP` is the energy needed to create the ion, in eV (the ionisation energy of the stage below); no code reads it.
     - `inpars_jwst_nirspec-miri_AGN.ini`, `_SB.ini` and `_SB_and_AGN.ini` name the tables of prominent lines:
       - `lines.H_recombination_prominent.txt`, in all three: Pa α–δ, Br α–δ, Pf α–γ and Hu α (12 lines), with broad components on Pa α–γ and Br α–γ.
@@ -90,13 +90,11 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
 - `[CONTINUA INITIAL VALUES AND OPTIONS]`. Each line is `value, vary[, min, max[, expr]]`.
   - The dust temperatures' ranges do not keep the components in order. In every shipped inpars file, `COO_TMP` and `WRM_TMP` run from 0 to ∞, so COO and WRM can swap temperatures and WRM can end hotter than HOT. `HOT_TMP` runs from 200 K to 1521.3 K, except in `inpars_jwst_miri_IIZw096.ini`, where it runs from 100 K. After the fit, `check_dust_order` warns when COO ends warmer than WRM, WRM warmer than HOT, or COO warmer than HOT while WRM has no flux, and relabels COO and WRM when they are interchangeable (1D flow); nothing corrects a component ending hotter than HOT.
     - `HOT_TMP` is the heating temperature (T_bb), not the grains' temperature; `grainSizeDF` removes the grains above their sublimation temperatures. Its upper limit in every shipped file, 1521.3 K, is the emissivity grid's last point below its top (1750 K): between the two, HOT is interpolated toward the top, where no carbon grain survives.
-  - In the shipped inpars files, every free optical depth of COO, WRM, HOT and STB starts at 0.1. Where DSK is free, `DSK_TAU` is free from 0.1 with an upper bound of 0.5, except in `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini`, where it is fixed at 0.
+  - In the shipped inpars files, every free optical depth of COO, WRM, HOT and STB starts at 0.1. Where DSK is free, `DSK_TAU` is free from 0.1 with an upper bound of 0.5.
   - The additional absorption features:
     - In `inpars_jwst_nirspec-miri_AGN.ini`, `_SB.ini` and `_SB_and_AGN.ini`, `ICE3_TAU`, `ICE6_TAU`, `CO2_TAU`, `HAC_TAU` and `CORV_TAU` are free from 0.1, between 0 and 5, and `CRYSI_233_TAU` is fixed at 0.
     - In the MIRI-only files, all six are fixed at 0.
-    - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` frees `HAC_TAU` from 0 and has no `CORV_TAU`.
     - Every row of the Gaussian opacity table, `gauss_opacity.ecsv`, `CO2ice` included, is masked.
-  - `inpars_jwst_NGC7469_NIRSpec+MIRI_reg.ini` is in an older format and cannot be loaded: `make_parobj` stops with `KeyError: 'PAH_INPUT'`. It also names line tables that are not in `tables/`, and lacks options that `make_feat_pars` reads.
 - **The `+phot` files,** `inpars_jwst_nirspec-miri_AGN+phot.ini`, `_SB+phot.ini` and `_SB_and_AGN+phot.ini`, are for NIRSpec + MIRI fits with photometry beyond the spectrum. Each is its NIRSpec + MIRI file with four lines changed: `CLD_FLX = 5., True, 0., 20.`, `CLD_TMP = 10., True, 5., 25.`, `STR_FLX` free from the file's `STB_FLX` start (0.2 in `_AGN`, 0.5 in the others) between 0 and 2, and `STR_TAU = 0.1, True, 0., 'np.inf'`. What this document says of a NIRSpec + MIRI file holds for its `+phot` file, apart from those four lines.
 
 **inopts (`.cafe`)** has these sections:
