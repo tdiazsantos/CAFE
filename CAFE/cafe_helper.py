@@ -363,11 +363,12 @@ class CAFE_param_generator:
                     peakPAH_guess = peakPAH / peakPAH[idx] * ref_pah_peak
                     break
 
-        # If none of the listed PAHs are in the wavelength range
+        # If none of the listed PAHs are in the wavelength range, no PAH is fitted
         if ref_pah_peak == 0.:
             #ref_pah_peak = np.interp(pah_inspection_order[0], wave, flux) * 1e-2
             #peakPAH_guess = peakPAH / peakPAH[0] * ref_pah_peak
-            raise ValueError("Input spectrum does not contain any PAH band available to perform the PAH component scaling.")
+            print('The spectrum covers none of the reference PAHs', pah_inspection_order, 'um, so no PAH is fitted')
+            wave0PAH, gamPAH, peakPAH_guess, compPAH = np.array([]), np.array([]), np.array([]), np.array([])
 
         namePAH = []
         for i in range(len(wave0PAH)):
