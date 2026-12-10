@@ -66,10 +66,8 @@ def get_fit_sequence(image, brightness_ind_seq=None, sorting_seq='brightness', n
                             brightest_fitted_neighbor_ind = np.where(brightness_image == ma.max(brightness_image))
                             brightness_image.mask = image_copy.mask #if isinstance(image, np.ma.MaskedArray) else False 
                         else:
-                            # Chose the first (brightest) spaxel in the image
-                            brightest_fitted_neighbor_ind = (np.array([brightness_ind_seq[0][0]]), np.array([brightness_ind_seq[1][0]]))
-                            ## Assign its own index
-                            #max_snr_fitted_neighbor_ind = (np.array([snr_ind[0]]), np.array([snr_ind[1]]))
+                            # No fitted neighbour: assign its own index, so that it is a starting spaxel
+                            brightest_fitted_neighbor_ind = (np.array([brightness_ind[0]]), np.array([brightness_ind[1]]))
                         # Assign the indices to the sequence
                         ind_seq = np.concatenate((ind_seq, (np.array([brightness_ind[0]]),np.array([brightness_ind[1]]))), axis=1)
                         param_ind_seq['parini_spx_ind'][:,brightness_ind[0],brightness_ind[1]] = np.concatenate(brightest_fitted_neighbor_ind)
