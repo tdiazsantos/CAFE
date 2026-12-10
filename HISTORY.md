@@ -267,7 +267,9 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | G24 | `parcube2parobj` without a starting parameter object stops with a `NameError` when an expression names a later parameter (`Onion = True`) | fixed 2026-12-10 | `501421d` | — |
 | G25 | `init_feats` keeps PAHs inside a gap between bands, and can take its reference PAH there | fixed 2026-12-10 | `2445f58` | — |
 | G26 | CRETA writes `CTYPE2 = 'DEC---TAN'`, which astropy cannot read | fixed 2026-12-10 | `b5efb86` | — |
-| G27 | A spectrum with none of the five reference PAHs (e.g. ch4 alone) stops `init_feats`, and a cube fit with it | open; logged 2026-12-10 | — | composite cubes (my decision) |
+| G27 | A spectrum with none of the five reference PAHs (e.g. ch4 alone) stops `init_feats`, and a cube fit with it | fixed 2026-12-10 | `6b16370` | — |
+| G28 | `fit_spec`'s products stop at the PAH table when no PAH was fitted | fixed 2026-12-10 | `d8f1cfe` | — |
+| G29 | `cafeplot`'s flux axis gets a negative lower limit when a spectrum's first or last 5 channels hold a negative flux, and the figure is unreadable | open; logged 2026-12-10 | — | my decision |
 
 ### M2 bug list
 
@@ -449,8 +451,21 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
 - **G27: a spectrum with none of the five reference PAHs stops `init_feats`, and a cube fit with it** (logged 2026-12-10; found by the test of G25).
   - When none of 6.22, 11.33, 7.6, 3.3 and 17.0 µm has its PAH in the spectrum (before G25's fix, in its range), `init_feats` raises `ValueError: Input spectrum does not contain any PAH band available to perform the PAH component scaling.` (`cafe_helper.py:367` at `e400a25`). In a cube, an error in any spaxel stops `fit_cube`.
   - Same code in GOALS `master` (`ca10c84`, `cafe_helper.py:321`).
-  - Failing case (`tests/M7/pah_gaps/pah_check.py`, no fit): the strip's spaxel 0 cut to its ch4 channels (17.69–28.17 µm rest) stops so, before and after G25's fix. 478 of the 788 spaxels with data in the planned composite-cube grid have ch4 alone (test records, "Composite cubes").
-  - Not fixed: how such spectra are to be handled is my decision.
+  - Failing case (`tests/M7/pah_gaps/pah_check.py`, no fit): the strip's spaxel 0 cut to its ch4 channels (17.69–28.17 µm rest) stops so, before and after G25's fix. 255 of the 753 spaxels with data in the composite-cube grid have ch4 alone (test records, "Composite cubes").
+  - Fix (my decision, 2026-12-10): such a spectrum gets no PAH features, as with `FITPAHS = False`, so no PAH is fitted; everything else is fitted as usual. In a cube, that spaxel's PAH values stay unfitted (NaN).
+  - Test, no fit (`tests/M7/g27/g27_check.py`), against the code at `2445f58`: the 102 parameter objects (as fitted, and with `get_all=True`) of R2, the benchmark cube's 25 spaxels and the strip's 24 spaxels with data, which cover a reference PAH, are identical; the ch4-only spectrum, which stopped, now gets 61 parameters, none of them a PAH's. With a fit (starlight, `tests/M7/g27/g27_fit.py`, `inpars_jwst_nirspec-miri_SB_and_AGN.ini`): the ch4-only spectrum is fitted in 19 s, with every product and `plot_spec_fit`'s figure (after G28's fix; the PAH table is skipped). None of its 5 attempts returns error bars, so CAFE returns the last one, and it ends with COO_TMP 617.5 K above HOT_TMP 320.8 K. Its figure is unreadable (G29).
+  - *(Fixed on `dev` 2026-12-10, commit `6b16370`. No PR to GOALS.)*
+- **G28: `fit_spec`'s products stop at the PAH table when no PAH was fitted** (logged 2026-12-10; found by the test of G27's fix).
+  - `cafeio.pah_table` sets `wave` only inside its loop over the PAHs, and later uses it (`cafe_io.py:710` at `5279e2d`), so with no PAH parameter it stops with `UnboundLocalError`; its PAH-complex part also indexes an empty list. `save_products` calls it for every fit, so `fit_spec` stops after the fit, before the line table. This happens with `FITPAHS = False`, and with G27's fix.
+  - Same code in GOALS `master` (`ca10c84`, `cafe_io.py:414` and `:710`; the call at `cafe.py:783`).
+  - Fix: `save_products` writes the PAH table only when a PAH was fitted, and otherwise says so.
+  - Failing case and test: G27's fit on starlight, before (it stops in `pah_table`, after writing the parcube, continuum cube, init file, asdf file and figure) and after (it also writes the line table and the plot).
+  - *(Fixed on `dev` 2026-12-10, commit `d8f1cfe`. No PR to GOALS.)*
+- **G29: `cafeplot`'s flux axis gets a negative lower limit when a spectrum's first or last 5 channels hold a negative flux** (logged 2026-12-10; found by the test of G27's fix).
+  - The lower limit is 0.1 times the smallest flux among the spectrum's first and last 5 channels (`cafe_lib.py:1693–1702` at `5279e2d`). On the log axis, a negative limit spreads it over some 40 decades, and the figure is unreadable.
+  - Same code in GOALS `master` (`ca10c84`, `cafe_lib.py:1667–1675`).
+  - Failing case: the ch4-only fit of G27's test, whose last channels (ch4-long's end) are negative. The strip's outermost spaxels with all their bands (x = 0, 1, 23, 24) have negative edge channels too.
+  - Not fixed: my decision.
 - **G13: `save_asdf` uses an undefined `self`** (logged 2026-11-15; found by the static name check). `cafe_io.save_asdf(cafe, …)` writes to `self.cafe_dir + "output/last_unnamed_cafefit.asdf"` when `file_name` is None (`cafe_io.py:1138`, GOALS code, 2023), so that call raises a `NameError`; it would also write into the repo's `CAFE/output/`. `save_products` always passes `file_name`, so the normal workflow is not affected. Not fixed.
 - **G12: the single extraction's metadata records the background annulus from the keywords** (logged 2026-11-15; found by reading). `meta_dict` (`creta.py:351–353` at `8177bb6`) takes `bkg_r_in` and `bkg_an_w` from the keywords `r_ann_in` and `ann_width` (default `None`), not from the parameter file's values (`r_in`, `width`). Metadata only.
   - Failing case (real single extraction, `single_all_bkgmeta.txt` = `single_all.txt` with `r_ann_in = 0.8`, `ann_width = 0.3`, background subtraction off; on `eb89a4f`): the metadata string in the `.fits` table header records `'bkg_r_in': None, 'bkg_an_w': None`.
@@ -2152,7 +2167,7 @@ cd parobj && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/C
     - A band whose field misses a spaxel wholly or partly gives NaN there, with DQ flags (e.g. ch1-short 70% covered at x = 4; NIRSpec partly covered at x = 5–6). A ratio to a band without data is set to 1, with a warning.
     - Not as planned: at x = 20 (2.4″ west), the ch1-short cube has finite but empty pixels at 4.90–5.10 µm (spaxel median −0.17 times CRETA's error, 52% of channels negative) and little signal up to 5.27 µm, with DQ = 0 and normal weights, while G395H has 1.0×10⁻⁴ Jy there at S/N 9. The ratio ch1-short / G395H is 0.081, applied with a warning (`stitch_check = False`), so the three NIRSpec bands are scaled by 0.08.
   - **`fit_cube` on the strip** (the no-fit hook, `tests/M6/hooks/nofit_stub.py`; spaxel 24 set to NaN): each spaxel is fitted with the channels it has (e.g. 11.5–28.2 µm rest); the spaxel without data is left out of the fitting order and skipped; `fit_cube` finishes. Not as planned: G25.
-  - **The grid's plan** (`grid_plan.py`; a band counts for a spaxel only when its field covers the whole spaxel): 39 × 37 spaxels of 0.3″ centred on the nucleus (11.7″ × 11.1″), the smallest grid that holds every spaxel some band covers. Of its 1,443 spaxels, 146 have all 15 bands, 525 some bands with no gap between them, 117 a gap, and 655 none (skipped). 478 have ch4 alone (G27). 613 have no ch1-short: 45 of them with bands both before and after it, 568 only after it.
+  - **The grid's plan** (`grid_plan.py`; a band counts for a spaxel only when its field covers the whole spaxel): 39 × 37 spaxels of 0.3″ centred on the nucleus (11.7″ × 11.1″), the smallest grid that holds every spaxel some band covers. Of its 1,443 spaxels, 146 have all 15 bands, 525 some bands with no gap between them, 117 a gap, and 655 none (skipped). 290 have ch4 alone (G27). 613 have no ch1-short: 45 of them with bands both before and after it, 568 only after it.
 - **The sequencer: a spaxel with no fitted neighbour as its own parent (2026-12-10), commit `e400a25`.** No fit (`tests/M7/sequencer/sequence_check.py`, against the code at `7eb74e9`):
   - the benchmark cube: the order and the parents are identical for `'brightness'`, `'squared_spiral'`, `'distance'` and `'round_spiral'`;
   - a synthetic 5 × 5 image with a second, isolated peak at (0, 4): with `'brightness'`, that spaxel's parent becomes itself instead of (2, 2), and it joins level 1 with (2, 2); the other patterns are unchanged.
@@ -2163,6 +2178,12 @@ cd parobj && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/C
     - single channels: G235H at 2.813 µm (x = 7, the first spaxel with NIRSpec on the east; k = 3 with the error, both k with the scatter) and G395H at 4.518, 4.988 and 5.038 µm (x = 20);
     - ch4-long's last 0.7 µm (27.96–28.62 µm) in the outermost spaxels, x = 0–3 and 23–24. There the flux drops from ~1×10⁻³ Jy at 24–27 µm to ~1×10⁻⁴ Jy at x = 0 and 24 (~45% of channels negative), and CRETA's error is ~17 times that at 24–27 µm. Removed per spaxel: 1–10 channels with the error at k = 3, 0–2 at k = 5; 1–49 with the scatter at k = 3, 0–44 at k = 5. The scatter, one value per band, is far below the noise at the band's end.
   - Not decided: how to handle edge data (my decision).
+- **`fit_cube` with failing spaxels (2026-12-10, my decision), commit `732e806`.** Mac, no fit (the no-fit stub), the M6 benchmark cube with `inpars_jwst_nirspec-miri_AGN.ini`. A test hook (`tests/M7/failures/fail_stub.py`) makes the brightest spaxel, (x = 2, y = 2), and the level-2 spaxel (2, 1) fail, and records the parent each spaxel is given. With `ncores` 1 and 3 (`fail_check.py`):
+  - both runs finish, list the two failed spaxels with their errors, fit the 23 others and leave the two unfitted; no init file is written, since the brightest spaxel failed;
+  - every spaxel gets the parent expected, computed independently: the 7 other level-2 spaxels, whose parent failed and which have no neighbour fitted before, start from the inpars; (2, 1)'s children (2, 0), (1, 0) and (3, 0) start from (1, 1), (1, 1) and (3, 1), the brightest of their neighbours fitted in level 2;
+  - the two runs' parcubes are identical.
+  - Without failures, with one process (now level by level), against a copy of the code at `5279e2d`: the same parent for all 25 spaxels, identical parcube values, and the init file written.
+- **The composite-cube grid, ch3's field (2026-12-10, my decision).** `grid_plan.py` with the extent set by ch3's three bands: 31 × 33 spaxels of 0.3″ (9.3″ × 9.9″) centred on the nucleus, 1,023 spaxels. 146 have all 15 bands, 240 some bands (not only ch4) with no gap between them, 112 a gap, 255 only ch4, and 270 none.
 
 #### Commands
 
@@ -2176,4 +2197,15 @@ cd tests/M7/sequencer && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH
 cd tests/M7/pah_gaps && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE:../parobj ~/miniforge3/envs/cafe-dev/bin/python pah_check.py /Users/tanio/Sync/pywork/CAFE > pah_check.log   # G25, G27
 cd tests/M7/ctype2 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python ctype_check.py /Users/tanio/Sync/pywork/CAFE > ctype_check.log   # G26
 cd tests/M7/edge_rule && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore negative_flux_rule.py <cube> [<x> ...] > <log>   # the negative-flux rule (strip: x = 19 20 21; benchmark: none)
+cd tests/M7/g27 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE:. ~/miniforge3/envs/cafe-dev/bin/python -W ignore g27_check.py /Users/tanio/Sync/pywork/CAFE > logs/g27_check.txt   # G27, no fit
+cd tests/M7/g27 && ~/miniforge3/envs/cafe-dev/bin/python -I make_input.py ../composite_plan/strip/NGC7469_strip_GridExt_25x1_s0.3as_cube.fits inputs/strip_x0_ch4only_cube.fits   # G27's fit input
+cd tests/M7/failures/<run> && env PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg PYTHONPATH=<checkout>:/Users/tanio/pywork/cafe_work/tests/M6/hooks:/Users/tanio/pywork/cafe_work/tests/M7/failures CAFE_TEST_HOOK=fail_stub CAFE_TEST_FAIL="2,2;1,2" ~/miniforge3/envs/cafe-dev/bin/python -W ignore ../fail_run.py <checkout> <ncores> > run.log   # fit_cube with failing spaxels, no fit (CAFE_TEST_FAIL="" for none)
+cd tests/M7/failures && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore fail_check.py /Users/tanio/Sync/pywork/CAFE "2,2;1,2" run_n1 run_n3   # the failure runs' checks
+cd tests/M7/composite_plan && ~/miniforge3/envs/cafe-dev/bin/python -I grid_plan.py /Users/tanio/pywork/cafe_work/data/mast/202611/cubes_nirspec+miri/NGC7469/ ch3-short ch3-medium ch3-long   # the ch3-field grid's plan
+```
+
+**starlight** (the work folder, `~/cafe_work/`)
+
+```
+cd ~/cafe_work/tests/M7/g27/fit && env PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=$HOME/Sync/pywork/CAFE $HOME/miniconda3/envs/cafe-dev/bin/python ../g27_fit.py $HOME/Sync/pywork/CAFE > ../g27_fit.log   # G27 and G28: the ch4-only fit with its products and plot
 ```
