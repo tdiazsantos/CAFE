@@ -962,9 +962,12 @@ class specmod:
         # Save figure
         cafefig = cafeplot(self.spec_dict, self.phot_dict, CompFluxes, gauss, drude, vgrad=vgrad, pahext=extComps['extPAH'], save_name=self.product_dir+self.result_file_name+'_fitfigure.png', params=self.params)
 
-        # Save the PAH table
+        # Save the PAH table, if any PAH was fitted
         output_fn = os.path.join(self.product_dir, self.result_file_name+'_pahtable.ecsv')
-        self.pahtable = cafeio.pah_table(self.parcube, self.compdict, pah_obs=True, savetbl=output_fn)
+        if any(parname[0] == 'd' for parname in self.params):
+            self.pahtable = cafeio.pah_table(self.parcube, self.compdict, pah_obs=True, savetbl=output_fn)
+        else:
+            print('No PAH was fitted, so no PAH table is saved')
         
         # Save the line table
         output_fn = os.path.join(self.product_dir, self.result_file_name+'_linetable.ecsv')
