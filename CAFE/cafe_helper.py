@@ -1340,6 +1340,8 @@ def parcube2parobj(parcube, x=0, y=0, init_parobj=None):
     if init_parobj is None:
         parobj = lm.Parameters()
 
+        # Expressions are set once every parameter is in, since an expression can name a parameter that comes later in the parcube
+        par_exprs = {}
         for z, parname in enumerate(parcube['PARNAME'].data['parname']):
             if np.isnan(parcube['VALUE'].data[z, y, x]) == False:
                 vmin = parcube['MIN'].data[z, y, x]
@@ -1349,8 +1351,12 @@ def parcube2parobj(parcube, x=0, y=0, init_parobj=None):
                 vary = False if parcube['VARY'].data[z, y, x] == 0. else True
                 expr = None if parcube['EXPR'].data['expr'][z] == 'None' else parcube['EXPR'].data['expr'][z]
                 
-                parobj.add(parname, value=value, vary=vary, min=vmin, max=vmax, expr=expr)
+                parobj.add(parname, value=value, vary=vary, min=vmin, max=vmax)
                 parobj[parname].stderr = stderr
+                if expr is not None: par_exprs[parname] = expr
+
+        for parname, expr in par_exprs.items():
+            parobj[parname].set(expr=expr)
 
     else:
         parobj = copy.copy(init_parobj)
