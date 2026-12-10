@@ -34,10 +34,12 @@ The records of finished work and its tests, the bugs and each milestone's summar
 ### Composite cubes (separate item, to plan after M7 part 1; added 2026-12-09)
 
 - Test cube fits with `inpars_jwst_nirspec-miri_SB_and_AGN.ini` on a grid of NGC 7469 that reaches the starburst ring.
+- Grid proposed 2026-12-10: 39 × 37 spaxels of 0.3″ centred on the nucleus, every position where some band has data. Its extraction waits for my decision on field edges (data consistent with zero at a band's edge, e.g. ch1-short 2.4″ west of the nucleus, which the stitching spreads to NIRSpec; and the stitching of a spaxel without the reference band) and on G27, which stops the fit of a spaxel with ch4 alone (`HISTORY.md`, "Composite cubes").
 
 ### The Onion option (separate item, to plan after M7 part 1; added 2026-12-09)
 
 - Test that `Onion = True` (opt file, `[SWITCHES]`) works with the current code, on R2 and the benchmark cube: the fits run and converge, the optical depths keep `HOT_TAU` ≥ `WRM_TAU` ≥ `COO_TAU`, and the dust-order check reports the tie instead of relabelling.
+- Tested 2026-12-10, after G22–G24's fixes: the fits run, converge, keep `HOT_TAU` ≥ `WRM_TAU` ≥ `COO_TAU` and write all their products. No fit ended with COO warmer than WRM, so the tie case is untested (`HISTORY.md`, "The Onion option").
 
 ### M8 — Point-source cubes prepared before CRETA (added 2026-11-24)
 
@@ -208,6 +210,9 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 #### Fit settings and physics
 
+- 2026-12-10: **With `Onion = True`, both ratios, `HOT_WRM` and `WRM_COO`, start at 5, with limits 1 to ∞, and a ratio that ends at its lower bound of 1 is fixed there,** as CAFE treats any parameter at a bound, with a warning that the fit ended with the optical depths at the edge of the nested order. `WRM_TAU` starts at its inpars value. Reason: the shipped starts put both ratios at 1, their bound, and a ratio at 1 stopped the fit (G22, G23).
+- 2026-12-10: **A PAH with no channel within its FWHM (λ₀ ± FWHM/2) is left out, as lines without data are, and the reference PAH for the starting peaks is chosen among the PAHs kept.** Reason: PAHs in a gap between bands were fitted with no data under them, and the reference could be measured across the gap (G25).
+- 2026-12-10: **In a cube, a spaxel with no fitted neighbour is its own parent, a starting spaxel,** started from the inpars (or `init_parcube`), not from the brightest spaxel's fit.
 - 2026-11-15: **Spectral error floor: 1% of the observed flux,** added in quadrature to the quoted uncertainties and used only in the fit's χ². The saved products and `check_fit_pars` keep the quoted errors. One option, `SPEC_UNC_FLOOR` in the opt file's `[FIT OPTIONS]`: 0.01 by default and for opt files without it, 0 for none. Reason: with the quoted errors the spectrum outweighs everything else in the fit, photometry included (the tutorial fit's median error is 0.028% of the flux, its model mismatch 1.2%); in the synthetic known-truth tests a floor of 0.75–3% recovered the dust shape and the far-IR bands that the fit without a floor missed (`HISTORY.md`, M3).
 - 2026-11-15 (D3): **Each spectrum, and each spaxel in cubes, is divided by its own median |flux| before the fit and scaled back after,** so that the fit's inputs do not depend on the source's flux level (at 10⁻⁴ of the tutorial spectrum's flux, 57 of 84 peaks ended at 0 without it; `HISTORY.md`, M3).
   - The spectrum's and the photometry's fluxes and errors are divided. Only the line and PAH `_Peak` (value, stderr, min, max) are scaled, not `o_*_Peak` and not `_FLX`. The parcube is in physical units, and `cont_profs['flux0']` is scaled back for the products.
