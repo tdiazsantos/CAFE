@@ -103,7 +103,7 @@ def write_single_fitscube(file_name, output_name):
            header['CDELT2'] = (0)
            header['CDELT3'] = float(0)
            header['CTYPE1'] = 'RA---TAN'
-           header['CTYPE2'] = 'DEC---TAN'
+           header['CTYPE2'] = 'DEC--TAN'
            header['CTYPE3'] = 'WAVE'
            header['CUNIT1'] = 'deg'
            header['CUNIT2'] = 'deg'

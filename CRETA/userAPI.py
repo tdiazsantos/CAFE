@@ -422,7 +422,7 @@ class userAPI:
         header['CDELT2'] = float(dictionary[" 'CDELT2'"]) / 3600 #in degrees
         header['CDELT3'] = float(dictionary[" 'CDELT3'"])
         header['CTYPE1'] = 'RA---TAN'
-        header['CTYPE2'] = 'DEC---TAN'
+        header['CTYPE2'] = 'DEC--TAN'
         header['CTYPE3'] = 'WAVE'
         header['CUNIT1'] = 'deg'
         header['CUNIT2'] = 'deg'
@@ -576,7 +576,7 @@ class userAPI:
             header['CDELT2'] = 0.
             header['CDELT3'] = 1.
             header['CTYPE1'] = 'RA---TAN'
-            header['CTYPE2'] = 'DEC---TAN'
+            header['CTYPE2'] = 'DEC--TAN'
             header['CTYPE3'] = 'WAVE'
             header['CUNIT1'] = 'deg'
             header['CUNIT2'] = 'deg'
