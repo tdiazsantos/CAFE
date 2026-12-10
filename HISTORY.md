@@ -262,6 +262,8 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | G19 | Any `Draine_Or_OHMc` other than `'OHMc'` stops CAFE | fixed 2026-12-07 | `dd342c8` | — |
 | G20 | The 'spiral' fitting sequence could fit spaxels twice and leave others out | fixed 2026-12-07 | `2696a0a` | — |
 | G21 | `plot_cube_fit` with `savefig` stops with an `AttributeError` | fixed 2026-12-09 | `88447df` | — |
+| G22 | With `Onion = True`, a ratio of optical depths that ends at its lower bound of 1 stops the fit | open; logged 2026-12-09 | — | — |
+| G23 | With `Onion = True`, a ratio of optical depths that does not end at 1 stops the fit with a `KeyError` | open; logged 2026-12-09 | — | — |
 
 ### M2 bug list
 
@@ -406,6 +408,14 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
     - before: the call stops with that `AttributeError`;
     - after: the file is written and equals, byte for byte, the same figure saved by the test script; it is the fit's figure.
   - *(Fixed on `dev` 2026-12-09, commit `88447df`. No PR to GOALS.)*
+- **G22: with `Onion = True`, a ratio of optical depths that ends at its lower bound of 1 stops the fit** (logged 2026-12-09; found by the Onion test).
+  - With `Onion = True`, `make_cont_pars` adds the free ratios `HOT_WRM` and `WRM_COO`, each between 1 and infinity, and sets `HOT_TAU = HOT_WRM * WRM_TAU` and `COO_TAU = WRM_TAU / WRM_COO`. `check_fit_pars` (`cafe_lib.py:2054–2074` at `7009922`) raises a `RuntimeError`, "Onion parameter … failed, rerunning fit without Onion constrains", when a ratio ends at 1. Nothing catches it, and the line after the `raise` that would turn Onion off never runs, so the fit stops.
+  - Same code in GOALS `master` (`ca10c84`, `cafe_lib.py:2045–2065`).
+  - Failing case: R2 with `Onion = True` (test record, "The Onion option"): `HOT_WRM` ends at 1 after the first attempt, and the fit stops.
+- **G23: with `Onion = True`, a ratio of optical depths that does not end at 1 stops the fit with a `KeyError`** (logged 2026-12-09; found by the Onion test).
+  - The same check compares the ratio with `self.inpars["CONTINUA INITIAL VALUES AND OPTIONS"][par][0]` (`cafe_lib.py:2063` at `7009922`), a starting value that no inpars file has: the ratios are made by `make_cont_pars`. The fit stops with `KeyError: 'HOT_WRM'`.
+  - Same code in GOALS `master` (`ca10c84`, `cafe_lib.py:2054`).
+  - Failing case: the M6 benchmark cube with `Onion = True` (test record, "The Onion option"): the first spaxel's second attempt converges, and `fit_cube` stops.
 - **G13: `save_asdf` uses an undefined `self`** (logged 2026-11-15; found by the static name check). `cafe_io.save_asdf(cafe, …)` writes to `self.cafe_dir + "output/last_unnamed_cafefit.asdf"` when `file_name` is None (`cafe_io.py:1138`, GOALS code, 2023), so that call raises a `NameError`; it would also write into the repo's `CAFE/output/`. `save_products` always passes `file_name`, so the normal workflow is not affected. Not fixed.
 - **G12: the single extraction's metadata records the background annulus from the keywords** (logged 2026-11-15; found by reading). `meta_dict` (`creta.py:351–353` at `8177bb6`) takes `bkg_r_in` and `bkg_an_w` from the keywords `r_ann_in` and `ann_width` (default `None`), not from the parameter file's values (`r_in`, `width`). Metadata only.
   - Failing case (real single extraction, `single_all_bkgmeta.txt` = `single_all.txt` with `r_ann_in = 0.8`, `ann_width = 0.3`, background subtraction off; on `eb89a4f`): the metadata string in the `.fits` table header records `'bkg_r_in': None, 'bkg_an_w': None`.
@@ -2064,4 +2074,21 @@ cd tests/M7/line_wavelengths && ~/miniforge3/envs/cafe-dev/bin/python -I nist_qu
 cd tests/M7/read_inst && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore read_inst_check.py /Users/tanio/Sync/pywork/CAFE <before|after>.json   # Mac, no fit: read_inst's tables for the shipped inpars and for names in mixed case; the two .json files compared
 cd tests/M7/setup_py && git clone -q /Users/tanio/Sync/pywork/CAFE clone && cp /Users/tanio/Sync/pywork/CAFE/setup.py clone/ && ~/miniforge3/envs/cafe-dev/bin/python3.12 -m venv venv && venv/bin/pip install ./clone && venv/bin/pip check   # Mac: the install, as from GitHub, into a fresh venv
 cd tests/M7/setup_py && env PYTHONDONTWRITEBYTECODE=1 venv/bin/python -W ignore install_check.py site installed.json   # Mac, no fit: from the installed package (and with cafe-dev, PYTHONPATH=<repository>: install_check.py <repository>/CAFE repository.json); the two .json files and figures compared
+```
+
+### The Onion option (separate item, from 2026-12-09)
+
+- **`Onion = True` with the shipped settings (2026-12-09, my request), run on `7009922`.** starlight (CLAUDE.md §12; `CAFE/` and `CRETA/` checksums identical to the Mac's). R2 (NGC3256 nuc1, my 0.15″ MIRI extraction, z = 0.009354, `inpars_jwst_miri_SB.ini`) and the M6 benchmark cube (NGC 7469, 5×5 spaxels of 0.3″, z = 0.0163, `inpars_jwst_nirspec-miri_AGN.ini`, `ncores = 5`), with `default_opt.cafe` and `Onion = True` (work-folder copy `tests/M7/onion/default_opt_onion.cafe`), no photometry. References: `screen_R2` and `screen_n5` (M6), the shipped settings with `Onion = False`. With the shipped starts of 0.1, both ratios start at 1, their lower bound.
+  - **R2:** the first attempt converges (5,382 evaluations, 43 s); `check_fit_pars` then stops the fit with G22's `RuntimeError` (`HOT_WRM` at 1), after 52 s. `screen_R2`: χ² 285,781, fit 47 s.
+  - **Cube:** the first spaxel, (2, 2): attempt 1 reaches the evaluation limit (62,600 evaluations, 12.7 min), attempt 2 converges (15,463 evaluations, 223 s), and `check_fit_pars` stops it with G23's `KeyError`; `fit_cube` stops after 16 min 40 s, with no parameter cube. `screen_n5`: 25 spaxels, `fit_cube` 1,002 s, 252 s for that spaxel.
+  - No fit finishes: no χ², no dust-order check, no optical depths to compare.
+  - In the references the optical depths run the other way: R2's COO_TAU 1.54, WRM_TAU 0.56, HOT_TAU 0; COO_TAU > WRM_TAU in all 25 spaxels of `screen_n5`, and HOT_TAU ≥ WRM_TAU ≥ COO_TAU in none.
+
+#### Commands
+
+**Onion tests** (the starlight work folder, `~/cafe_work/`; the scripts take the opt file as their last argument)
+
+```
+cd ~/cafe_work/tests/M6/baseline_rerun && (nohup setsid ./run_fit.sh <label> $HOME/Sync/pywork/CAFE <commit> R2 $HOME/Sync/pywork/CAFE/CAFE/inp_parfiles/inpars_jwst_miri_SB.ini $HOME/cafe_work/tests/M7/onion/default_opt_onion.cafe > /dev/null 2>&1 < /dev/null &)   # starlight: R2 with Onion = True
+cd ~/cafe_work/tests/M6/reference_run && (nohup setsid ./run_checkout.sh <label>_n5 $HOME/Sync/pywork/CAFE <commit> 5 $HOME/Sync/pywork/CAFE/CAFE/inp_parfiles/inpars_jwst_nirspec-miri_AGN.ini $HOME/cafe_work/tests/M7/onion/default_opt_onion.cafe > /dev/null 2>&1 < /dev/null &)   # starlight: the benchmark cube with Onion = True
 ```
