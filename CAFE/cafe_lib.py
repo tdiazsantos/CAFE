@@ -2051,27 +2051,24 @@ def check_fit_pars(
                         # acceptFit = False
                         # logFile.write(par + 'at initial value\n')
 
-            ### Deal with onion parameters hitting a bound
+            ### Onion parameters at their lower bound of 1: fixed there, as any other parameter at a bound
             elif fit_params[par].vary and par in ["HOT_WRM", "WRM_COO"]:
                 if np.allclose(
                     fit_params[par].min,
                     fit_params[par].value,
                     atol=0.0,
                     rtol=1e-5,
-                ) or np.allclose(
-                    fit_params[par].value,
-                    self.inpars["CONTINUA INITIAL VALUES AND OPTIONS"][par][0],
-                    atol=0.0,
-                    rtol=1e-5,
-                ):  # relative comparisons
-                    raise RuntimeError(
-                        "Onion parameter "
-                        + par
-                        + " failed, rerunning fit without Onion constrains."
+                ):  # relative comparison
+                    print(
+                        "WARNING:",
+                        fit_params[par],
+                        "at lower bound, fixing to",
+                        params[par].min,
+                        "- the fit ended with the optical depths at the edge of the nested order,",
+                        par[:3] + "_TAU = " + par[4:] + "_TAU",
                     )
-                    # logFile.write(par+' failed, turning off onion\n')
-                    self.inopts["SWITCHES"]["ONION"] = False
-                    # acceptFit = False
+                    params[par].value = params[par].min
+                    params[par].vary = False
 
         else:
             # ---------------------------------

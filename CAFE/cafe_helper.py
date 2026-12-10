@@ -533,14 +533,14 @@ class CAFE_param_generator:
                     params[key].value = 1e-3
                 
 
-        ### Force TAU_HOT > TAU_WRM > TAU_COO
+        ### Force TAU_HOT > TAU_WRM > TAU_COO. Each ratio starts at 5, away from the edge of the nested order (1)
         if Onion:
-            params.add('HOT_WRM', value=inpars['HOT_TAU'][0]/inpars['WRM_TAU'][0], vary=True, min=1.0, max=np.inf)
+            params.add('HOT_WRM', value=5.0, vary=True, min=1.0, max=np.inf)
             #params['HOT_TAU'] = lm.Parameter(name='HOT_TAU', value=inpars['HOT_TAU'][0], expr='HOT_WRM * WRM_TAU')
             params['HOT_TAU'].set(expr='HOT_WRM * WRM_TAU')
             if parobj_update: params['HOT_WRM'].value = parobj_update['HOT_WRM'].value
             
-            params.add('WRM_COO', value=inpars['WRM_TAU'][0]/inpars['COO_TAU'][0], vary=True, min=1.0, max=np.inf)
+            params.add('WRM_COO', value=5.0, vary=True, min=1.0, max=np.inf)
             #params['COO_TAU'] = lm.Parameter(name='COO_TAU', value=inpars['COO_TAU'][0], expr='WRM_TAU / WRM_COO')
             params['COO_TAU'].set(expr='WRM_TAU / WRM_COO')
             if parobj_update: params['WRM_COO'].value = parobj_update['WRM_COO'].value
