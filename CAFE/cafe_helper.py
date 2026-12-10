@@ -327,8 +327,11 @@ class CAFE_param_generator:
         peakPAH = pahTab[:,2]
         compPAH = pahTab[:,3]
 
-        # Remove PAH features outside the observe wavelength range
+        # Remove PAH features outside the observed wavelength range and, in a spectrum, those with no channel within their FWHM (in a gap)
         idx = (wave0PAH >= minWave) & (wave0PAH <= maxWave)
+        wave0PAH_in_range = wave0PAH[idx]
+        if instnames[0] != 'PHOTOMETRY':
+            idx &= np.abs(wave[np.newaxis, :] - wave0PAH[:, np.newaxis]).min(axis=1) <= 0.5 * gamPAH * wave0PAH
         wave0PAH = wave0PAH[idx]
         gamPAH = gamPAH[idx]
         peakPAH = peakPAH[idx]
@@ -341,8 +344,8 @@ class CAFE_param_generator:
         ref_pah_peak = 0.
         for ref_pah_wave in pah_inspection_order:
             # Check wheather reference wavelength is within the input spectral range
-            # Note: Cannot deal with spectrum with gaps
-            if (ref_pah_wave >= minWave) and (ref_pah_wave <= maxWave):
+            # and whether its PAH, the closest one in that range, was kept (it has data)
+            if (ref_pah_wave >= minWave) and (ref_pah_wave <= maxWave) and wave0PAH_in_range[np.abs(wave0PAH_in_range - ref_pah_wave).argmin()] in wave0PAH:
                 # Get index of the ref PAH
                 idx = (np.abs(wave0PAH - ref_pah_wave)).argmin() # PAH band it's closest to the input PAH wavelength
                 if instnames[0] != 'PHOTOMETRY':
