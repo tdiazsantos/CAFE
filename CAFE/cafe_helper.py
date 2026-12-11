@@ -341,11 +341,16 @@ class CAFE_param_generator:
         # Set the order when designating pah_ref_wave.
         pah_inspection_order = [6.22, 11.33, 7.6, 3.3, 17.0]        
         
-        ref_pah_peak = 0.
+        ref_pah_found = False
         for ref_pah_wave in pah_inspection_order:
             # Check wheather reference wavelength is within the input spectral range
             # and whether its PAH, the closest one in that range, was kept (it has data)
             if (ref_pah_wave >= minWave) and (ref_pah_wave <= maxWave) and wave0PAH_in_range[np.abs(wave0PAH_in_range - ref_pah_wave).argmin()] in wave0PAH:
+                ref_pah_found = True
+                # With get_all, only the parameters are needed: every PAH starts at 0, as the lines do
+                if get_all:
+                    peakPAH_guess = np.zeros(wave0PAH.size)
+                    break
                 # Get index of the ref PAH
                 idx = (np.abs(wave0PAH - ref_pah_wave)).argmin() # PAH band it's closest to the input PAH wavelength
                 if instnames[0] != 'PHOTOMETRY':
@@ -364,7 +369,7 @@ class CAFE_param_generator:
                     break
 
         # If none of the listed PAHs are in the wavelength range, no PAH is fitted
-        if ref_pah_peak == 0.:
+        if not ref_pah_found:
             #ref_pah_peak = np.interp(pah_inspection_order[0], wave, flux) * 1e-2
             #peakPAH_guess = peakPAH / peakPAH[0] * ref_pah_peak
             print('The spectrum covers none of the reference PAHs', pah_inspection_order, 'um, so no PAH is fitted')

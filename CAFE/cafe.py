@@ -332,9 +332,11 @@ class cubemod:
         ind_seq, ref_ind_seq = get_fit_sequence(brightness_image, sorting_seq=pattern)
         print('Brightest spaxel is:',np.flip((ind_seq[0][0],ind_seq[1][0])))
         
-        # Convert the brightest spaxel to a spectrum1D
-        wave, flux, flux_unc, bandname, mask = mask_spec(self,ind_seq[1][0],ind_seq[0][0])
-        spec = Spectrum(spectral_axis=wave*u.micron, flux=flux*u.Jy, uncertainty=StdDevUncertainty(flux_unc), redshift=self.z)
+        # The parcube has a plane for every parameter that any spaxel can fit. They depend only on the wavelengths the cube covers,
+        # so they are those of a spectrum over every channel where some spaxel has data, with a placeholder flux and uncertainty of 1
+        channel_has_data = np.isfinite(self.fluxes).any(axis=(1, 2))
+        placeholder_flux = np.ones(np.count_nonzero(channel_has_data))
+        spec = Spectrum(spectral_axis=self.waves[channel_has_data]*u.micron, flux=placeholder_flux*u.Jy, uncertainty=StdDevUncertainty(placeholder_flux), redshift=self.z)
 
         self.inpars = cafeio.read_inifile(inparfile)
         self.inopts = cafeio.read_inifile(optfile)
@@ -342,9 +344,9 @@ class cubemod:
         #self.inpar_fns = np.full((self.ny, self.nx), '')
         #self.inpar_fns[ind_seq[0][0], ind_seq[1][0]] = inparfile  # (y,x)
 
-        # Initialize CAFE param generator for the brightest spaxel
+        # Initialize CAFE param generator for the channels with data in some spaxel
         print('Generating initial/full parameter object with all potential lines')        
-        param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname)
+        param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=self.bandnames[channel_has_data])
         # These are keywords used by deeper layers of cafe
         _, outPath = cafeio.init_paths(self.inopts, cafe_path=self.cafe_dir, file_name=self.result_file_name, output_path=output_path)
         self.outPath = outPath
