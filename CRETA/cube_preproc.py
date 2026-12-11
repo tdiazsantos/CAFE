@@ -32,8 +32,8 @@ MIRI_MRS_SHORTEST_UM = 4.9  # where MIRI MRS starts (ch1-short)
 CENTER_CONVERGENCE_PIX = 0.1
 MAX_BOX_REPLACEMENTS = 10
 # Stitching check of the single and grid extractions: a band-to-band ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA
-# (with stitch_check = False, a warning), and one with either band's median in the overlap within STITCH_MIN_SIGNAL_TO_NOISE errors of 0
-# is not applied: it is set to 1, with a warning
+# (with stitch_check = False, a warning), and one with either band's median in the overlap no more than STITCH_MIN_SIGNAL_TO_NOISE errors
+# above 0 (negative medians included) is not applied: it is set to 1, with a warning
 STITCH_RATIO_MIN = 0.5
 STITCH_RATIO_MAX = 2.
 STITCH_MIN_SIGNAL_TO_NOISE = 3.
@@ -1156,8 +1156,8 @@ class cube_preproc:
     # @extraction_name: The aperture or the spaxel, as the messages name it (e.g. 'the r = 0.5" aperture'). (str)
     # @stitch_check: Whether a ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA (else a warning). (boolean)
     # @grid: Whether the spectra without aperture correction have the grid's layout, as in calculateStitchRatios. (boolean)
-    # Returns the ratios to apply: those with either band's median within STITCH_MIN_SIGNAL_TO_NOISE errors of 0 set to 1, as a
-    # ratio not measured
+    # Returns the ratios to apply: those with either band's median no more than STITCH_MIN_SIGNAL_TO_NOISE errors above 0 set to 1,
+    # as a ratio not measured
     def checkStitchRatios(self, realData, aperture_correction, idx, ratios, extraction_name, stitch_check, grid=False):
         checked_ratios = list(ratios)
         for ratio_index, (chA, chB, ratio) in enumerate(zip(realData[:-1], realData[1:], ratios)):
@@ -1173,11 +1173,11 @@ class cube_preproc:
             if len(overlap_medians) < 2:
                 print(f'WARNING: {ratio_name} is not measured (the bands do not overlap, or one has no valid data in the overlap) and is set to 1')
                 continue
-            compatible_with_zero = [abs(median) <= STITCH_MIN_SIGNAL_TO_NOISE * error for median, error in zip(overlap_medians, median_errors)]
-            if any(compatible_with_zero):
+            not_clearly_positive = [median <= STITCH_MIN_SIGNAL_TO_NOISE * error for median, error in zip(overlap_medians, median_errors)]
+            if any(not_clearly_positive):
                 print(f'WARNING: {ratio_name}: {ratio:.4g}, with the overlap medians of {chA.name_band} and {chB.name_band} at '
                       f'{overlap_medians[0] / median_errors[0]:.2g} and {overlap_medians[1] / median_errors[1]:.2g} times their errors; '
-                      f'one within {STITCH_MIN_SIGNAL_TO_NOISE:g} errors of 0, so it is not applied and is set to 1')
+                      f'one no more than {STITCH_MIN_SIGNAL_TO_NOISE:g} errors above 0, so it is not applied and is set to 1')
                 checked_ratios[ratio_index] = 1.
                 continue
             if not STITCH_RATIO_MIN <= ratio <= STITCH_RATIO_MAX:
