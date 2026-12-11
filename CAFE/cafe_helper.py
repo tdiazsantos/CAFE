@@ -309,7 +309,9 @@ class CAFE_param_generator:
             else:
                 peaks[peaks <= 1e-10] = min(pk for pk in peaks if pk > 1e-10)
         
-        gauss = [np.asarray(wave0), np.asarray(gam), np.asarray(peaks*2.0), names, np.asarray(doubs)]
+        # With get_all, only the parameters' names are used: every line starts at 1, so that its peak's limits never collapse to 0
+        line_peaks = np.ones(wave0.shape) if get_all else peaks*2.0
+        gauss = [np.asarray(wave0), np.asarray(gam), line_peaks, names, np.asarray(doubs)]
 
         flux_left = flux - gauss_prof(wave, gauss) # Not sure if this is quite right
 
@@ -347,9 +349,9 @@ class CAFE_param_generator:
             # and whether its PAH, the closest one in that range, was kept (it has data)
             if (ref_pah_wave >= minWave) and (ref_pah_wave <= maxWave) and wave0PAH_in_range[np.abs(wave0PAH_in_range - ref_pah_wave).argmin()] in wave0PAH:
                 ref_pah_found = True
-                # With get_all, only the parameters are needed: every PAH starts at 0, as the lines do
+                # With get_all, only the parameters' names are used: every PAH starts at 1, as the lines do
                 if get_all:
-                    peakPAH_guess = np.zeros(wave0PAH.size)
+                    peakPAH_guess = np.ones(wave0PAH.size)
                     break
                 # Get index of the ref PAH
                 idx = (np.abs(wave0PAH - ref_pah_wave)).argmin() # PAH band it's closest to the input PAH wavelength
