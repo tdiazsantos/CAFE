@@ -1690,8 +1690,8 @@ def cafeplot(
     ax11.tick_params(axis="y", labelsize=10)
     # ax11.tick_params(direction='in', which='both', length=4, width=0.8, right=True)
 
-    min_flux = np.nanmin(flux[np.r_[0:5, -5 : len(flux)]])
-    max_flux = np.nanmax(flux[np.r_[0:5, -5 : len(flux)]])
+    min_flux = np.nanmin(flux[flux > 0])  # the log axis needs a positive lower limit
+    max_flux = np.nanmax(flux)
 
     ax1.legend(loc="lower right")
     ax1.tick_params(direction="in", which="both", length=6, width=1, top=True)
