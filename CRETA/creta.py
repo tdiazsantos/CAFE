@@ -332,9 +332,11 @@ class creta:
             s_ratios = realData_all[0].preprocess.calculateStitchRatios(realData_all, aperture_correction, aperi, False)
             all_s_ratios.append(s_ratios)
         print('Stitch ratios:', all_s_ratios)
+        aperture_ref_idxs = []
         for aperi, s_ratios in enumerate(all_s_ratios):
             extraction_name = f'the r = {user_rs_arcsec[aperi]}" aperture'
-            preprocess.checkStitchRatios(realData_all, aperture_correction, aperi, s_ratios, extraction_name, stitch_check)
+            all_s_ratios[aperi] = preprocess.checkStitchRatios(realData_all, aperture_correction, aperi, s_ratios, extraction_name, stitch_check)
+            aperture_ref_idxs.append(preprocess.stitchReferenceIndex(realData_all, aperture_correction, aperi, stitch_ref_idx, extraction_name))
 
         dfs_alls = []
         meta_alls = []
@@ -364,9 +366,9 @@ class creta:
                     beforeStitch = np.array(data.corrected_spectrum)[:,j]                     
                     beforeStitch_error = np.array(data.error)[:,j]
                     
-                stitched_flux = preprocess.stitchSpectrum(list(np.array(all_s_ratios)[j,:]), i, beforeStitch, stitch_ref_idx) #stitch aperture
+                stitched_flux = preprocess.stitchSpectrum(list(np.array(all_s_ratios)[j,:]), i, beforeStitch, aperture_ref_idxs[j]) #stitch aperture
                 data.stitched_spectrum.append(stitched_flux) #stitched spectrum
-                stitched_error= preprocess.stitchSpectrum(list(np.array(all_s_ratios)[j,:]), i, beforeStitch_error, stitch_ref_idx) #stitch aperture
+                stitched_error= preprocess.stitchSpectrum(list(np.array(all_s_ratios)[j,:]), i, beforeStitch_error, aperture_ref_idxs[j]) #stitch aperture
                 data.stitched_error.append(stitched_error) #stitched spectrum                                    
                 
                 #else: #if next cube does not exists
@@ -1109,9 +1111,9 @@ class creta:
             # Calculate the stitching ratio between all avaliable sub-bands                
             all_s_ratios = []
             s_ratios = preprocess.calculateStitchRatios(realData_all, aperture_correction, 0, True)
-            all_s_ratios = s_ratios
             extraction_name = 'spaxel ({}, {})'.format(*pixel_indices[grid_point_idx])
-            preprocess.checkStitchRatios(realData_all, aperture_correction, 0, s_ratios, extraction_name, stitch_check, True)
+            all_s_ratios = preprocess.checkStitchRatios(realData_all, aperture_correction, 0, s_ratios, extraction_name, stitch_check, True)
+            spaxel_ref_idx = preprocess.stitchReferenceIndex(realData_all, aperture_correction, 0, stitch_ref_idx, extraction_name, True)
             
             for i in range(len(realData_all)):         # for every band name that  exists
                 data = data_dict[realData_all[i].name_band]
@@ -1124,9 +1126,9 @@ class creta:
                     beforeStitch_error = np.array(data.error)[0]    
                     
                 #perform the stitching and assign it back to the cubes                                        
-                stitched_flux = preprocess.stitchSpectrum(list(np.array(all_s_ratios)), i, beforeStitch, stitch_ref_idx) #stitch aperture
+                stitched_flux = preprocess.stitchSpectrum(list(np.array(all_s_ratios)), i, beforeStitch, spaxel_ref_idx) #stitch aperture
                 data.stitched_spectrum = stitched_flux #stitched spectrum
-                stitched_error= preprocess.stitchSpectrum(list(np.array(all_s_ratios)), i, beforeStitch_error, stitch_ref_idx) #stitch aperture
+                stitched_error= preprocess.stitchSpectrum(list(np.array(all_s_ratios)), i, beforeStitch_error, spaxel_ref_idx) #stitch aperture
                 data.stitched_error = stitched_error                          
                 
             

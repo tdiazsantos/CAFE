@@ -32,10 +32,14 @@ MIRI_MRS_SHORTEST_UM = 4.9  # where MIRI MRS starts (ch1-short)
 CENTER_CONVERGENCE_PIX = 0.1
 MAX_BOX_REPLACEMENTS = 10
 # Stitching check of the single and grid extractions: a band-to-band ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA
-# (with stitch_check = False, a warning), and one with S/N below STITCH_MIN_SIGNAL_TO_NOISE gives a warning
+# (with stitch_check = False, a warning), and one with either band's median in the overlap within STITCH_MIN_SIGNAL_TO_NOISE errors of 0
+# is not applied: it is set to 1, with a warning
 STITCH_RATIO_MIN = 0.5
 STITCH_RATIO_MAX = 2.
 STITCH_MIN_SIGNAL_TO_NOISE = 3.
+# The factor by which an error from the scatter of a band's overlap channels, taken as independent, is too small: the cubes are
+# resampled, so neighbouring channels are correlated
+STITCH_CHANNEL_CORRELATION_FACTOR = 2.
 
 # import ipdb
 
@@ -1143,8 +1147,8 @@ class cube_preproc:
 
 
     #%% Check the band-to-band stitching ratios of one aperture of the single extraction, or of one spaxel of the grid
-    # Each band's median over the overlap channels of calculateStitchRatios has the error 1.2533 x std / sqrt(N), from the
-    # scatter of its N valid channels; the ratio's S/N is 1 over the two medians' relative errors added in quadrature
+    # Each band's median over the overlap channels of calculateStitchRatios has the error STITCH_CHANNEL_CORRELATION_FACTOR x
+    # 1.2533 x std / sqrt(N), from the scatter of its N valid channels
     # @realData: The cubes, in the order of the stitching. (list)
     # @aperture_correction: Whether the spectra are PSF corrected. (boolean)
     # @idx: The aperture's index (0 in the grid, whose cubes hold the current spaxel's spectrum). (int)
@@ -1152,29 +1156,54 @@ class cube_preproc:
     # @extraction_name: The aperture or the spaxel, as the messages name it (e.g. 'the r = 0.5" aperture'). (str)
     # @stitch_check: Whether a ratio outside STITCH_RATIO_MIN-STITCH_RATIO_MAX stops CRETA (else a warning). (boolean)
     # @grid: Whether the spectra without aperture correction have the grid's layout, as in calculateStitchRatios. (boolean)
+    # Returns the ratios to apply: those with either band's median within STITCH_MIN_SIGNAL_TO_NOISE errors of 0 set to 1, as a
+    # ratio not measured
     def checkStitchRatios(self, realData, aperture_correction, idx, ratios, extraction_name, stitch_check, grid=False):
-        for chA, chB, ratio in zip(realData[:-1], realData[1:], ratios):
+        checked_ratios = list(ratios)
+        for ratio_index, (chA, chB, ratio) in enumerate(zip(realData[:-1], realData[1:], ratios)):
             ratio_name = f'Stitching ratio {chB.name_band} / {chA.name_band} of {extraction_name}'
-            relative_errors = []
+            overlap_medians, median_errors = [], []
             for cube, in_overlap in ((chA, np.array(chA.ls) >= chB.ls[0] - chB.CDELT3/2), (chB, np.array(chB.ls) <= chA.ls[-1] + chA.CDELT3/2)):
-                if aperture_correction:
-                    flux = np.array(cube.spectrum_PSF_corrected)[idx,:]
-                else:
-                    flux = np.array(cube.corrected_spectrum)[idx,:] if grid else np.array(cube.corrected_spectrum)[:,idx]
+                flux = self.bandFlux(cube, aperture_correction, idx, grid)
                 overlap_flux = flux[in_overlap & ~np.isnan(flux)]
                 if overlap_flux.size:
-                    relative_errors.append(1.2533 * np.std(overlap_flux) / np.sqrt(overlap_flux.size) / np.median(overlap_flux))
-            if len(relative_errors) < 2:
+                    median_error = STITCH_CHANNEL_CORRELATION_FACTOR * 1.2533 * np.std(overlap_flux) / np.sqrt(overlap_flux.size)
+                    overlap_medians.append(np.median(overlap_flux))
+                    median_errors.append(median_error)
+            if len(overlap_medians) < 2:
                 print(f'WARNING: {ratio_name} is not measured (the bands do not overlap, or one has no valid data in the overlap) and is set to 1')
                 continue
-            signal_to_noise = 1. / np.hypot(*relative_errors)
-            if signal_to_noise < STITCH_MIN_SIGNAL_TO_NOISE:
-                print(f'WARNING: {ratio_name}: {ratio:.4g} with S/N {signal_to_noise:.2g}, below {STITCH_MIN_SIGNAL_TO_NOISE:g}')
+            compatible_with_zero = [abs(median) <= STITCH_MIN_SIGNAL_TO_NOISE * error for median, error in zip(overlap_medians, median_errors)]
+            if any(compatible_with_zero):
+                print(f'WARNING: {ratio_name}: {ratio:.4g}, with the overlap medians of {chA.name_band} and {chB.name_band} at '
+                      f'{overlap_medians[0] / median_errors[0]:.2g} and {overlap_medians[1] / median_errors[1]:.2g} times their errors; '
+                      f'one within {STITCH_MIN_SIGNAL_TO_NOISE:g} errors of 0, so it is not applied and is set to 1')
+                checked_ratios[ratio_index] = 1.
+                continue
             if not STITCH_RATIO_MIN <= ratio <= STITCH_RATIO_MAX:
                 message = f'{ratio_name}: {ratio:.4g}, outside {STITCH_RATIO_MIN:g}-{STITCH_RATIO_MAX:g} (stitch_check)'
                 if stitch_check:
                     raise ValueError(message)
                 print('WARNING: ' + message)
+        return checked_ratios
+
+
+    #%% The flux of one band in one aperture of the single extraction, or in the current spaxel of the grid (idx = 0)
+    def bandFlux(self, cube, aperture_correction, idx, grid=False):
+        if aperture_correction:
+            return np.array(cube.spectrum_PSF_corrected)[idx,:]
+        return np.array(cube.corrected_spectrum)[idx,:] if grid else np.array(cube.corrected_spectrum)[:,idx]
+
+
+    #%% The stitching reference of one aperture or spaxel: the reference band, or, when it has no data there, the first band in
+    # the order of the stitching that has data
+    def stitchReferenceIndex(self, realData, aperture_correction, idx, stitch_ref_idx, extraction_name, grid=False):
+        bands_with_data = [band_idx for band_idx, cube in enumerate(realData) if np.isfinite(self.bandFlux(cube, aperture_correction, idx, grid)).any()]
+        if stitch_ref_idx in bands_with_data or not bands_with_data:
+            return stitch_ref_idx
+        print(f'WARNING: the stitching reference band {realData[stitch_ref_idx].name_band} has no data in {extraction_name}; '
+              f'{realData[bands_with_data[0]].name_band}, the first band with data, is its reference')
+        return bands_with_data[0]
 
 
     #%%
