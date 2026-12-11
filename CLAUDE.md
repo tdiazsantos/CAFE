@@ -113,22 +113,27 @@
 - Printed messages follow the same rule.
 - The rule applies retroactively, to every comment added or changed on `dev` since `legacy-2026-11`.
 
-## 12. quasar (decided 2026-12-11; it replaces starlight, used from 2026-12-01)
-- **Host:** `quasar.physics.uoc.gr`, reached from the Mac (starburst) by ssh with a key. It has 64 cores and 128 GB of RAM, and it is shared with my jobs from other projects: never touch those jobs or anything of theirs (their files, folders and conda environments).
+## 12. starlight and quasar (starlight decided 2026-12-01; quasar for large grids, 2026-12-11)
 - **What runs where:**
-  - Every CAFE fit and every CRETA extraction runs on quasar, including the short fits in synthetic tests. The Mac (starburst) keeps the tests that do not fit: unit tests on synthetic data, checks that files load, and plots of starting models.
-  - Fits meant to be compared with each other run on the same machine. When a fit is compared with a reference fit made on another machine (the Mac or starlight), the reference is first rerun on quasar.
+  - A grid of more than 100 spaxels is extracted and fitted on quasar.
+  - Every other CRETA extraction runs on the Mac (starburst), and every other CAFE fit runs on starlight, including the short fits in synthetic tests.
+  - The Mac also runs the tests that do not fit: unit tests on synthetic data, checks that files load, and plots of starting models.
+  - Fits meant to be compared with each other run on the same machine: a reference fit is rerun on the machine of the fit it is compared with.
+  - No code changes are made on starlight or quasar.
+- **starlight:** `starlight.physics.uoc.gr`, reached from the Mac by ssh with a key. At most 6 fits run at a time on it. Its environment is `cafe-dev`, made from the repository's `environment-dev.yml` with starlight's conda (`~/miniconda3/envs/cafe-dev`).
+- **quasar:** `quasar.physics.uoc.gr`, reached from the Mac by ssh with a key. It has 64 cores and 128 GB of RAM, and it is shared with my jobs from other projects: never touch those jobs or anything of theirs (their files, folders and conda environments).
   - Everything of ours that runs on quasar at the same time uses at most 32 cores in total. RAM is used as needed.
-  - No code changes are made on quasar.
-- **Repository copy:** `/home/tanio/Sync/pywork/CAFE`, a Syncthing copy of the Mac's repository.
-  - Nothing is ever written into it from quasar: no code changes, no outputs, no Python cache files. Every run sets `PYTHONDONTWRITEBYTECODE=1` and uses the quasar work folder as its current directory.
-  - No git command is run in it on quasar, not even a read-only one: git can write into `.git`, and the copy would then differ from the Mac's.
-  - Before each run, the files in its `CAFE/` and `CRETA/` are checked against the Mac's by checksum, and the Mac's commit is recorded with the run.
-- **Work folder:** `/home/tanio/cafe_work`, for runs, outputs and copied inputs. A run's inputs (cubes, spectra, inpars, opt and parameter files) are copied there from the Mac with rsync. When a run on quasar finishes, its outputs are copied with rsync to the Mac's work folder, `/Users/tanio/pywork/cafe_work`, under the same relative path. The copy on quasar is kept.
-- **Long runs** are started so that they keep going if the ssh connection drops (`nohup` with `setsid`), with unbuffered output (`PYTHONUNBUFFERED=1`), so that their logs show their progress. Every run limits BLAS to one thread per process (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` set to 1), so that its cores are the processes it starts. Every run also sets `PYTHONNOUSERSITE=1`, because the packages my other projects installed with pip in `~/.local` (e.g. lmfit 1.3.2) would otherwise be imported before cafe-dev's.
-- **Environment:** `cafe-dev`, made from the repository's `environment-dev.yml` with quasar's conda (`/opt/anaconda3/bin/conda`; the environment is `~/.conda/envs/cafe-dev`). Run code with `PYTHONPATH=/home/tanio/Sync/pywork/CAFE` and pass `cafe_dir=/home/tanio/Sync/pywork/CAFE/CAFE/`.
-  - quasar has only cafe-dev of our environments. If a fit needs cafe-legacy, that environment is first built on quasar from the repository's `environment-legacy.yml`.
-- **starlight** (`starlight.physics.uoc.gr`) is no longer used for new runs. Its work folder and the records of its runs stay as they are.
+  - Its environment is `cafe-dev`, made from the repository's `environment-dev.yml` with quasar's conda (`/opt/anaconda3/bin/conda`; the environment is `~/.conda/envs/cafe-dev`).
+  - Every run sets `PYTHONNOUSERSITE=1`, because the packages my other projects installed with pip in `~/.local` (e.g. lmfit 1.3.2) would otherwise be imported before cafe-dev's.
+- **On both machines:**
+  - **Repository copy:** `/home/tanio/Sync/pywork/CAFE`, a Syncthing copy of the Mac's repository (Receive Only on starlight).
+    - Nothing is ever written into it from the remote machine: no code changes, no outputs, no Python cache files. Every run sets `PYTHONDONTWRITEBYTECODE=1` and uses the machine's work folder as its current directory.
+    - No git command is run in it, not even a read-only one: git can write into `.git`, and the copy would then differ from the Mac's.
+    - Before each run, the files in its `CAFE/` and `CRETA/` are checked against the Mac's by checksum, and the Mac's commit is recorded with the run.
+  - **Work folder:** `/home/tanio/cafe_work`, for runs, outputs and copied inputs. A run's inputs (cubes, spectra, inpars, opt and parameter files) are copied there from the Mac with rsync. When a run finishes, its outputs are copied with rsync to the Mac's work folder, `/Users/tanio/pywork/cafe_work`, under the same relative path. The copy on the remote machine is kept.
+  - **Runs:** long runs are started so that they keep going if the ssh connection drops (`nohup` with `setsid`), with unbuffered output (`PYTHONUNBUFFERED=1`), so that their logs show their progress. Every run limits BLAS to one thread per process (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` set to 1), so that its cores are the processes it starts.
+  - Run code with `PYTHONPATH=/home/tanio/Sync/pywork/CAFE` and pass `cafe_dir=/home/tanio/Sync/pywork/CAFE/CAFE/`.
+  - Each machine has only cafe-dev of our environments. If a fit needs cafe-legacy, that environment is first built on its machine from the repository's `environment-legacy.yml`.
 
 ## 13. Function arguments (decided 2026-12-08)
 - Function arguments are the values the function uses, named for what they are. Never pass text composed to describe a value in place of the value; a function that needs such text composes it from the values it receives. When a value passed to a function is built from the result of another function computing something from variables, compute it in a named variable first; converting a variable to text does not count. Text that is only printed, raised or shown as a message may be composed freely.
