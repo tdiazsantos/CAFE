@@ -46,6 +46,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - Rebuild point-source cubes from the stage-2 cal files with `adaptive_trace_model`, apply the 1-D residual-fringe correction (Law & Clarke 2026, arXiv:2603.26916), and test it.
 - **A NIRSpec IFU FWHM law, our own** (2026-11-25, my decision): fit it to the calibration-star cubes (PIDs 1128, 1219, 1222, 1536, 1537 and 3399) with the rest of the PSF work. Until then, CRETA's NIRSpec point-source apertures don't scale with wavelength (see "Decisions", 2026-11-30). The published laws are under "Later".
 - **Bring the cubes to a common PSF** (2026-12-07, my decision), for the grid extraction's spaxels (DESIGN.md, stitching).
+- **G31** (2026-12-11, my decision): the grid extraction with `aperture_correction=True` stops with an `IndexError`; it is fixed with the PSF cubes, since nothing related to the PSF changes before them (`HISTORY.md`, G31).
 - **Edge data with no signal** (logged 2026-12-10): at NGC 7469's west field edge (2.4″ west of the nucleus), the MAST ch1-short cube has finite pixels with no signal at 4.90–5.10 µm, consistent with zero, with DQ = 0 and normal weights, so CRETA extracts them as data and the stitching scales NIRSpec to them (ratio 0.08; `HISTORY.md`, "Composite cubes"). Check how the cubes rebuilt from the stage-2 files treat a field's edge.
 - **The PSF-based aperture correction is part of M8** (2026-11-24, my decision). Compute it with the same cone and the same background annulus as the data: MIRI's real PSF wings put some of the source's light in the annulus, so the PSF must lose the same annulus background (decided for W2246, 2026-11-23).
 - Why (W2246 test, M5, finding 4):
@@ -283,6 +284,8 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 #### CRETA
 
+- 2026-12-11: **A stitching ratio is not applied when either band's median over the overlap is within 3 errors of 0** (compatible with no flux): it is set to 1, like one that can't be measured, with a warning. Each median's error is 2 × 1.2533 × the channels' scatter / √N; the factor 2, one fixed number, is for the correlation of neighbouring channels in the resampled cubes, which grows with the number of channels and differs between bands (`HISTORY.md`, the stitching S/N record). Reason: a join measured on a band with no flux moves whole bands.
+- 2026-12-10: **An aperture or spaxel without data in the reference band takes the first band in `cubes` with data there as its reference.**
 - 2026-11-15 (D6): **One option, `stitch_band`, sets the band the spectrum is stitched to.** The cumulative factors chain through gaps with the unknown ratio set to 1.0 (D6 a) and are divided by the reference band's factor, so every band lands on the reference band's level. Default: the last band, as before, which changes the default only for spectra with gaps. It replaces porting my local `stitch_to_shortest` (the first band), now a special case.
 - 2026-11-23 to 2026-11-30: **Point-source apertures** (`point_source = True`):
   - In MIRI cubes, the cone's radius and the background ring's inner edge scale with the MRS PSF's FWHM (Law et al. 2023: FWHM = 0.033″ (λ/µm) + 0.106″) from their values at `lambda_ap`, so the aperture stays a fixed number of FWHM (`2818075`). A MIRI cube with `lambda_ap` below 4.9 µm, MRS's shortest wavelength, stops with a `ValueError`.
@@ -332,6 +335,7 @@ Open items only; the ones fixed or specific to the test data are in `HISTORY.md`
 - 2026-11-04: In `cafe-legacy`, `pip check` reports that `imagecodecs` 2026.3.6 requires numpy ≥ 2 (via photutils 1.10.0 → scikit-image → tifffile). It imports fine with numpy 1.26.2: a metadata mismatch only.
 - 2026-11-06: The CRETA `.py` files have CRLF line endings, the CAFE files LF. Edits keep each file's endings.
 - 2026-11-06: `CRETA/cube_handler.py:129` (`self.delta_factor_list * len(self.rs)`) throws its result away. No effect, since `delta_factor_list` is never read (M7, dead code).
+- 2026-12-10: `CRETA/creta.py`'s grid extraction sets `all_s_ratios = []` and overwrites it two lines later (M7 part 2, dead code).
 - 2026-11-14: `make_profcube` calls `get_model_fluxes` once per profile per spaxel. With the 10 contcube profiles (3 before), building the contcube takes about 3.3× as long; it adds up for cubes ("Later").
 - 2026-11-15: **CRETA's extracted fluxes and errors depend on the photutils version.** For rectangles (the grid's spaxels), photutils 1.10 samples 32×32 subpixels where 3.1.1 computes the exact overlap; for errors, 1.10 sums σ²·w over the aperture and 3.1.1 sums σ²·w². Which is right depends on how correlated the cubes' pixels are: a physics choice, mine, taken up with "CRETA's errors" (numbers in `HISTORY.md`, M3).
 - 2026-11-19: **The stitching reference sets the absolute flux level.** With photometry (M5) the absolute level matters, and which band, if any, is right is not known.
