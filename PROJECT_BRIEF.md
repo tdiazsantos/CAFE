@@ -70,6 +70,16 @@ The records of finished work and its tests, the bugs and each milestone's summar
 ### CRETA's errors (separate item, not a milestone)
 - CRETA's errors are 2–6× smaller than the channel-to-channel scatter of its spectra (W2246 test, finding 1, `HISTORY.md`, M5), taken up together with how photutils weights the errors in the aperture sum (σ²·w in 1.10, σ²·w² in 3.1.1), a physics choice that is mine (see "Biases", 2026-11-15).
 
+### CRETA's grid extraction: memory and time on large grids (separate item, not a milestone; logged 2026-12-11)
+
+No change yet (my decision). The composite grid (31 × 33 = 1,023 spaxels; 15 bands, 22,976 channels) held 10 GB on the Mac's 8.6 GB, swapped, and was stopped after 1 h 51 min with 46 min of CPU; the strip's 25 spaxels took 39 s on an idle Mac. On quasar (AMD Opteron 6376 at 2.3 GHz, 128 GB) the same extraction took 56.6 min, with a peak of 18.6 GB (`/usr/bin/time -v`). Costs, measured on 20 planes per band (`HISTORY.md`, "Composite cubes"):
+- Every spaxel's spectrum table, `Spectrum` object and line in the overview figure are kept until the end, so the memory grows with the number of spaxels.
+- The per-spaxel step reads each plane's photometry-table row: about 1 s per spaxel (22,976 planes, about 40 µs each).
+- The DQ step converts the whole grid's DQ photometry (every band, plane and grid point) inside each spaxel's step: 0.5 s per spaxel at 1,023 points (0.1 s at 25), so its total grows with the square of the number of spaxels (8 min here).
+- Spaxels with no data in any band (270 of the 1,023) go through every per-spaxel step; skipping them would save about 26% of the per-spaxel time and memory (about 12 lines).
+- The overview figure holds every spaxel's spectrum (1,023 lines of about 23,000 points, each with a legend entry) and is saved at 500 dpi.
+- By comparison, the photometry of all bands takes about 3 min for the whole grid; leaving out the spaxels outside each band's field would save about 1 min (about 15 lines).
+
 ### Later (do not start)
 
 - Tests and CI.
@@ -168,6 +178,33 @@ The setup check: CAFE imports from the repository copy and `plot_spec_ini` runs 
 ssh -o BatchMode=yes starlight.physics.uoc.gr 'cd ~/cafe_work/tests/starlight && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=$HOME/Sync/pywork/CAFE ~/miniconda3/envs/cafe-dev/bin/python plot_spec_ini_check.py $HOME/Sync/pywork/CAFE $HOME/cafe_work > plot_spec_ini_check.log 2>&1'
 ```
 
+**quasar** (2026-12-11, for grids of more than 100 spaxels; rules in CLAUDE.md §12). The ssh access check, run from the Mac (fails rather than asking for a password):
+```
+ssh -o BatchMode=yes quasar.physics.uoc.gr 'hostname; whoami; nproc; free -g'
+```
+`cafe-dev` on quasar, from the repository copy's `environment-dev.yml`, with quasar's conda (`/opt/anaconda3`, conda 24.9.2), into `~/.conda/envs/cafe-dev`:
+```
+ssh -o BatchMode=yes quasar.physics.uoc.gr 'mkdir -p ~/cafe_work/setup && cd ~/cafe_work/setup && nohup /opt/anaconda3/bin/conda env create -f /home/tanio/Sync/pywork/CAFE/environment-dev.yml > env_create.log 2>&1 < /dev/null &'
+```
+The repository copy's `CAFE/` and `CRETA/` against the Mac's, by checksum, over the files git tracks (from the Mac; no output from `diff` means identical):
+```
+cd /Users/tanio/Sync/pywork/CAFE && W=/Users/tanio/pywork/cafe_work/tests/M7/composite && git ls-files CAFE CRETA | grep -v __pycache__ > $W/quasar_files.txt && tr '\n' '\0' < $W/quasar_files.txt | xargs -0 shasum -a 256 | awk '{print $1, $2}' > $W/mac_sums.txt
+ssh -o BatchMode=yes quasar.physics.uoc.gr 'cd ~/Sync/pywork/CAFE && tr "\n" "\0" | xargs -0 sha256sum' < $W/quasar_files.txt | awk '{print $1, $2}' > $W/quasar_sums.txt; diff $W/mac_sums.txt $W/quasar_sums.txt
+```
+Inputs to the quasar work folder, keeping their paths (`-L` copies the files behind the Mac's symbolic links):
+```
+cd /Users/tanio/pywork/cafe_work && rsync -aL data/mast/202611/cubes_nirspec+miri/NGC7469/ quasar.physics.uoc.gr:cafe_work/data/mast/202611/cubes_nirspec+miri/NGC7469/
+cd /Users/tanio/pywork/cafe_work && rsync -a <files> quasar.physics.uoc.gr:cafe_work/<the same folder>/
+```
+A run on quasar, kept going if the ssh connection drops, with unbuffered output, one BLAS thread per process and without the user site (`~/.local`):
+```
+ssh -o BatchMode=yes quasar.physics.uoc.gr 'cd ~/cafe_work && (nohup setsid env PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=/home/tanio/Sync/pywork/CAFE bash -c "/usr/bin/time -v ~/.conda/envs/cafe-dev/bin/python <script> <arguments> > <log> 2>&1; echo \$? > <log>.done" > /dev/null 2>&1 < /dev/null &)'
+```
+Outputs back to the Mac's work folder, under the same relative path (one remote source per call):
+```
+cd /Users/tanio/pywork/cafe_work && rsync -a quasar.physics.uoc.gr:cafe_work/<folder>/ <folder>/
+```
+
 **Smoke test: import every CAFE and CRETA module** (`scripts/smoke_import.py` in the work folder; exit status = number of failed imports)
 ```
 cd /Users/tanio/pywork/cafe_work
@@ -199,6 +236,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 #### Environments
 
+- 2026-12-11: **A grid of more than 100 spaxels is extracted and fitted on quasar** (at most 32 cores in total, RAM as needed; shared with my jobs from other projects). Every other extraction runs on the Mac, and every other fit on starlight, as before. A reference fit is rerun on the machine of the fit it is compared with (CLAUDE.md §12).
 - 2026-11-04: **`cafe-legacy` reproduces the local version's last env:** Python 3.11 and the package versions of `/usr/local/anaconda3/envs/cafe_env`, with specutils 1.12.0 from pip, since conda-forge doesn't have it. So the fork and local versions run unchanged (CLAUDE.md §6).
 - 2026-11-04: **`ipdb` is installed in `cafe-legacy` only,** so the local version imports unchanged. It is not in `cafe-dev` and not a code dependency.
 - 2026-11-04: **scikit-learn is installed in both envs,** because CRETA calls it at run time. In `cafe-legacy`, the old `cafe_env`'s version, or one compatible with its pins.
@@ -284,7 +322,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 #### CRETA
 
-- 2026-12-11: **A stitching ratio is not applied when either band's median over the overlap is within 3 errors of 0** (compatible with no flux): it is set to 1, like one that can't be measured, with a warning. Each median's error is 2 × 1.2533 × the channels' scatter / √N; the factor 2, one fixed number, is for the correlation of neighbouring channels in the resampled cubes, which grows with the number of channels and differs between bands (`HISTORY.md`, the stitching S/N record). Reason: a join measured on a band with no flux moves whole bands.
+- 2026-12-11: **A stitching ratio is not applied when either band's median over the overlap is no more than 3 errors above 0** (median ≤ 3 × error, negative medians included): it is set to 1, like one that can't be measured, with a warning. Each median's error is 2 × 1.2533 × the channels' scatter / √N; the factor 2, one fixed number, is for the correlation of neighbouring channels in the resampled cubes, which grows with the number of channels and differs between bands (`HISTORY.md`, the stitching S/N record). Reason: a join measured on a band with no flux moves whole bands.
 - 2026-12-10: **An aperture or spaxel without data in the reference band takes the first band in `cubes` with data there as its reference.**
 - 2026-11-15 (D6): **One option, `stitch_band`, sets the band the spectrum is stitched to.** The cumulative factors chain through gaps with the unknown ratio set to 1.0 (D6 a) and are divided by the reference band's factor, so every band lands on the reference band's level. Default: the last band, as before, which changes the default only for spectra with gaps. It replaces porting my local `stitch_to_shortest` (the first band), now a special case.
 - 2026-11-23 to 2026-11-30: **Point-source apertures** (`point_source = True`):
