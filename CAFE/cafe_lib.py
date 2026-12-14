@@ -617,9 +617,8 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
     kAbsTot = cont_profs["kAbs"]["Carb"] + cont_profs["kAbs"]["SilAmoTot"]
     # kExtTot = cont_profs['kExt']['Carb'] + cont_profs['kAbs']['SilAmoTot'] Substitute kAbs by kExt by TDS
     kExtTot = cont_profs["kExt"]["Carb"] + cont_profs["kExt"]["SilAmoTot"]
-    idxMax = (waveMod > 8.5) & (waveMod < 11.0)
-    kAbsTot0 = np.nanmax(kAbsTot[idxMax])
-    kExtTot0 = np.nanmax(kExtTot[idxMax])
+    kAbsTot0 = cont_profs["kAbsTot0"]
+    kExtTot0 = cont_profs["kExtTot0"]
     kAbsTot /= kAbsTot0
     kExtTot /= kExtTot0
 

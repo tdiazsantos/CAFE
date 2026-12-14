@@ -987,6 +987,11 @@ class CAFE_prof_generator:
 
         # Temperature is set to 0 to get grain opacities
         kAbs, kExt = grain_opacity(waveMod, 0., scaleOHMc, tablePath, noPAH=False) #, cutoff='big'
+        # The peaks at 8.5-11 um of the total (carbonaceous and silicate) opacities, which normalise them, on a grid of their own
+        # [um], so that they don't depend on the spectrum's channels. The grid has waveMod's ends, so that grain_opacity
+        # interpolates both from the same wavelengths
+        wave_peak_window = np.concatenate(([waveMod[0]], np.linspace(8.5, 11., 251), [waveMod[-1]]))
+        kAbs_peak_window, kExt_peak_window = grain_opacity(wave_peak_window, 0., scaleOHMc, tablePath, noPAH=False)
 
         # Consider absorption or absorption+scattering 
         Ext_or_Abs = inopts['MODEL OPTIONS']['EXTORABS']
@@ -1000,6 +1005,8 @@ class CAFE_prof_generator:
                   'kCrySi_233': kCrySi_233,
                   'kAbs': kAbs,
                   'kExt': kExt,
+                  'kAbsTot0': np.max(kAbs_peak_window['Carb'][1:-1] + kAbs_peak_window['SilAmoTot'][1:-1]),
+                  'kExtTot0': np.max(kExt_peak_window['Carb'][1:-1] + kExt_peak_window['SilAmoTot'][1:-1]),
                   }
 
         # kExt returns
@@ -1115,6 +1122,7 @@ class CAFE_prof_generator:
                       'kIce3':kIce3, 'kIce6':kIce6, 'kHac':kHac, 'kCOrv':kCOrv, 'kCO2':kCO2, # molecules and non-amorphous dust opacity
                       'kCrySi_233': kCrySi_233, # crystalline silicate opacity
                       'kAbs':kAbs, 'kExt':kExt, # (Carb, Sil) grain opacity
+                      'kAbsTot0':grain_opacity_dict['kAbsTot0'], 'kExtTot0':grain_opacity_dict['kExtTot0'], # their totals' peaks at 8.5-11 um
                       
                       'source100Myr':source100Myr, 'source10Myr':source10Myr, # SED
                       'source2Myr':source2Myr, 'sourceDSK':sourceDsk, 'sourceSTR':sourceStr, # SED
