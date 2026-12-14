@@ -184,7 +184,7 @@ ssh -o BatchMode=yes quasar.physics.uoc.gr 'hostname; whoami; nproc; free -g'
 ```
 `cafe-dev` on quasar, from the repository copy's `environment-dev.yml`, with quasar's conda (`/opt/anaconda3`, conda 24.9.2), into `~/.conda/envs/cafe-dev`:
 ```
-ssh -o BatchMode=yes quasar.physics.uoc.gr 'mkdir -p ~/cafe_work/setup && cd ~/cafe_work/setup && nohup /opt/anaconda3/bin/conda env create -f /home/tanio/Sync/pywork/CAFE/environment-dev.yml > env_create.log 2>&1 < /dev/null &'
+ssh -o BatchMode=yes quasar.physics.uoc.gr 'mkdir -p /data/tanio/cafe_work/setup && cd /data/tanio/cafe_work/setup && nohup /opt/anaconda3/bin/conda env create -f /home/tanio/Sync/pywork/CAFE/environment-dev.yml > env_create.log 2>&1 < /dev/null &'
 ```
 The repository copy's `CAFE/` and `CRETA/` against the Mac's, by checksum, over the files git tracks (from the Mac; no output from `diff` means identical):
 ```
@@ -193,16 +193,16 @@ ssh -o BatchMode=yes quasar.physics.uoc.gr 'cd ~/Sync/pywork/CAFE && tr "\n" "\0
 ```
 Inputs to the quasar work folder, keeping their paths (`-L` copies the files behind the Mac's symbolic links):
 ```
-cd /Users/tanio/pywork/cafe_work && rsync -aL data/mast/202611/cubes_nirspec+miri/NGC7469/ quasar.physics.uoc.gr:cafe_work/data/mast/202611/cubes_nirspec+miri/NGC7469/
-cd /Users/tanio/pywork/cafe_work && rsync -a <files> quasar.physics.uoc.gr:cafe_work/<the same folder>/
+cd /Users/tanio/pywork/cafe_work && rsync -aL data/mast/202611/cubes_nirspec+miri/NGC7469/ quasar.physics.uoc.gr:/data/tanio/cafe_work/data/mast/202611/cubes_nirspec+miri/NGC7469/
+cd /Users/tanio/pywork/cafe_work && rsync -a <files> quasar.physics.uoc.gr:/data/tanio/cafe_work/<the same folder>/
 ```
 A run on quasar, kept going if the ssh connection drops, with unbuffered output, one BLAS thread per process and without the user site (`~/.local`):
 ```
-ssh -o BatchMode=yes quasar.physics.uoc.gr 'cd ~/cafe_work && (nohup setsid env PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=/home/tanio/Sync/pywork/CAFE bash -c "/usr/bin/time -v ~/.conda/envs/cafe-dev/bin/python <script> <arguments> > <log> 2>&1; echo \$? > <log>.done" > /dev/null 2>&1 < /dev/null &)'
+ssh -o BatchMode=yes quasar.physics.uoc.gr 'cd /data/tanio/cafe_work && (nohup setsid env PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=/home/tanio/Sync/pywork/CAFE bash -c "/usr/bin/time -v ~/.conda/envs/cafe-dev/bin/python <script> <arguments> > <log> 2>&1; echo \$? > <log>.done" > /dev/null 2>&1 < /dev/null &)'
 ```
 Outputs back to the Mac's work folder, under the same relative path (one remote source per call):
 ```
-cd /Users/tanio/pywork/cafe_work && rsync -a quasar.physics.uoc.gr:cafe_work/<folder>/ <folder>/
+cd /Users/tanio/pywork/cafe_work && rsync -a quasar.physics.uoc.gr:/data/tanio/cafe_work/<folder>/ <folder>/
 ```
 
 **Smoke test: import every CAFE and CRETA module** (`scripts/smoke_import.py` in the work folder; exit status = number of failed imports)
