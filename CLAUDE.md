@@ -113,7 +113,7 @@
 - Printed messages follow the same rule.
 - The rule applies retroactively, to every comment added or changed on `dev` since `legacy-2026-11`.
 
-## 12. starlight and quasar (starlight decided 2026-12-01; quasar for large grids, 2026-12-11)
+## 12. starlight and quasar (starlight decided 2026-12-01; quasar for large grids, 2026-12-11; stopping processes, 2026-12-14)
 - **What runs where:**
   - A grid of more than 100 spaxels is extracted and fitted on quasar.
   - Every other CRETA extraction runs on the Mac (starburst), and every other CAFE fit runs on starlight, including the short fits in synthetic tests.
@@ -132,6 +132,7 @@
     - Before each run, the files in its `CAFE/` and `CRETA/` are checked against the Mac's by checksum, and the Mac's commit is recorded with the run.
   - **Work folder:** `/home/tanio/cafe_work` on starlight and `/data/tanio/cafe_work` on quasar, for runs, outputs and copied inputs. A run's inputs (cubes, spectra, inpars, opt and parameter files) are copied there from the Mac with rsync. When a run finishes, its outputs are copied with rsync to the Mac's work folder, `/Users/tanio/pywork/cafe_work`, under the same relative path. The copy on the remote machine is kept.
   - **Runs:** long runs are started so that they keep going if the ssh connection drops (`nohup` with `setsid`), with unbuffered output (`PYTHONUNBUFFERED=1`), so that their logs show their progress. Every run limits BLAS to one thread per process (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` set to 1), so that its cores are the processes it starts.
+  - **Stopping processes:** our processes are stopped only by their process IDs, never by a name pattern (`pkill`, `killall`, `pgrep` with `kill`). On quasar a pattern could match my other projects' jobs.
   - Run code with `PYTHONPATH=/home/tanio/Sync/pywork/CAFE` and pass `cafe_dir=/home/tanio/Sync/pywork/CAFE/CAFE/`.
   - Each machine has only cafe-dev of our environments. If a fit needs cafe-legacy, that environment is first built on its machine from the repository's `environment-legacy.yml`.
 
