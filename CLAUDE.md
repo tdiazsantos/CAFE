@@ -113,14 +113,14 @@
 - Printed messages follow the same rule.
 - The rule applies retroactively, to every comment added or changed on `dev` since `legacy-2026-11`.
 
-## 12. starlight and quasar (starlight decided 2026-12-01; quasar for large grids, 2026-12-11; stopping processes, 2026-12-14)
+## 12. starlight and quasar (starlight decided 2026-12-01; quasar for large grids, 2026-12-11; stopping processes, and every fit on starlight, 2026-12-14)
 - **What runs where:**
-  - A grid of more than 100 spaxels is extracted and fitted on quasar.
-  - Every other CRETA extraction runs on the Mac (starburst), and every other CAFE fit runs on starlight, including the short fits in synthetic tests.
+  - Every CAFE fit runs on starlight, whatever the grid's size, including the short fits in synthetic tests.
+  - A grid of more than 100 spaxels is extracted on quasar; every other CRETA extraction runs on the Mac (starburst).
   - The Mac also runs the tests that do not fit: unit tests on synthetic data, checks that files load, and plots of starting models.
   - Fits meant to be compared with each other run on the same machine: a reference fit is rerun on the machine of the fit it is compared with.
   - No code changes are made on starlight or quasar.
-- **starlight:** `starlight.physics.uoc.gr`, reached from the Mac by ssh with a key. At most 6 fits run at a time on it. Its environment is `cafe-dev`, made from the repository's `environment-dev.yml` with starlight's conda (`~/miniconda3/envs/cafe-dev`).
+- **starlight:** `starlight.physics.uoc.gr`, reached from the Mac by ssh with a key. At most 8 fits run at a time on it. Its environment is `cafe-dev`, made from the repository's `environment-dev.yml` with starlight's conda (`~/miniconda3/envs/cafe-dev`).
 - **quasar:** `quasar.physics.uoc.gr`, reached from the Mac by ssh with a key. It has 64 cores and 128 GB of RAM, and it is shared with my jobs from other projects: never touch those jobs or anything of theirs (their files, folders and conda environments).
   - Everything of ours that runs on quasar at the same time uses at most 32 cores in total. RAM is used as needed.
   - Its environment is `cafe-dev`, made from the repository's `environment-dev.yml` with quasar's conda (`/opt/anaconda3/bin/conda`; the environment is `~/.conda/envs/cafe-dev`).
