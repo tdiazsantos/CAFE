@@ -158,7 +158,9 @@ def cafe_grinder(self, params, spec, phot, spaxel):
         ### Note that which fitting method is faster here is pretty uncertain, changes by target
         #method = 'leastsq'
         method = 'least_squares' #'nelder' if len(spec['wave']) >= 10000 else 'least_squares'
-        fitter = lm.Minimizer(chisquare, params, nan_policy='omit', fcn_args=(spec_with_unc_floor, phot, self.cont_profs, show, model_cache))
+        # NaN residuals are kept instead of leaving those channels out: the fitter rejects a trial step where the model is NaN,
+        # and the fit stops with an error where the model is NaN at its start or in a derivative
+        fitter = lm.Minimizer(chisquare, params, nan_policy='propagate', fcn_args=(spec_with_unc_floor, phot, self.cont_profs, show, model_cache))
         
         result = fitter.minimize(method=method, ftol=ftol, max_nfev=200*(len(params)+1))
 
