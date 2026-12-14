@@ -167,6 +167,8 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
       - Its PAHs are the PAH table's features within the spectrum's range that have a channel within their FWHM (λ₀ ± FWHM/2), so a PAH in a gap between bands is left out (with `RESOLUTIONS = PHOTOMETRY`, the range alone). Their starting peaks are the table's, scaled to a reference PAH, measured on the data minus the lines: the PAH closest to the first of 6.22, 11.33, 7.6, 3.3 and 17.0 µm within the spectrum's range, among the PAHs in that range, skipping one that was left out. A spectrum with none of them, e.g. one with ch4 alone, gets no PAH, as with `FITPAHS = False`: no PAH is fitted or adds flux, and in a cube that spaxel's PAH values stay unfitted (NaN). With `get_all=True` (the parameter cube's layout, the only use of `init_feats` with it), no reference PAH is measured, and every line and PAH kept starts with a peak of 1. Only the names are used; a starting peak of 0 would give a peak's limits of 0 to 0 with `EPSPEAK_LIN` or `EPSPEAK_PAH` above 0, which lmfit refuses.
    3. `CAFE_prof_generator.make_cont_profs()` builds `cont_profs`, which holds:
       - `waveMod`, `wave0` and `flux0`;
+        - `waveMod`, the model grid, is the spectrum's channels, extended down to 1.5 µm when the spectrum starts at or above 1.5 µm and up to 30 µm when it ends at or below 30 µm, at a quarter of the spectrum's mean sampling, and to the photometry. Nothing is added inside a gap.
+        - `get_model_fluxes` normalises the grain opacity to its maximum within 8.5–11 µm on `waveMod`, so a spectrum with channels on both sides of 8.5–11 µm and none within stops its fit with a `ValueError` (G32, open).
       - grain emissivities and opacities;
       - source SEDs;
       - filters.
@@ -194,6 +196,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
         - HOT is never relabelled, since it differs from COO and WRM in heating source or bounds; its warning says the fit is kept as it is. It comes after the COO and WRM relabelling, so it can concern a WRM that the relabelling made warmer.
         - The covariance and the correlations are not relabelled; nothing in CAFE reads them after the fit.
         - When every attempt stops at the evaluation limit (`max_nfev`), or more generally when no attempt is accepted, `cafe_grinder` returns the last attempt, not the best one (the lowest χ²). An attempt that stops at the limit is discarded, and the next restarts from its starting values, perturbed.
+        - lmfit runs with `nan_policy='omit'`, so channels where the model is NaN drop out of χ². Where the model is NaN in every channel (e.g. COO_TMP near 0 K), χ² is 0 and the attempt ends there as a success; such a fit can be accepted with every parameter fixed (G33, open).
       - A line component that ends at its lower bound 0 tends to stay there; refits and restarts don't bring it back.
       - At S/N ≈ 1 per channel, the fitted continuum sits 2–4% below the data's mean (synthetic power law); the lines and PAHs, whose peaks are ≥ 0, may absorb the positive noise.
    5. `parobj2parcube` stores the results. `get_model_fluxes(comps=True)` gives the component spectra. `CompFluxes_0` includes `fFTS0`, the intrinsic PAHs plus lines.
@@ -222,6 +225,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    - Trims overlaps and moves to the rest frame, as in 1D.
 2. **`fit_cube(inparfile, optfile, output_path, init_parcube, force_all_lines, pattern, ncores)`**
    1. **Brightness image** = `nansum(fluxes)`, the flux summed over all channels: the fitting order is by brightness (#6).
+      - `get_fit_sequence` masks every spaxel whose summed flux is ≤ 0: those without data, and those whose flux sums to a negative value, which are not fitted, with no message.
    2. **`get_fit_sequence(image, sorting_seq=pattern)`** returns:
       - `ind_seq`: the order in which spaxels are fitted, as (y, x);
       - `ref_ind_seq`: for each spaxel, the already-fitted neighbour (within 1.5 px, the brightest) that initialises it. A spaxel with no fitted neighbour is its own: a starting spaxel.
