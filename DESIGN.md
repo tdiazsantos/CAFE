@@ -86,9 +86,10 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
       - These tables hold no line bluer than [S III] 0.9071 µm. NIRSpec IFU G140H data start at 0.95 µm (F070LP) or 0.97 µm (F100LP), so from z ≈ 0.05 on they reach lines bluer than that, which are not fitted. The rest-optical lines (Hα, [N II], [S II], [O I]) enter from z ≈ 0.41 ([S II], F070LP) to z ≈ 0.54 ([O I], F100LP).
     - The MIRI-only files name `lines.*_AGN.txt` (`inpars_jwst_miri_AGN.ini`) and `lines.*_SB.txt` (`inpars_jwst_miri_SB.ini` and `inpars_jwst_miri_IIZw096.ini`). No shipped file names `lines.*_SB_and_AGN.txt` or `lines.*_SB_narrow_only.txt`.
 - `[PAH & LINE OPTIONS]`
-  - `EPSGamma_LIN_B` caps a broad component's FWHM, in km/s; where 1.05 × the instrumental FWHM is larger, that is the cap. It is 2000 km/s in the shipped inpars files, except 5000 km/s in `inpars_jwst_nirspec-miri_AGN.ini`.
+  - `EPSGamma_LIN_B` caps a broad component's FWHM, in km/s; where 1.05 × the instrumental FWHM is larger, that is the cap. It is 5000 km/s in the AGN and SB_and_AGN files (`inpars_jwst_miri_AGN.ini`, `inpars_jwst_nirspec-miri_AGN.ini`, `inpars_jwst_nirspec-miri_SB_and_AGN.ini` and their `+phot` files) and 2000 km/s in the others.
 - `[CONTINUA INITIAL VALUES AND OPTIONS]`. Each line is `value, vary[, min, max[, expr]]`.
-  - The dust temperatures' ranges do not keep the components in order. In every shipped inpars file, `COO_TMP` and `WRM_TMP` run from 0 to ∞, so COO and WRM can swap temperatures and WRM can end hotter than HOT. `HOT_TMP` runs from 200 K to 1521.3 K, except in `inpars_jwst_miri_IIZw096.ini`, where it runs from 100 K. After the fit, `check_dust_order` warns when COO ends warmer than WRM, WRM warmer than HOT, or COO warmer than HOT while WRM has no flux, and relabels COO and WRM when they are interchangeable (1D flow); nothing corrects a component ending hotter than HOT.
+  - `make_parobj` sets each dust temperature's lower limit (CIR, CLD, COO, WRM and HOT) to at least the cosmic microwave background's temperature at the galaxy's redshift, 2.7255 (1 + z) K, and an infinite upper limit to `HOT_TMP`'s; the inpars file's other limits are kept, and a fixed temperature below the new lower limit is raised to it when the fit starts. At low z that limit is below the emissivity grid's lowest temperature, 3 K, where the emissivity is extrapolated from the two lowest grid temperatures.
+  - The dust temperatures' ranges do not keep the components in order. In every shipped inpars file, `COO_TMP` and `WRM_TMP` run from 2.7255 (1 + z) K to 1521.3 K, so COO and WRM can swap temperatures and WRM can end hotter than HOT. `HOT_TMP` runs from 200 K to 1521.3 K, except in `inpars_jwst_miri_IIZw096.ini`, where it runs from 100 K. After the fit, `check_dust_order` warns when COO ends warmer than WRM, WRM warmer than HOT, or COO warmer than HOT while WRM has no flux, and relabels COO and WRM when they are interchangeable (1D flow); nothing corrects a component ending hotter than HOT.
     - `HOT_TMP` is the heating temperature (T_bb), not the grains' temperature; `grainSizeDF` removes the grains above their sublimation temperatures. Its upper limit in every shipped file, 1521.3 K, is the emissivity grid's last point below its top (1750 K): between the two, HOT is interpolated toward the top, where no carbon grain survives.
   - In the shipped inpars files, every free optical depth of COO, WRM, HOT and STB starts at 0.1. Where DSK is free, `DSK_TAU` is free from 0.1 with an upper bound of 0.5.
   - The additional absorption features:
@@ -168,7 +169,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    3. `CAFE_prof_generator.make_cont_profs()` builds `cont_profs`, which holds:
       - `waveMod`, `wave0` and `flux0`;
         - `waveMod`, the model grid, is the spectrum's channels, extended down to 1.5 µm when the spectrum starts at or above 1.5 µm and up to 30 µm when it ends at or below 30 µm, at a quarter of the spectrum's mean sampling, and to the photometry. Nothing is added inside a gap.
-        - `get_model_fluxes` normalises the grain opacity to its maximum within 8.5–11 µm on `waveMod`, so a spectrum with channels on both sides of 8.5–11 µm and none within stops its fit with a `ValueError` (G32, open).
+        - `get_model_fluxes` normalises the total grain opacities (carbonaceous plus silicate) by their peaks within 8.5–11 µm, which `load_grain_opacity` computes on a grid of its own (`waveMod`'s ends and 251 points over 8.5–11 µm), so they don't depend on the spectrum's channels.
       - grain emissivities and opacities;
       - source SEDs;
       - filters.
@@ -196,7 +197,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
         - HOT is never relabelled, since it differs from COO and WRM in heating source or bounds; its warning says the fit is kept as it is. It comes after the COO and WRM relabelling, so it can concern a WRM that the relabelling made warmer.
         - The covariance and the correlations are not relabelled; nothing in CAFE reads them after the fit.
         - When every attempt stops at the evaluation limit (`max_nfev`), or more generally when no attempt is accepted, `cafe_grinder` returns the last attempt, not the best one (the lowest χ²). An attempt that stops at the limit is discarded, and the next restarts from its starting values, perturbed.
-        - lmfit runs with `nan_policy='omit'`, so channels where the model is NaN drop out of χ². Where the model is NaN in every channel (e.g. COO_TMP near 0 K), χ² is 0 and the attempt ends there as a success; such a fit can be accepted with every parameter fixed (G33, open).
+        - lmfit runs with `nan_policy='propagate'`: the fitter rejects a trial step where the model is NaN in any channel, and a fit whose start or finite-difference derivative has a NaN model stops with an error. So does a channel with a NaN uncertainty, or a zero uncertainty where the flux is 0.
       - A line component that ends at its lower bound 0 tends to stay there; refits and restarts don't bring it back.
       - At S/N ≈ 1 per channel, the fitted continuum sits 2–4% below the data's mean (synthetic power law); the lines and PAHs, whose peaks are ≥ 0, may absorb the positive noise.
    5. `parobj2parcube` stores the results. `get_model_fluxes(comps=True)` gives the component spectra. `CompFluxes_0` includes `fFTS0`, the intrinsic PAHs plus lines.
@@ -225,7 +226,7 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    - Trims overlaps and moves to the rest frame, as in 1D.
 2. **`fit_cube(inparfile, optfile, output_path, init_parcube, force_all_lines, pattern, ncores)`**
    1. **Brightness image** = `nansum(fluxes)`, the flux summed over all channels: the fitting order is by brightness (#6).
-      - `get_fit_sequence` masks every spaxel whose summed flux is ≤ 0: those without data, and those whose flux sums to a negative value, which are not fitted, with no message.
+      - `get_fit_sequence` masks every spaxel whose summed flux is ≤ 0: those without data, and those whose flux sums to a negative value, which are not fitted; `fit_cube` lists these at the end, with their summed flux.
    2. **`get_fit_sequence(image, sorting_seq=pattern)`** returns:
       - `ind_seq`: the order in which spaxels are fitted, as (y, x);
       - `ref_ind_seq`: for each spaxel, the already-fitted neighbour (within 1.5 px, the brightest) that initialises it. A spaxel with no fitted neighbour is its own: a starting spaxel.
