@@ -58,11 +58,13 @@ class CAFE_param_generator:
         # Note that if a parameter object (= parobj_update) is provided, the continuum parameters will still have the original limits as specified in the input file
         # However, the parameter .value's will be replaced by those in the parameter object
         # The dust temperatures' lower limits are at least the cosmic microwave background's temperature at the galaxy's redshift
-        # [K], and their infinite upper limits become HOT_TMP's upper limit
+        # [K], and their infinite upper limits become HOT_TMP's upper limit; a value outside the new limits is moved to the nearest
         cmb_temperature = 2.7255 * (1 + self.z)
         for parname in ('CIR_TMP', 'CLD_TMP', 'COO_TMP', 'WRM_TMP', 'HOT_TMP'):
+            lower_limit = max(params[parname].min, cmb_temperature)
             upper_limit = params['HOT_TMP'].max if params[parname].max == np.inf else params[parname].max
-            params[parname].set(min=max(params[parname].min, cmb_temperature), max=upper_limit)
+            params[parname].set(min=lower_limit, max=upper_limit)
+            params[parname].value = np.clip(params[parname].value, lower_limit, upper_limit)
 
         # Make feature parameters object
         if inpars['MODULES & TABLES']['RESOLUTIONS'] != '':
