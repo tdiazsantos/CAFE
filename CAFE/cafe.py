@@ -386,30 +386,36 @@ class cubemod:
         start_cube = time.time()
         spaxel_sequence = list(zip(ind_seq[0], ind_seq[1])) # (y,x), in fitting order
         parents = {spaxel: (ref_ind_seq[0, spaxel[0], spaxel[1]], ref_ind_seq[1, spaxel[0], spaxel[1]]) for spaxel in spaxel_sequence}
-        fitted_spaxels, failed_spaxels = [], {} # failed_spaxels: each failed spaxel (y,x) with its error's type and message
+        fitted_spaxels, failed_spaxels = set(), {} # failed_spaxels: each failed spaxel (y,x) with its error's type and message
+        levels = fitting_levels(ind_seq, ref_ind_seq)
+        level_of = {spaxel: level_number for level_number, level_spaxels in enumerate(levels) for spaxel in level_spaxels}
 
-        def reassign_parents(level_spaxels):
+        def earlier_neighbours(spaxel):
+            # The spaxels within 1.5 spaxels of this one in earlier levels
+            return [other for other in spaxel_sequence
+                    if level_of[other] < level_of[spaxel] and np.hypot(other[0] - spaxel[0], other[1] - spaxel[1]) <= 1.5]
+
+        def reassign_parent(spaxel):
             # A spaxel whose parent's fit failed is initialized from the brightest of its neighbours within 1.5 spaxels fitted in
             # an earlier level, the same whatever the number of processes, or, if there is none, as a starting spaxel
-            for spaxel in level_spaxels:
-                if parents[spaxel] in failed_spaxels:
-                    neighbours = [other for other in fitted_spaxels if np.hypot(other[0] - spaxel[0], other[1] - spaxel[1]) <= 1.5]
-                    failed_parent = parents[spaxel]
-                    parents[spaxel] = max(neighbours, key=lambda other: (brightness_image[other], other)) if neighbours else spaxel
-                    print('The fit of spaxel', np.flip(failed_parent), 'failed, so spaxel', np.flip(spaxel), 'is initialized',
-                          'from spaxel ' + str(np.flip(parents[spaxel])) if neighbours else 'as a starting spaxel')
+            neighbours = [other for other in earlier_neighbours(spaxel) if other in fitted_spaxels]
+            failed_parent = parents[spaxel]
+            parents[spaxel] = max(neighbours, key=lambda other: (brightness_image[other], other)) if neighbours else spaxel
+            print('The fit of spaxel', np.flip(failed_parent), 'failed, so spaxel', np.flip(spaxel), 'is initialized',
+                  'from spaxel ' + str(np.flip(parents[spaxel])) if neighbours else 'as a starting spaxel')
 
         def record_failure(spaxel, error):
             failed_spaxels[spaxel] = type(error).__name__ + ': ' + str(error)
             print('The fit of spaxel', np.flip(spaxel), 'failed; it is left unfitted:')
             traceback.print_exception(error)
 
-        levels = fitting_levels(ind_seq, ref_ind_seq)
         if ncores == 1:
-            # Level by level, as with more processes, so that a failed parent is replaced as there
+            # Level by level, so that each spaxel comes after its parent, and a spaxel whose parent failed after its neighbours in
+            # earlier levels, as with more processes
             for level_spaxels in levels:
-                reassign_parents(level_spaxels)
                 for spaxel in level_spaxels:
+                    if parents[spaxel] in failed_spaxels:
+                        reassign_parent(spaxel)
                     try:
                         params = self.fit_spaxel(spaxel, parents[spaxel], parcube, inparfile, optfile, force_all_lines, init_parcube,
                                                  spaxel_sequence.index(spaxel) + 1, len(spaxel_sequence))
@@ -417,7 +423,7 @@ class cubemod:
                         record_failure(spaxel, error)
                         continue
                     parcube = parobj2parcube(params, parcube, spaxel[1], spaxel[0]) # indexation is (x,y)
-                    fitted_spaxels.append(spaxel)
+                    fitted_spaxels.add(spaxel)
         else:
             # Each process gets once the cube's data that fitting a spaxel uses, and init_parcube's data, without open files
             pool_cube = cubemod(self.cafe_dir)
@@ -432,25 +438,32 @@ class cubemod:
             user_main = sys.modules['__main__']
             sys.modules['__main__'] = types.ModuleType('__main__')
             try:
-                # The levels are fitted one after another, and the spaxels of a level at the same time. A process that ends
-                # during the fit, for example when memory runs out, stops it with BrokenProcessPool
-                for level_spaxels in levels:
-                    reassign_parents(level_spaxels)
-                    level_fits = {pool.submit(fit_pool_spaxel, spaxel, parents[spaxel], parcube, inparfile, optfile, force_all_lines,
-                                              spaxel_sequence.index(spaxel) + 1, len(spaxel_sequence)): spaxel for spaxel in level_spaxels}
-                    # The results as they come; the parcube is written once the level is done, in fitting order
-                    level_params = {}
-                    for spaxel_fit in concurrent.futures.as_completed(level_fits):
+                # Each spaxel is submitted, in fitting order, as soon as its parent has been fitted, so that the processes stay busy. A
+                # spaxel whose parent failed waits until its neighbours in earlier levels have ended, so that its new parent is the
+                # same whatever the number of processes. A process that ends during the fit, for example when memory runs out, stops
+                # it with BrokenProcessPool
+                waiting_spaxels, running_fits = list(spaxel_sequence), {}
+                while waiting_spaxels or running_fits:
+                    for spaxel in list(waiting_spaxels):
+                        if parents[spaxel] in failed_spaxels and all(other in fitted_spaxels or other in failed_spaxels
+                                                                     for other in earlier_neighbours(spaxel)):
+                            reassign_parent(spaxel)
+                        if parents[spaxel] == spaxel or parents[spaxel] in fitted_spaxels:
+                            running_fits[pool.submit(fit_pool_spaxel, spaxel, parents[spaxel], parcube, inparfile, optfile, force_all_lines,
+                                                     spaxel_sequence.index(spaxel) + 1, len(spaxel_sequence))] = spaxel
+                            waiting_spaxels.remove(spaxel)
+                    finished_fits, _ = concurrent.futures.wait(running_fits, return_when=concurrent.futures.FIRST_COMPLETED)
+                    for spaxel_fit in finished_fits:
+                        spaxel = running_fits.pop(spaxel_fit)
                         try:
-                            level_params[level_fits[spaxel_fit]] = spaxel_fit.result()
+                            params = spaxel_fit.result()
                         except concurrent.futures.BrokenExecutor:
                             raise
                         except Exception as error:
-                            record_failure(level_fits[spaxel_fit], error)
-                    for spaxel in level_spaxels:
-                        if spaxel in level_params:
-                            parcube = parobj2parcube(level_params[spaxel], parcube, spaxel[1], spaxel[0]) # indexation is (x,y)
-                            fitted_spaxels.append(spaxel)
+                            record_failure(spaxel, error)
+                            continue
+                        parcube = parobj2parcube(params, parcube, spaxel[1], spaxel[0]) # indexation is (x,y)
+                        fitted_spaxels.add(spaxel)
             except BaseException:
                 # When the fit stops before its end (an error, a lost process, an interrupt), the processes stop at once,
                 # instead of fitting first every spaxel already submitted
