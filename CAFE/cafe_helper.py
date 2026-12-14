@@ -552,17 +552,20 @@ class CAFE_param_generator:
                     params[key].value = 1e-3
                 
 
-        ### Force TAU_HOT > TAU_WRM > TAU_COO. Each ratio starts at 5, away from the edge of the nested order (1)
+        ### Force HOT_TAU >= WRM_TAU >= COO_TAU, anchored at HOT_TAU, which is free and starts at 1. Each ratio starts at 5, away from
+        ### the edge of the nested order (1)
         if Onion:
+            params['HOT_TAU'].set(vary=True)
+            if not parobj_update: params['HOT_TAU'].value = 1.0
             params.add('HOT_WRM', value=5.0, vary=True, min=1.0, max=np.inf)
-            #params['HOT_TAU'] = lm.Parameter(name='HOT_TAU', value=inpars['HOT_TAU'][0], expr='HOT_WRM * WRM_TAU')
-            params['HOT_TAU'].set(expr='HOT_WRM * WRM_TAU')
+            params['WRM_TAU'].set(expr='HOT_TAU / HOT_WRM')
             if parobj_update: params['HOT_WRM'].value = parobj_update['HOT_WRM'].value
             
             params.add('WRM_COO', value=5.0, vary=True, min=1.0, max=np.inf)
-            #params['COO_TAU'] = lm.Parameter(name='COO_TAU', value=inpars['COO_TAU'][0], expr='WRM_TAU / WRM_COO')
             params['COO_TAU'].set(expr='WRM_TAU / WRM_COO')
             if parobj_update: params['WRM_COO'].value = parobj_update['WRM_COO'].value
+            # The tied values follow their ties before any fit, for the starting model
+            params.update_constraints()
 
 
         return params
