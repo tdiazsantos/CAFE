@@ -324,7 +324,8 @@ class cubemod:
         With 1, the spaxels are fitted one after another
 
         A spaxel whose fit fails is left unfitted, as one without data, and the other spaxels are fitted; the failed spaxels are
-        listed at the end with their errors
+        listed at the end with their errors. Spaxels with data whose flux sums to no more than 0 are not fitted, and are listed
+        at the end too
         """
         
         cube = self.cube
@@ -332,6 +333,8 @@ class cubemod:
         # Get the fitting sequence
         brightness_image = np.nansum(self.fluxes, axis=0)
         ind_seq, ref_ind_seq = get_fit_sequence(brightness_image, sorting_seq=pattern)
+        # Spaxels (y,x) with data whose flux sums to no more than 0, which get_fit_sequence leaves out of the sequence
+        skipped_spaxels = list(zip(*np.nonzero(np.isfinite(self.fluxes).any(axis=0) & (brightness_image <= 0))))
         print('Brightest spaxel is:',np.flip((ind_seq[0][0],ind_seq[1][0])))
         
         # The parcube has a plane for every parameter that any spaxel can fit. They depend only on the wavelengths the cube covers,
@@ -466,6 +469,10 @@ class cubemod:
             print('Spaxels whose fit failed, left unfitted (' + str(len(failed_spaxels)) + '):')
             for spaxel, error_text in failed_spaxels.items():
                 print('  ', np.flip(spaxel), error_text)
+        if skipped_spaxels:
+            print('Spaxels with data whose flux sums to no more than 0, not fitted (' + str(len(skipped_spaxels)) + '):')
+            for spaxel in skipped_spaxels:
+                print('  ', np.flip(spaxel), 'flux summed over its channels:', brightness_image[spaxel], 'Jy')
 
         # Save parcube to disk
         self.parcube_dir = outPath
