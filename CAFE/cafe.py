@@ -137,8 +137,8 @@ def cafe_grinder(self, params, spec, phot, spaxel):
     niter = 1
     show = False
     f_pert = 1.01
-    # The attempt with the lowest chi^2 so far, kept when no attempt is accepted, with its number
-    best_result, best_niter = None, 0
+    # The attempt with the lowest chi^2 so far, kept when no attempt is accepted, with its number; and the previous attempt
+    best_result, best_niter, previous_result = None, 0, None
 
     if phot is not None:
         # Weight = R_0 * dl / l: the independent spectral elements in the wavelength range the point samples, with R_0 from the
@@ -180,10 +180,15 @@ def cafe_grinder(self, params, spec, phot, spaxel):
             end = time.time()
             print('WARNING: The fitter reached the maximum number of function evaluations after', result.nfev, 'steps in', np.round(end-start, 2)/60., 'minutes')
             acceptFit = False
+            # The next attempt continues from where this one stopped
+            params = result.params
             
         if best_result is None or result.chisqr < best_result.chisqr: best_result, best_niter = result, niter
+        # An attempt that continues one stopped at the evaluation limit, stops there too and lowers chi^2 by less than 1% ends the retries
+        stalled = previous_result is not None and not previous_result.success and not result.success and result.chisqr > 0.99 * previous_result.chisqr
+        previous_result = result
 
-        if self.inopts['FIT OPTIONS']['FIT_CHK'] and niter < self.inopts['FIT OPTIONS']['MAX_LOOPS']:
+        if self.inopts['FIT OPTIONS']['FIT_CHK'] and niter < self.inopts['FIT OPTIONS']['MAX_LOOPS'] and not stalled:
             if acceptFit is True:
                 print('Successful fit -------------------------------------------------')
             else:
@@ -206,7 +211,9 @@ def cafe_grinder(self, params, spec, phot, spaxel):
             if acceptFit is True:
                 print('Successful fit -------------------------------------------------')
             else:
-                if result.success == True:
+                if stalled:
+                    print('This attempt continued one stopped at the maximum number of function evaluations, stopped there too and lowered chi^2 by less than 1%, so the fit is not rerun. Continuing to next spaxel (if any left)')
+                elif result.success == True:
                     print('Hit maximum number of refitting loops. The fit was successful but no errors were returned. Continuing to next spaxel (if any left)')
                 else:
                     print('Hit maximum number of refitting loops. The fitting was unsuccessful. Continuing to next spaxel (if any left)')
