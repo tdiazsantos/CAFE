@@ -19,7 +19,7 @@ cafeio = cafe_io()
 
 class CAFE_param_generator:
 
-    def __init__(self, spec, inparfile, optfile, cafe_path=None, bandname=None):
+    def __init__(self, spec, inparfile, optfile, cafe_path=None, bandname=None, phot_wave=None):
 
         # The data is read from a spectrum1D object
         self.wave = spec.spectral_axis.value
@@ -27,6 +27,7 @@ class CAFE_param_generator:
         self.flux_unc = spec.uncertainty.quantity.value
         self.z = spec.redshift.value
         self.bandname = bandname
+        self.phot_wave = phot_wave # rest-frame wavelengths of the photometry fitted with the spectrum [um], or None
         
         # Read in and opt files into dictionaries
         self.inpars = cafeio.read_inifile(inparfile)
@@ -65,6 +66,35 @@ class CAFE_param_generator:
             upper_limit = params['HOT_TMP'].max if params[parname].max == np.inf else params[parname].max
             params[parname].set(min=lower_limit, max=upper_limit)
             params[parname].value = np.clip(params[parname].value, lower_limit, upper_limit)
+
+        # A component whose reference wavelength is shorter than the data's shortest rest-frame wavelength divided by 2.5, or
+        # longer than their longest times 2.5 (photometry included), has its flux fixed at 0 and its other parameters fixed,
+        # since they no longer change the model. With Onion, WRM_TAU and COO_TAU are computed from HOT_TAU and the two ratios:
+        # HOT_TAU is fixed only when HOT, WRM and COO all are, HOT_WRM stays free only while HOT and WRM or COO remain, and
+        # WRM_COO only while WRM and COO remain. A ratio fixed here is set to 1, so that the optical depths it ties keep their
+        # full range
+        data_wave = self.wave if self.phot_wave is None else np.concatenate((self.wave, self.phot_wave))
+        shortest_wave, longest_wave = data_wave.min(), data_wave.max()
+        reference_waves = {comp_name: inopts['REFERENCE WAVELENGTHS']['WAVE_' + comp_name] for comp_name in ('CIR', 'CLD', 'COO', 'WRM', 'HOT', 'STR', 'STB', 'DSK')}
+        outside_comps = [comp_name for comp_name, reference_wave in reference_waves.items() if reference_wave < shortest_wave / 2.5 or reference_wave > longest_wave * 2.5]
+        onion_fixed = {}
+        if inopts['SWITCHES']['ONION']:
+            onion_fixed = {'HOT_TAU': {'HOT', 'WRM', 'COO'}.issubset(outside_comps),
+                           'HOT_WRM': 'HOT' in outside_comps or {'WRM', 'COO'}.issubset(outside_comps),
+                           'WRM_COO': 'WRM' in outside_comps or 'COO' in outside_comps}
+        for comp_name in outside_comps:
+            comp_parnames = [parname for parname in params if parname.startswith(comp_name + '_') and parname not in onion_fixed]
+            # The message is printed once per spectrum, when its own parameters are made from the inpars file
+            if not parobj_update and not get_all and (params[comp_name + '_FLX'].value != 0 or any(params[parname].vary for parname in comp_parnames)):
+                print('The', comp_name, 'component is fixed, with its flux at 0: its reference wavelength,', reference_waves[comp_name],
+                      'um, lies more than 2.5 times beyond the data\'s rest-frame range,', np.round(shortest_wave, 3), '-', np.round(longest_wave, 3), 'um')
+            params[comp_name + '_FLX'].value = 0.
+            for parname in comp_parnames: params[parname].vary = False
+        for parname, is_fixed in onion_fixed.items():
+            if is_fixed: params[parname].vary = False
+            if is_fixed and parname in ('HOT_WRM', 'WRM_COO'): params[parname].value = 1.0
+        # The tied values follow the ratios' new values, for the starting model
+        if onion_fixed: params.update_constraints()
 
         # Make feature parameters object
         if inpars['MODULES & TABLES']['RESOLUTIONS'] != '':

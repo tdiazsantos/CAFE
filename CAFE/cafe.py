@@ -938,7 +938,7 @@ class specmod:
         self.phot_dict = phot_dict
             
         # Initiate CAFE param generator
-        param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname)
+        param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname, phot_wave=self.pwaves if self.fitphot else None)
         _, outPath = cafeio.init_paths(self.inopts, cafe_path=self.cafe_dir, file_name=self.result_file_name, output_path=output_path)
 
         print('Generating parameter cube with initial/full parameter object')
@@ -1075,7 +1075,7 @@ class specmod:
 
         # Initiate CAFE param generator and make parameter file
         print('Generating continuum profiles for guess model from the .ini file')
-        param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname)
+        param_gen = CAFE_param_generator(spec, inparfile, optfile, cafe_path=self.cafe_dir, bandname=bandname, phot_wave=self.pwaves if self.fitphot else None)
         params = param_gen.make_parobj(force_all=force_all_lines)
         
         if init_parcube is not False:
