@@ -137,6 +137,8 @@ def cafe_grinder(self, params, spec, phot, spaxel):
     niter = 1
     show = False
     f_pert = 1.01
+    # The attempt with the lowest chi^2 so far, kept when no attempt is accepted, with its number
+    best_result, best_niter = None, 0
 
     if phot is not None:
         # Weight = R_0 * dl / l: the independent spectral elements in the wavelength range the point samples, with R_0 from the
@@ -179,6 +181,8 @@ def cafe_grinder(self, params, spec, phot, spaxel):
             print('WARNING: The fitter reached the maximum number of function evaluations after', result.nfev, 'steps in', np.round(end-start, 2)/60., 'minutes')
             acceptFit = False
             
+        if best_result is None or result.chisqr < best_result.chisqr: best_result, best_niter = result, niter
+
         if self.inopts['FIT OPTIONS']['FIT_CHK'] and niter < self.inopts['FIT OPTIONS']['MAX_LOOPS']:
             if acceptFit is True:
                 print('Successful fit -------------------------------------------------')
@@ -186,6 +190,8 @@ def cafe_grinder(self, params, spec, phot, spaxel):
                 print('Rerunning fit')
                 niter+=1
                 
+                # A copy, so that the parameters of the attempt that ended stay as they are
+                params = copy.deepcopy(params)
                 # Perturbe the values of parameters that are scaling parameters
                 for par in params.keys():
                     if params[par].vary == True:
@@ -204,6 +210,8 @@ def cafe_grinder(self, params, spec, phot, spaxel):
                     print('Hit maximum number of refitting loops. The fit was successful but no errors were returned. Continuing to next spaxel (if any left)')
                 else:
                     print('Hit maximum number of refitting loops. The fitting was unsuccessful. Continuing to next spaxel (if any left)')
+                print('Keeping attempt', best_niter, 'of', niter, ', the one with the lowest chi^2')
+                result = best_result
                 acceptFit = True
 
     scale_peaks(result.params, spec_norm_factor)
