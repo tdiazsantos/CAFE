@@ -1209,9 +1209,10 @@ class CAFE_cube_generator:
         
         parcube = fits.HDUList(primary_hdu)
 
+        header = self.sky_header(self.cube.header)
         name_list = ['VALUE', 'STDERR', 'VARY', 'MIN', 'MAX']
         for name in name_list:
-            globals()[name] = fits.ImageHDU(ini_parcube.copy(), name=name, header=self.cube.header)
+            globals()[name] = fits.ImageHDU(ini_parcube.copy(), name=name, header=header)
             parcube.append(globals()[name])
         
         # create Bin table to store EXPR and PARNAME
@@ -1239,9 +1240,10 @@ class CAFE_cube_generator:
         return parcube
     
     
-    def sky_header(self):
-        """The parameter cube's header without its third axis, for images and cubes whose planes are not the data's channels"""
-        header = self.parcube['VALUE'].header.copy()
+    @staticmethod
+    def sky_header(header):
+        """A copy of a cube's header without its third axis, for images and cubes whose planes are not the data's channels"""
+        header = header.copy()
         for keyword in ['CRPIX3', 'CRVAL3', 'CDELT3', 'CTYPE3', 'CUNIT3', 'PC1_3', 'PC2_3', 'PC3_1', 'PC3_2', 'PC3_3']:
             header.remove(keyword, ignore_missing=True)
         header['WCSAXES'] = 2
@@ -1270,8 +1272,9 @@ class CAFE_cube_generator:
         
         profcube = fits.HDUList(primary_hdu)
 
+        header = self.sky_header(self.parcube['VALUE'].header)
         for prof_name, prof_pars in prof_names.items():
-            globals()[prof_name] = fits.ImageHDU(ini_profcube.copy(), name=prof_name, header=self.sky_header())
+            globals()[prof_name] = fits.ImageHDU(ini_profcube.copy(), name=prof_name, header=header)
             profcube.append(globals()[prof_name])
 
             for i in range(self.cube.nx):
@@ -1377,7 +1380,7 @@ class CAFE_cube_generator:
         
         NAXIS1, NAXIS2 = parmap.shape
         hdu = fits.PrimaryHDU()
-        header = self.sky_header()
+        header = self.sky_header(self.parcube['VALUE'].header)
         hdu_map = fits.ImageHDU(parmap, name='IMAGE', header=header)
         hdu_map.header['BUNIT'] = parmap_unit
         if 'Flux' in parname: hdu_map.header['EXTCORR'] = (extinction_corrected, 'Corrected for extinction (T) or observed (F)')
