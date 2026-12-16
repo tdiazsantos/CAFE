@@ -240,7 +240,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | Bug | What | Status | Fixing commit(s) | Where the fix is planned |
 |---|---|---|---|---|
 | G1 | `read_phot` keeps the file order; unsorted photometry truncates the model grid | fixed 2026-11-14 | `39c930a` | — |
-| G2 | `make_profcube`'s `'Feat'` branch cannot run | open; deferred 2026-11-14 (dead code, not in the normal workflow); met again 2026-12-15 as G39 | — | with G38 |
+| G2 | `make_profcube`'s `'Feat'` branch cannot run | fixed 2026-12-16 (met again 2026-12-15 as G39) | `887c88a` | — |
 | G3 | `synphot` with `DoFilter = True` converts the model to f_λ in place, once per filter | fixed 2026-11-14 | `88d648b` | — |
 | G4 | CRETA's grid passes the 3-D WCS to `aperture_photometry` | fixed 2026-11-15; the unused copy `sliceGridExtractionPhotometry` is left | `5c7085a`, `56b4c75` | unused copy: M7 (dead code) |
 | G5 | CRETA with `parameter_file=False` stops with a `NameError` | fixed 2026-11-15 (the path is removed and raises a `ValueError`) | `8177bb6` | — |
@@ -278,8 +278,8 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | G35 | `make_map` and `make_profcube` use the cube's own header for their outputs, and `make_map` changes it | fixed 2026-12-16 | `0b7f445` | — |
 | G36 | `make_map` cannot map a parameter cube loaded without its data cube | fixed 2026-12-16 | `0b7f445` | — |
 | G37 | `make_profcube` stops on every data cube | fixed 2026-12-16 | `0b7f445` | — |
-| G38 | `make_profcube` uses spaxel (0, 0)'s spectrum and continuum profiles for every spaxel | open; logged 2026-12-15 | — | next |
-| G39 | `make_profcube`'s `'Feat'` option stops with a `NameError` (the same bug as G2) | open; logged 2026-12-15 | — | next |
+| G38 | `make_profcube` uses spaxel (0, 0)'s spectrum and continuum profiles for every spaxel | fixed 2026-12-16 | `ac8122d` | — |
+| G39 | `make_profcube`'s `'Feat'` option stops with a `NameError` (the same bug as G2) | fixed 2026-12-16 | `887c88a` | — |
 | G40 | An optical depth set to exactly 0 after a fit takes the ice, HAC, CO₂ and CO absorption off its component, so the stored model differs from the fitted one | fixed 2026-12-16 | `f2229c5` | — |
 
 ### M2 bug list
@@ -340,7 +340,7 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
 - **G2: the `'Feat'` branch of `make_profcube` cannot run** (`cafe_helper.py:1171–1181`).
   - It uses an undefined `param`, adds a string to a list (`prof_pars+'_Wave'`), and creates a `ValueError` without raising it.
   - No caller asks for a `'Feat'` profile: `save_products` asks only for `'Comp'` and `'Comp_0'`, and so do my pre-sync scripts. So it doesn't break the normal workflow.
-  - Stays for the dead-code clean-up (my decision, 2026-11-14).
+  - *(Deferred 2026-11-14 as dead code; fixed on `dev` 2026-12-16 with G39, commit `887c88a`. No PR to GOALS.)*
 - **G3: `synphot` with `DoFilter = True` converts the model to f_λ in place, once per filter** (`cafe_lib.py:295`, `flux *= 2.998e14 / wave**2`, inside the loop over filters).
   - Each filter after the first gets the conversion again. The caller's model array (`fluxMod`) is also changed.
   - Failing case: `tests/M3/test_G3_synphot_dofilter.py`, synthetic flat f_ν = 1 Jy model and three box filters. Result: 1.0116, 6.7×10¹⁰ and 1.9×10²⁰, instead of the formula's 1.0116, 1.0324 and 1.0566. Each filter on its own is right. The input array ends between 3.7×10²⁸ and 2.7×10⁴³.
@@ -525,6 +525,14 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
   - Fix of G34–G37 (2026-12-16): `make_map` gives a unit to every parameter (K for the temperatures, none for the dimensionless ones); maps and component cubes get a copy of the parameter cube's header without its third axis (`sky_header`), and maps the extension name `IMAGE`; the cube generator takes the data cube's attributes only where it uses them; `cubemod` has `phot_dict`, `None`.
   - Test of G34–G37, no fit (Mac): `maps_test.py` on the composite's parameter cube: all 18 maps run, `COO_TMP`, `WRM_TMP`, `HOT_TMP`, `HOT_FLX` and `PAH_TAU` included, with the parameter cube's values (within 2×10⁻⁸), their units, two axes and the cube's sky coordinates, and the loaded cube's `BUNIT` unchanged; `make_map('VGRAD')` runs from the parameter cube alone. `g37_check.py`: `make_profcube` runs on the benchmark cube. `spectrum_test.py`: R2's continuum cube is identical to before, without photometry, with three photometric points and with the PHOTOMETRY setting, apart from the header's third axis.
   - *(G34–G37 fixed on `dev` 2026-12-16, commit `0b7f445`. No PR to GOALS.)*
+  - Fix of G38 (my decision, 2026-12-16): the profiles are built once, on every channel where a fitted spaxel has data, and each spaxel gets its own reference fluxes from its own spectrum (`reference_fluxes`, the lines of `make_cont_profs` moved into a function).
+  - Fix of G39 (2026-12-16): the option takes VGRAD and the feature's own parameters, so the profile is shifted as in the fit; a spaxel fitted without the feature stays NaN. `make_profcube` stops with a `ValueError` that names the feature when it is not in the parameter cube (`a2d3a53`).
+  - Test of G38 and G39, no fit (Mac, `tests/M7/fixes/item2/`), component cubes of the continuum, HOT (observed and intrinsic), the PAHs, the lines, [Ne II] narrow, [O IV] broad and the 11.24 µm PAH, against each spaxel's own model, built from its own profiles:
+    - the benchmark cube: within 9×10⁻⁶ in the 25 spaxels; R2's products are identical (33 of 33 arrays);
+    - the composite (513 spaxels): the single features within 0.9% of their peak; the total within 1% in 473 spaxels, and off by more than 1% in 40, 14 of them by more than 10%, at worst 380 times too bright in (22, 20). In 37 of the 40, a component's reference wavelength lies in a gap of the spaxel's spectrum, where the fit normalises it otherwise (G41). In the other three, (12, 7), (16, 23) and (24, 10), the total differs by 3–6% in a few channels, with the same χ²;
+    - a misspelt feature name stops before any profile is built (`name_check.py`).
+  - Cost: 1,847 s of CPU for the composite's 8 component cubes, since the model is computed once per component and spaxel.
+  - *(G38 and G39 fixed on `dev` 2026-12-16, commits `ac8122d`, `887c88a` and `a2d3a53`. No PR to GOALS.)*
 - **G40: an optical depth set to exactly 0 after a fit takes the absorption features off its component** (logged 2026-12-15; found by the composite fit with `dafa247`).
   - `check_fit_pars` sets a continuum parameter that ends within 10⁻⁵ of its lower limit to that limit. `get_model_fluxes` dims a component by its optical depth plus that of the absorption features (water ice, HAC, CO₂, CO, silicates and the Gaussian opacities) only when its `_TAU` is above 0 (`cafe_lib.py:732–1002`), so an optical depth moved from, e.g., 4×10⁻⁶ to 0 also removes the absorption features from that component. The stored parameters then no longer give the model the fitter reached, and a child spaxel starts from them.
   - Same in GOALS `master` (`ca10c84`, `cafe_lib.py:715–979` and `:1995`).
@@ -2364,6 +2372,18 @@ cd fixes/onion_tau && ~/miniforge3/envs/cafe-dev/bin/python -I onion_compare.py 
   - 13 maps are right: the fluxes of [Ne II] 12.81, [Ne V] 14.32, [O IV] 25.89, H₂ S(1) 17.03 and Br α 4.05 µm (narrow, and broad where fitted) and of the 6.2123 and 11.242 µm PAH components, the FWHM of [Ne II] (narrow, fixed at the instrumental resolution) and [O IV] (broad), and VGRAD. Values within 2×10⁻⁸; units W/m², µm (rest frame) and km/s; NaN in every spaxel without a fit; sky coordinates equal to the cube's.
   - `COO_TMP`, `WRM_TMP`, `HOT_TMP`, `HOT_FLX`, `PAH_TAU` and `make_profcube` fail: G34–G39.
   - The mapped fluxes are corrected for the PAH component's extinction, since they come from the fitted peaks. Observed over mapped: 0.46 (PAH 11.2) to 0.77 ([O IV]) in the central spaxel. Where `PAH_TAU` is high, the correction dominates the map: in (3, 17), with `PAH_TAU` at its upper limit of 20, the mapped H₂ S(1) flux is 6,700 times the observed one.
+- **Observed fluxes, PAH complexes and the parameter cube's header (2026-12-16, my request), commits `e0bff0e`, `32777e9` and `1440cf0`, no fit.** Mac, `tests/M7/fixes/item2/`, on the composite's parameter cube, against a version that rebuilds each spaxel's model on its own channels (not adopted, my decision: more code for differences of about 1%).
+  - Fluxes corrected for extinction: identical. Observed lines: within 0.3%. Single PAHs: within 1%, except in one spaxel each (1.7% for 6.21 µm, 2.0% for 11.24 µm).
+  - Complexes: the 3.3, 6.2, 11.3, 12.6 and 17 µm ones within 0.7%; the 7.7 µm one differs by more than 1% in 20 of 219 spaxels, up to 25% in (22, 20), where 7.42 µm lies in a gap of the spectrum. There the other version, like the PAH table, interpolates the extinction across the gap, up to 62% too high in the four worst spaxels, where the map is within 0.3% of a fine grid.
+  - A complex is NaN where only part of its PAHs were fitted: 59 of 278 spaxels at 7.7 µm, 24 of 475 at 17 µm, 5 of 178 at 6.2 µm, 1 of 274 at 11.3 µm and 1 of 455 at 12.6 µm.
+  - From the parameter cube alone (`cases.py`), every map runs, and a missing inparfile or optfile and an unknown name stop with clear errors; the map of a line that no spaxel was fitted with is NaN everywhere.
+  - Time: one observed map of the composite, [Ne II], 56–67 s (44–47 s of CPU).
+  - The parameter cube's header: every array of the benchmark's and R2's products is identical, and only the header's third-axis keywords go (no-fit hook).
+- **The narrow [Ne V] 14.32 and [O IV] 25.89 µm at 0 in the composite's north-west (2026-12-16, my request), no fit.** Mac, `tests/M7/maps/nw_lines/nw_lines.py`, on the composite fit (z = 0.0163, `inpars_jwst_nirspec-miri_SB_and_AGN.ini`), in spaxels (17, 18), (16, 19) and (18, 19), where VGRAD is +115, +104 and +135 km/s.
+  - The observed lines, fitted with one Gaussian, lie at −91, −95 and −90 km/s ([Ne V]) and −70, −76 and −54 km/s ([O IV]), with errors of 8–20 km/s: 180–225 km/s bluer than VGRAD. [Ne II] 12.81 µm and H₂ S(1) lie within 9 km/s of VGRAD.
+  - Their FWHM is 260–340 km/s. The narrow component is fixed at VGRAD with the instrumental width (135 and 202 km/s) and ends at 0; the broad one takes the line, at its smallest width (385 and 578 km/s) in all but two cases: 399 km/s for [Ne V] in (17, 18), and in (18, 19) a [Ne V] that ends 3,510 km/s wide at its blue limit and fits the continuum.
+  - In (17, 18) and (16, 19) both lines also have a blue wing, to about −1,500 ([Ne V]) and −1,200 km/s ([O IV]), which no component fits.
+  - Where VGRAD is above 90 km/s, the narrow [Ne V] is 0 in 55 of 75 fitted spaxels and [O IV] in 23 of 77; where it is below −50 km/s, in 1 of 124 and 0 of 127.
 - **`PAH_TAU` at its upper limit (2026-12-15, my request), code `dafa247`.** The composite fit's 513 spaxels (z = 0.0163, `inpars_jwst_nirspec-miri_SB_and_AGN.ini`, `default_opt.cafe`, no photometry), counted on the Mac (`tests/M7/fixes/pah_tau/pah_tau_counts.py`), and 5 of them refitted on starlight from the same parents with the limit at 20 and at 5 (about 22–40 free parameters).
   - `PAH_TAU` ends above 5 in 113 spaxels (112 outer, one at 0.6″), 99 of them with only ch3 and ch4, of the 198 such spaxels; above 10 in 31, all with only ch3 and ch4, 3.0–4.9″ from the nucleus; at 20 in 2, (2, 16) and (3, 17).
   - Refits of (2, 16), (3, 17), (3, 18), (28, 17) and (28, 16), which had ended at 14.0–20. The limit of 20 reproduces the composite fit. With the limit at 5, `PAH_TAU` ends at 4.96–5.00 in all five; χ² changes by −1.2%, +6.3%, +8.4%, −0.2% and 0.0%, and (28, 17) and (28, 16) are no longer accepted. (2, 16)'s parent, (3, 17), had itself ended at 20; from it, the limit-5 fit of (2, 16) did not converge, so its result here starts from (3, 17)'s limit-5 fit.
@@ -2454,6 +2474,10 @@ cd tests/M7/fixes/g40 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH
 cd tests/M7/fixes/g40 && python3 compare_refits.py refits ../../composite/final_fit/cube_run.json refits ../../composite/final_fit/ch3field_no_ch4only_cube/ch3field_no_ch4only_cube_parcube.fits > compare_refits.txt   # G40: the 33 refits against the composite's fits (with `cube` and two cube_run.json: two fits of a cube)
 cd tests/M7/fixes/g34_g39 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout> ~/miniforge3/envs/cafe-dev/bin/python -W ignore g37_check.py <checkout> <fitted cube> <parcube> <inpars file>   # G37 and G35: a component cube and its header
 cd tests/M7/fixes/g34_g39 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout> ~/miniforge3/envs/cafe-dev/bin/python -W ignore spectrum_test.py <checkout> <label>   # R2's continuum cube; `compare <label> <label>` compares two
+cd tests/M7/fixes/item2 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout> ~/miniforge3/envs/cafe-dev/bin/python -W ignore make_maps.py <checkout> <parcube> <inpars file> <output folder> > make_maps.txt   # the flux maps of the composite and their times (compare_maps.py: against the other version's)
+cd tests/M7/fixes/item2 && <the same environment> make_profcube.py <checkout> <fitted cube> <parcube> <inpars file> <output file>   # G38 and G39: the component cubes (compare_profcubes.py, gap_reference.py: against each spaxel's own model)
+cd tests/M7/fixes/item2 && <the same environment> name_check.py <checkout> <fitted cube> <parcube> <z> <inpars file> > name_check.txt   # a feature's name in make_profcube; cases.py: the maps from a parameter cube alone
+cd tests/M7/maps/nw_lines && <the same environment> nw_lines.py <checkout> <fitted cube> <parcube> <inpars file> nw_lines.png 17,18 16,19 18,19   # [Ne V] and [O IV] in the north-west
 cd tests/M7/fixes/pah_tau && ~/miniforge3/envs/cafe-dev/bin/python -I pah_tau_counts.py ../../composite/final_fit 5 10 > pah_tau_counts.txt   # PAH_TAU's counts in the composite fit
 cd tests/M7/fixes/pah_tau && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout> ~/miniforge3/envs/cafe-dev/bin/python -W ignore compare_refits.py <checkout> ../../composite/final_fit > compare_refits.txt   # its refits
 ```

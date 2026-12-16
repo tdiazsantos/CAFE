@@ -26,7 +26,7 @@ The repo contains two packages:
 - `cafe_helper.py`
   - `CAFE_param_generator`: builds lmfit `Parameters` from the inpars/opt files and the spectrum, including the initial guesses for features.
   - `CAFE_prof_generator`: loads tables and builds the unscaled continuum profiles (`cont_profs`).
-  - `CAFE_cube_generator`: parameter cubes.
+  - `CAFE_cube_generator`: parameter cubes, maps and component cubes.
   - `parobj2parcube` / `parcube2parobj`: convert between a parameter object and a parameter cube.
 - `cafe_lib.py`
   - Model and fit machinery: `trim_overlapping`, `mask_spec`, `chisquare` (the objective), `get_model_fluxes` (model evaluation, about 630 lines), `get_feat_pars`, `synphot`, and `check_fit_pars` (the accept-or-refit decision).
@@ -213,7 +213,6 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
    6. `save_products` writes the outputs.
 4. **Outputs:** `<name>_parcube.fits`, the continuum cube, `_fitpars.ini`, `_cafefit.asdf`, `_fitfigure.png`, `_pahtable.ecsv` (only when a PAH was fitted) and `_linetable.ecsv`.
    - The continuum cube (`_contcube`) has 10 profile extensions: `fCON`, `fDSK`, `fHOT`, `fWRM` and `fCOO` (extinguished, from `CompFluxes`), and `fCON0` … `fCOO0` (intrinsic, from `CompFluxes_0`; `make_profcube`'s `'Comp_0'`). It is built on the fit's model grid, which includes the photometry when photometry is fitted. Its `WAVE` table is float32, so wavelengths closer than float32 can separate (e.g. in the sub-band overlaps) come out equal; the fit's grid is float64.
-   - `make_profcube`'s `'Feat'` branch cannot run: it uses an undefined `param`, and its last `ValueError` is never raised (G2).
    - `_cafefit.asdf` stores each parameter's stderr as `fitParsErr`, next to `fitPars`.
    - The fit figure's y-range includes the photometry.
      - Its residual panel uses the combined spectral and photometric arrays: it joins the photometric residuals to the spectral ones with a line, and its ±4σ range includes them.
@@ -259,7 +258,15 @@ Each fit reads two files, both with `cafe_io.read_inifile`.
         - if it is not a starting spaxel, takes its parent's values with `parcube2parobj`, and `make_parobj(parobj_update=…)` resets vary flags and limits around them; a starting spaxel starts from `init_parcube` when given, else from the inpars file with its lines and PAHs estimated from its own spectrum;
         - fits it with `cafe_grinder`, normalised by the spaxel's own median |flux|, with the error floor.
    5. Writes the parcube FITS and the `_fitpars.ini` of the first (brightest) spaxel.
-3. **Facts relevant to performance:**
+3. **Maps and component cubes**, from the parameter cube, loaded with `read_parcube_file`. Their header is the parameter cube's without a third axis, whose planes are parameters and not channels.
+   - **`make_map(parname, map_dir, inparfile, optfile, extinction_corrected)`** writes `<parcube's name>_<parname>_map.fits`. It needs no data cube.
+     - `parname` is any parameter of the cube, or a line's or PAH's name followed by `_Flux`, `_Sigma` or `_FWHM`.
+     - A flux is the observed one: the intrinsic flux times `extPAH` at the feature's central wavelength, as in the line and PAH tables. It needs the fit's inpars and opt files, with which `extPAH` is computed in each spaxel from its own parameters on a grid around the line (`pah_extinction`). With `extinction_corrected=True` the flux is the intrinsic one, needs neither file, and the file name gets `_corrected`. The header's `EXTCORR` says which.
+     - `<complex>_Flux`, with a complex's name in the PAH table (`cafe_io.mainpah_dict`, e.g. `PAH77_C_Flux`), is the sum of its PAHs' fluxes, NaN in a spaxel fitted with only part of them. Limitation: a PAH that no spaxel of the cube covers is not in the parameter cube, so the sum leaves it out everywhere, without a message.
+     - The PAH table interpolates `extPAH` across a gap of the spectrum, so its observed flux of a PAH centred in a gap (e.g. 7.42 µm) can be tens of per cent off the map's.
+   - **`make_profcube(inparfile, optfile, prof_names)`** (a method of `CAFE_cube_generator`) makes the cube of a component (`'Comp'` observed, `'Comp_0'` intrinsic) or of one line or PAH (`'Feat'`, by its name in the parameter cube, which must be there). It needs the data cube, since each spaxel's reference fluxes come from its own spectrum. The profiles are built once, on every channel where a fitted spaxel has data.
+     - Limitation: where a component's reference wavelength falls in a gap of a spaxel's spectrum, the fit normalised the component at a value interpolated across the gap, and its cube can be wrong there by tens of per cent, or far more in rare cases (G41).
+4. **Facts relevant to performance:**
    - Tables are read and profiles rebuilt for every spaxel. Only `flux0`, the observed flux around the reference wavelengths, really depends on the spaxel.
    - `make_profcube` calls `get_model_fluxes` once per profile and spaxel (10 profiles for the continuum cube).
    - The neighbour initialisation creates a dependency between spaxels: each spaxel waits for its parent, so the longest chain of parents sets the shortest time a cube's fit can take.

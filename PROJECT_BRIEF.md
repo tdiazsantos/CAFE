@@ -27,7 +27,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 
 - Logging instead of `print`.
 - Generic variable names elsewhere in CAFE and CRETA (naming rule, CLAUDE.md §9, 2026-11-15): rename them to names that identify what they hold. Includes the older names on lines M3 rewrote: `tab` in `read_phot`, `cmap` in `gridExtraction`, `aper` in `doPSFGridPhotometry`, `stitchSpectrum`'s `idx`, `ratio_list` and `spectrum`, and the parameters `r_in`, `width` of `getSubCubes` and `doBackgroundSubtraction`.
-- Removing dead and commented-out code. Includes G2 (`make_profcube`'s `'Feat'` branch) and `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4), CRETA's `write_single_fitscube.py` and `write_grid_fitscube.py` (imported by `creta.py` but never called; they read a column, `Flux_ap`, that CRETA's tables no longer have), `creta.customFITSReader` (only a commented-out line calls it), and `CAFE/tables/opacity/gauss_opacity.ecsv~`, an editor's backup of the Gaussian opacity table that git tracks and nothing reads.
+- Removing dead and commented-out code. Includes `sliceGridExtractionPhotometry` in `CRETA/cube_handler.py` (not called; it still passes the cube's 3-D WCS to `aperture_photometry`, G4), CRETA's `write_single_fitscube.py` and `write_grid_fitscube.py` (imported by `creta.py` but never called; they read a column, `Flux_ap`, that CRETA's tables no longer have), `creta.customFITSReader` (only a commented-out line calls it), and `CAFE/tables/opacity/gauss_opacity.ecsv~`, an editor's backup of the Gaussian opacity table that git tracks and nothing reads.
 - The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
 - The other items logged for the clean-up in this brief and in `HISTORY.md` (e.g. keywords the parameter file overrides, the README's keyword tables, the line table's row order, G13, G18).
 
@@ -364,6 +364,8 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 #### Fit products
 
 - 2026-12-16: **The observed flux of a PAH is its intrinsic flux times the PAH component's extinction at the PAH's central wavelength,** as for the lines: the PAH table's definition, also for a map's. The extinction changes across a PAH's width: integrated over the profile instead, the observed flux differs, for `PAH_TAU` below 5, by −4% to +4% (medians of the 6.2, 7.7, 11.3, 12.6 and 17 µm complexes in the composite fit; up to 18%), and at 17 µm, for higher `PAH_TAU`, by up to 2.8 times.
+- 2026-12-16 (`e0bff0e`, `32777e9`): **`make_map`'s flux maps are observed fluxes; `extinction_corrected=True` gives the intrinsic ones. The map of a PAH complex is NaN in a spaxel fitted with only part of its PAHs,** instead of a partial sum.
+- 2026-12-16: **The map and component-cube functions keep the simplest code that agrees with each spaxel's own model to about 1%,** not an exact rebuild of it: the details that differ change the maps by about 1%.
 - 2026-11-14 (D7): **The continuum cube's extension is `'fCON'`** (from `'fCon'`). Nothing in CAFE, CRETA or my scripts reads `'fCon'`, my notebooks read the upper-case names, and astropy stores EXTNAME in upper case and looks it up case-insensitively, so nothing changes on disk.
 
 #### Tests
