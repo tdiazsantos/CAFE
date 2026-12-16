@@ -62,6 +62,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 
 - Let the user change the dust attenuation, either through a file that modifies Draine's silicate cross sections (as `ohmc_scale.txt` does for OHMc) or by adding another grain model.
 - **The change applies consistently to both attenuation and emission** (2026-12-07, my decision), as OHMc's does now.
+- **Optical depths are not determined in spectra without the 9.7 µm silicate feature** (logged 2026-12-16). In the composite fit, `PAH_TAU` ends above 5 in 99 of the 198 spaxels with only ch3 and ch4, and in 14 of the other 315. The line and PAH fluxes corrected for extinction there are set by the optical depth's upper limit, not by the data: with the limit at 5 instead of 20, nearly all of them fall by 5 to 2,000 times, with χ² at most 8% higher, while the observed fluxes of the well-measured lines change by at most 4% (`HISTORY.md`, "Composite cubes").
 - Not planned yet.
 
 ### CRETA aperture-correction path (separate item, not a milestone)
@@ -107,6 +108,7 @@ No change yet (my decision). The composite grid (31 × 33 = 1,023 spaxels; 15 ba
 - S1c with several noise seeds (M4 stage 3, logged 2026-11-18), to tell a bias in COO_TMP, COO_TAU and WRM from the noise of one realisation.
 - Refit, with the G14 fix (`93a90dc`), my pre-sync fits that have a temperature on a G14 jump: 51 of 121 distinct fits, CLD_TMP at 6.351 K in 42 of the 91 with CLD free, mostly the CYGNUS fits (logged 2026-11-18).
 - The HOT–STB degeneracy, with near-IR photometry (logged 2026-11-19). A NIRSpec + MIRI spectrum already removes M4's MIRI-only valley (`HISTORY.md`, M5).
+- **The PAH table's grouping into complexes** (`cafe_io.pah_table`, logged 2026-12-16): the 16.45 µm PAH is a complex of its own (`PAH164`), outside the 17 µm one (`PAH170_C`: 17.04, 17.375 and 17.87 µm), and `PAH174` can never be filled, since `PAH170_C` comes first and takes the 17.375 µm PAH.
 - Spitzer IRS and MIRI LRS support.
 - Docs.
 - Idea, logged 2026-11-15 (not tested, by my decision): one free spectrum-to-photometry scale factor, with a prior of the instrument's calibration uncertainty (MRS 5.6%). It would remove the calibration offset that a spectral error floor leaves in everything the spectrum pins down. It goes together with a floor: on its own, in the synthetic test, it stayed at its prior (s = 1.007 ± 0.044, truth 1.05).
@@ -360,6 +362,7 @@ Grouped by topic. Each decision is in its current form, with its reason and what
 
 #### Fit products
 
+- 2026-12-16: **The observed flux of a PAH is its intrinsic flux times the PAH component's extinction at the PAH's central wavelength,** as for the lines: the PAH table's definition, also for a map's. The extinction changes across a PAH's width: integrated over the profile instead, the observed flux differs, for `PAH_TAU` below 5, by −4% to +4% (medians of the 6.2, 7.7, 11.3, 12.6 and 17 µm complexes in the composite fit; up to 18%), and at 17 µm, for higher `PAH_TAU`, by up to 2.8 times.
 - 2026-11-14 (D7): **The continuum cube's extension is `'fCON'`** (from `'fCon'`). Nothing in CAFE, CRETA or my scripts reads `'fCon'`, my notebooks read the upper-case names, and astropy stores EXTNAME in upper case and looks it up case-insensitively, so nothing changes on disk.
 
 #### Tests
