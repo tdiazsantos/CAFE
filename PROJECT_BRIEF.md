@@ -36,6 +36,7 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - Test cube fits with `inpars_jwst_nirspec-miri_SB_and_AGN.ini` on a grid of NGC 7469 that reaches the starburst ring.
 - The grid (2026-12-10, my decision): 0.3″ spaxels centred on the nucleus, the smallest grid that holds every spaxel any of ch3's three bands covers wholly (31 × 33 spaxels). In this test only, the script empties the spaxels with only ch4 before `fit_cube`, so they are skipped like spaxels without data; nothing in CAFE or CRETA changes for it. Extraction and fit after the commits of the stitching and parameter-cube changes (`HISTORY.md`, "Composite cubes").
 - Rerun 2026-12-14 with the current code (`766e3cd`; starlight, 8 processes): no fit failed, 4.27 h; the last attempt was accepted in 112 of the 113 spaxels within 1.8″ and in 137 of the 400 outer ones, where 200 last attempts converged without error bars; 18 fits are out of dust order, all outer (`HISTORY.md`, "Composite cubes").
+- **Next step** (logged 2026-12-16, not started): `make_map` also makes the uncertainty map and the S/N map of every quantity it maps.
 
 ### The Onion option (separate item, to plan after M7 part 1; added 2026-12-09)
 
