@@ -938,6 +938,11 @@ class CAFE_prof_generator:
             if waveMod[i+1] - waveMod[i] < 1e-14: close_wave_sampling.append(i)
         waveMod = np.delete(waveMod, close_wave_sampling)
 
+        # A reference wavelength in a gap of the grid is added to it, since the component's profile is normalised there
+        for reference_wave in self.inopts['REFERENCE WAVELENGTHS'].values():
+            if waveMod[0] < reference_wave < waveMod[-1] and np.abs(waveMod/reference_wave - 1.).min() > 0.001:
+                waveMod = np.sort(np.append(waveMod, reference_wave))
+
         self.waveMod = waveMod
 
 
