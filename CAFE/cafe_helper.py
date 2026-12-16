@@ -1256,6 +1256,11 @@ class CAFE_cube_generator:
         if hasattr(self, 'parcube') is False:
             raise AttributeError('The CAFE object does not have a parameter cube (parcube) yet. The spectrum has not been fitted or a preexisting parameter cube has not been loaded. Please use cafe.read_parcube_file() to load it from disk or use cafe.fit_spec() to fit a spectrum.')
 
+        parnames = self.parcube['PARNAME'].data['parname']
+        for prof_type, prof_label in prof_names.values():
+            if prof_type == 'Feat' and not any(prof_label in parname for parname in parnames):
+                raise ValueError(f"The feature {prof_label} is not in the parameter cube. Use s.parcube['PARNAME'].data['parname'] to list the available parameters")
+
         # The profiles are built once, on every channel where some fitted spaxel has data; the reference fluxes are each spaxel's own
         is_fitted = np.isfinite(self.parcube['VALUE'].data).any(axis=0)
         spaxel_waves = [mask_spec(self.cube, i, j)[0] for j, i in np.argwhere(is_fitted)]
