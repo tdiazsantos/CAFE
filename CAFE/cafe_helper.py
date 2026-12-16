@@ -672,15 +672,13 @@ class CAFE_param_generator:
                                 params['g_'+name+complab[j]+'_Wave'].value = parobj_update['g_'+name+complab[j]+'_Wave'].value
                     
                     ### Do widths (gammas) ###
+                    # The narrow component's starting width is the resolution (gamma). Its minimum is 1/1.05 of it, and the broad component's is twice it
+                    narrow_gamma = init_parobj['g_'+name+'N_Gamma'].value if init_parobj != False else gauss[1][i]
+                    minG = 2.*narrow_gamma if j == 1 else narrow_gamma/(1.+0.05)
                     if inpars['EPSGAMMA_LIN_'+complab[j]] > 0:
                         maxG = np.max([gauss[1][i]*(1.+0.05), inpars['EPSGAMMA_LIN_'+complab[j]]/2.998e5]) # EPSGAMMA_LIN in [km/s]
-                        if init_parobj != False:
-                            minG = init_parobj['g_'+name+complab[j]+'_Gamma'].value/(1.+0.05)
-                        else:
-                            minG = gauss[1][i]/(1.+0.05) # Minimum allowed is set to 1/1.05 the resolution (gamma)
                     else:
                         maxG = np.inf
-                        minG = gauss[1][i]/(1.+0.05) # Minimum allowed is set to 1/1.05 the resolution (gamma)
 
                     params.add('g_'+name+complab[j]+'_Gamma', value=gauss[1][i]*(2*j+1), vary=inpars['FITGAMMA_LIN_'+complab[j]], min=minG, max=maxG) # The i'th component is initialized to have a width 2*j+1 * instrumental FWHM
                     if parobj_update:
