@@ -26,6 +26,33 @@ from CAFE.component_model import (
 
 # import ipdb
 
+# The PAH complexes, with the range of wavelengths [um] of their PAHs
+mainpah_dict = {
+    "PAH33": {"range": [3.25, 3.32]},
+    "ali34": {"range": [3.35, 3.44]},
+    "ali345": {"range": [3.45, 3.5]},
+    "PAH62": {"range": [6.2, 6.3]},
+    "PAH77_C": {"range": [7.3, 7.9]},
+    "PAH83": {"range": [8.3, 8.4]},
+    "PAH86": {"range": [8.6, 8.7]},
+    "PAH113_C": {"range": [11.2, 11.4]},
+    "PAH120": {"range": [11.9, 12.1]},
+    "PAH126_C": {"range": [12.6, 12.7]},
+    "PAH136": {"range": [13.4, 13.6]},
+    "PAH142": {"range": [14.1, 14.2]},
+    "PAH164": {"range": [16.4, 16.5]},
+    "PAH170_C": {"range": [16.4, 17.9]},
+    "PAH174": {"range": [17.35, 17.45]},
+}
+
+
+def pah_complex_name(pah_lam):
+    """The first PAH complex in mainpah_dict whose range holds a PAH's wavelength [um], or None"""
+    for mainpah_key, mainpah in mainpah_dict.items():
+        if mainpah["range"][0] <= pah_lam < mainpah["range"][1]:
+            return mainpah_key
+    return None
+
 
 class cafe_io:
 
@@ -569,40 +596,10 @@ class cafe_io:
         # ===========================
         # Calculation for PAH complex
         # ===========================
-        # Define main PAH band dictionary
-        mainpah_dict = {
-            "PAH33": {"range": [3.25, 3.32]},
-            "ali34": {"range": [3.35, 3.44]},
-            "ali345": {"range": [3.45, 3.5]},
-            "PAH62": {"range": [6.2, 6.3]},
-            "PAH77_C": {"range": [7.3, 7.9]},
-            "PAH83": {"range": [8.3, 8.4]},
-            "PAH86": {"range": [8.6, 8.7]},
-            "PAH113_C": {"range": [11.2, 11.4]},
-            "PAH120": {"range": [11.9, 12.1]},
-            "PAH126_C": {"range": [12.6, 12.7]},
-            "PAH136": {"range": [13.4, 13.6]},
-            "PAH142": {"range": [14.1, 14.2]},
-            "PAH164": {"range": [16.4, 16.5]},
-            "PAH170_C": {"range": [16.4, 17.9]},
-            "PAH174": {"range": [17.35, 17.45]},
-        }
-
         # Generate PAH complex table
-        pah_complex_list = []
-        for pah_lam in all_pah_df.pah_lam:
-            match = False
-            for mainpah_key in mainpah_dict.keys():
-                if (pah_lam >= mainpah_dict[mainpah_key]["range"][0]) & (
-                    pah_lam < mainpah_dict[mainpah_key]["range"][1]
-                ):
-                    pah_complex_list.append(mainpah_key)
-                    match = True
-                    break
-            if match is False:
-                pah_complex_list.append(None)
-
-        all_pah_df["pah_complex"] = pah_complex_list
+        all_pah_df["pah_complex"] = [
+            pah_complex_name(pah_lam) for pah_lam in all_pah_df.pah_lam
+        ]
 
         # Flux and flux uncertainty
         pah_complex_strength = all_pah_df.groupby("pah_complex")[

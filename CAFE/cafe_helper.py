@@ -1334,6 +1334,14 @@ class CAFE_cube_generator:
         if hasattr(self, 'parcube') is False:
             raise AttributeError('The spectrum is not fitted yet. Missing fitted result - parcube.')
 
+        # The flux of a PAH complex is the sum of its PAHs', NaN in a spaxel fitted with only part of them
+        pah_names = [name[:-5] for name in self.parcube['PARNAME'].data['parname'] if name[0] == 'd' and name[-5:] == '_Wave'
+                     and f"{pah_complex_name(float(name.split('_')[2])/1e4)}_Flux" == parname]
+        if pah_names:
+            parmaps = [self.make_map(pah_name+'_Flux', inparfile, optfile, extinction_corrected) for pah_name in pah_names]
+            parmaps[0]['IMAGE'].data = sum(parmap['IMAGE'].data for parmap in parmaps)
+            return parmaps[0]
+
         try:
             ind = self.parcube['PARNAME'].data['parname'].tolist().index(parname) # find the index (parameter) that matches the parname in the z dimension of the cube
         except:

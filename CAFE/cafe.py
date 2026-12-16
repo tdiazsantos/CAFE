@@ -582,7 +582,8 @@ class cubemod:
         """
         Make a map from the parameter cube and save it to map_dir
 
-        parname [str]: a parameter's name, or a line's or PAH's name followed by '_Flux', '_Sigma' or '_FWHM' (e.g. 'g_NeII_128136N_Flux')
+        parname [str]: a parameter's name, or a line's or PAH's name followed by '_Flux', '_Sigma' or '_FWHM' (e.g. 'g_NeII_128136N_Flux'),
+            or a PAH complex's name in the PAH table followed by '_Flux' (e.g. 'PAH77_C_Flux')
         inparfile, optfile [str]: the fit's files, needed for the map of an observed flux
         extinction_corrected [bool]: whether a flux is corrected for the PAH component's extinction, which dims the lines and
             the PAHs, or observed (default: False)
