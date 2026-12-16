@@ -829,6 +829,19 @@ class CAFE_param_generator:
 
 
 
+def reference_fluxes(wave, flux, wave0):
+    """The flux of a spectrum at each continuum component's reference wavelength in wave0"""
+    # The median |flux| of the n_flux0_channels channels around each reference wavelength (half below it, half at or above
+    # it), or of the first or the last n_flux0_channels where it lies near or beyond an edge of the data, so that the noise
+    # of one channel does not set the scale of the component's _FLX, and channels below 0 do not make it <= 0
+    n_flux0_channels = 20
+    flux0 = {}
+    for comp_name in ['CIR', 'CLD', 'COO', 'WRM', 'HOT', 'STR', 'STB', 'DSK', 'PAH']:
+        first_channel = min(max(np.searchsorted(wave, wave0[comp_name]) - n_flux0_channels // 2, 0), wave.size - n_flux0_channels)
+        flux0[comp_name] = np.median(np.abs(flux[first_channel:first_channel + n_flux0_channels]))
+    return flux0
+
+
 class CAFE_prof_generator:
     """
     Class for loading all the needed profiles in CAFE.
@@ -1108,14 +1121,7 @@ class CAFE_prof_generator:
             
         # flux0
         # -----
-        # The median |flux| of the n_flux0_channels channels around each reference wavelength (half below it, half at or above
-        # it), or of the first or the last n_flux0_channels where it lies near or beyond an edge of the data, so that the noise
-        # of one channel does not set the scale of the component's _FLX, and channels below 0 do not make it <= 0
-        n_flux0_channels = 20
-        flux0 = {}
-        for comp_name in ['CIR', 'CLD', 'COO', 'WRM', 'HOT', 'STR', 'STB', 'DSK', 'PAH']:
-            first_channel = min(max(np.searchsorted(wave, wave0[comp_name]) - n_flux0_channels // 2, 0), wave.size - n_flux0_channels)
-            flux0[comp_name] = np.median(np.abs(flux[first_channel:first_channel + n_flux0_channels]))
+        flux0 = reference_fluxes(wave, flux, wave0)
         
         # =================
         # Grain emissivity
@@ -1248,9 +1254,12 @@ class CAFE_cube_generator:
         if hasattr(self, 'parcube') is False:
             raise AttributeError('The CAFE object does not have a parameter cube (parcube) yet. The spectrum has not been fitted or a preexisting parameter cube has not been loaded. Please use cafe.read_parcube_file() to load it from disk or use cafe.fit_spec() to fit a spectrum.')
 
-        self.wave, self.flux, self.flux_unc, self.bandname, self.mask = mask_spec(self.cube)
-        self.weight = 1./self.flux_unc**2
-        self.spec = Spectrum(spectral_axis=self.wave*u.micron, flux=self.flux*u.Jy, uncertainty=StdDevUncertainty(self.flux_unc), redshift=self.cube.z)
+        # The profiles are built once, on every channel where some fitted spaxel has data; the reference fluxes are each spaxel's own
+        is_fitted = np.isfinite(self.parcube['VALUE'].data).any(axis=0)
+        spaxel_waves = [mask_spec(self.cube, i, j)[0] for j, i in np.argwhere(is_fitted)]
+        self.wave = np.unique(np.concatenate(spaxel_waves))
+        placeholder_flux = np.ones(self.wave.size)
+        self.spec = Spectrum(spectral_axis=self.wave*u.micron, flux=placeholder_flux*u.Jy, uncertainty=StdDevUncertainty(placeholder_flux), redshift=self.cube.z)
 
         prof_gen = CAFE_prof_generator(self.spec, inparfile, optfile, self.cube.phot_dict, cafe_path=self.cafe_dir)
         self.cont_profs = prof_gen.make_cont_profs()
@@ -1267,6 +1276,9 @@ class CAFE_cube_generator:
 
             for i in range(self.cube.nx):
                 for j in range(self.cube.ny):
+                    if not is_fitted[j, i]: continue
+                    spaxel_wave, spaxel_flux = mask_spec(self.cube, i, j)[:2]
+                    self.cont_profs['flux0'] = reference_fluxes(spaxel_wave, spaxel_flux, self.cont_profs['wave0'])
                     params = parcube2parobj(self.parcube, x=i, y=j)
                     CompFluxes, CompFluxes_0, extComps, e0, tau0, vgrad = get_model_fluxes(params, self.wave, self.cont_profs, comps=True)
                     if prof_pars[0] == 'Comp':
