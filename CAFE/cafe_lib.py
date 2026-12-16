@@ -729,16 +729,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
 
     ### COO component flux
     if p["COO_FLX"] > 0:
-        if p["COO_TAU"] > 0:
-            tauScrCOO = (1.0 - p["COO_MIX"]) * (p["COO_TAU"] * kTot + tauFeats)
-            tauMixCOO = p["COO_MIX"] * (p["COO_TAU"] * kTot + tauFeats)
-            extScrCOO = np.exp(-tauScrCOO)
-            extMixCOO = np.ones(waveMod.size)
-            idx = tauMixCOO > 0
-            extMixCOO[idx] = (1.0 - np.exp(-tauMixCOO[idx])) / tauMixCOO[idx]
-            extCOO = (1.0 - p["COO_COV"]) + p["COO_COV"] * extScrCOO * extMixCOO
-        else:
-            extCOO = np.ones(waveMod.size)
+        tauScrCOO = (1.0 - p["COO_MIX"]) * (p["COO_TAU"] * kTot + tauFeats)
+        tauMixCOO = p["COO_MIX"] * (p["COO_TAU"] * kTot + tauFeats)
+        extScrCOO = np.exp(-tauScrCOO)
+        extMixCOO = np.ones(waveMod.size)
+        idx = tauMixCOO > 0
+        extMixCOO[idx] = -np.expm1(-tauMixCOO[idx]) / tauMixCOO[idx]
+        extCOO = (1.0 - p["COO_COV"]) + p["COO_COV"] * extScrCOO * extMixCOO
 
         # Again skipping if size(E_COO) = 0 condition
         jCOO_0 = dust_emissivity(
@@ -772,16 +769,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
 
     ### WRM component flux
     if p["WRM_FLX"] > 0:
-        if p["WRM_TAU"] > 0:
-            tauScrWRM = (1.0 - p["WRM_MIX"]) * (p["WRM_TAU"] * kTot + tauFeats)
-            tauMixWRM = p["WRM_MIX"] * (p["WRM_TAU"] * kTot + tauFeats)
-            extScrWRM = np.exp(-tauScrWRM)
-            extMixWRM = np.ones(waveMod.size)
-            idx = tauMixWRM > 0
-            extMixWRM[idx] = (1.0 - np.exp(-tauMixWRM[idx])) / tauMixWRM[idx]
-            extWRM = (1.0 - p["WRM_COV"]) + p["WRM_COV"] * extScrWRM * extMixWRM
-        else:
-            extWRM = np.ones(waveMod.size)
+        tauScrWRM = (1.0 - p["WRM_MIX"]) * (p["WRM_TAU"] * kTot + tauFeats)
+        tauMixWRM = p["WRM_MIX"] * (p["WRM_TAU"] * kTot + tauFeats)
+        extScrWRM = np.exp(-tauScrWRM)
+        extMixWRM = np.ones(waveMod.size)
+        idx = tauMixWRM > 0
+        extMixWRM[idx] = -np.expm1(-tauMixWRM[idx]) / tauMixWRM[idx]
+        extWRM = (1.0 - p["WRM_COV"]) + p["WRM_COV"] * extScrWRM * extMixWRM
 
         # Skipping the size 0 condition again
         jWRM_0 = dust_emissivity(
@@ -815,16 +809,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
 
     ### HOT component flux
     if p["HOT_FLX"] > 0:
-        if p["HOT_TAU"] > 0:
-            tauScrHOT = (1.0 - p["HOT_MIX"]) * (p["HOT_TAU"] * kTot + tauFeats)
-            tauMixHOT = p["HOT_MIX"] * (p["HOT_TAU"] * kTot + tauFeats)
-            extScrHOT = np.exp(-tauScrHOT)
-            extMixHOT = np.ones(waveMod.size)
-            idx = tauMixHOT > 0
-            extMixHOT[idx] = (1.0 - np.exp(-tauMixHOT[idx])) / tauMixHOT[idx]
-            extHOT = (1.0 - p["HOT_COV"]) + p["HOT_COV"] * extScrHOT * extMixHOT
-        else:
-            extHOT = np.ones(waveMod.size)
+        tauScrHOT = (1.0 - p["HOT_MIX"]) * (p["HOT_TAU"] * kTot + tauFeats)
+        tauMixHOT = p["HOT_MIX"] * (p["HOT_TAU"] * kTot + tauFeats)
+        extScrHOT = np.exp(-tauScrHOT)
+        extMixHOT = np.ones(waveMod.size)
+        idx = tauMixHOT > 0
+        extMixHOT[idx] = -np.expm1(-tauMixHOT[idx]) / tauMixHOT[idx]
+        extHOT = (1.0 - p["HOT_COV"]) + p["HOT_COV"] * extScrHOT * extMixHOT
 
         # Skipping the size 0 condition again
         jHOT_0 = dust_emissivity(
@@ -858,19 +849,16 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
 
     ### PAH component flux
     if p["PAH_FLX"] > 0:
-        if p["PAH_TAU"] > 0:
-            # tau PAH being tied is dealt with using conditionals in the IDL
-            # version - lmfit should let us deal with it in the tie in the
-            # initial parameter definition
-            tauScrPAH = (1.0 - p["PAH_MIX"]) * (p["PAH_TAU"] * kTot + tauFeats)
-            tauMixPAH = p["PAH_MIX"] * (p["PAH_TAU"] * kTot + tauFeats)
-            extScrPAH = np.exp(-tauScrPAH)
-            extMixPAH = np.ones(waveMod.size)
-            idx = tauMixPAH > 0
-            extMixPAH[idx] = (1.0 - np.exp(-tauMixPAH[idx])) / tauMixPAH[idx]
-            extPAH = (1.0 - p["PAH_COV"]) + p["PAH_COV"] * extScrPAH * extMixPAH
-        else:
-            extPAH = np.ones(waveMod.size)
+        # tau PAH being tied is dealt with using conditionals in the IDL
+        # version - lmfit should let us deal with it in the tie in the
+        # initial parameter definition
+        tauScrPAH = (1.0 - p["PAH_MIX"]) * (p["PAH_TAU"] * kTot + tauFeats)
+        tauMixPAH = p["PAH_MIX"] * (p["PAH_TAU"] * kTot + tauFeats)
+        extScrPAH = np.exp(-tauScrPAH)
+        extMixPAH = np.ones(waveMod.size)
+        idx = tauMixPAH > 0
+        extMixPAH[idx] = -np.expm1(-tauMixPAH[idx]) / tauMixPAH[idx]
+        extPAH = (1.0 - p["PAH_COV"]) + p["PAH_COV"] * extScrPAH * extMixPAH
 
         if drude[0].size > 0:
             jPAH_0 = drude_prof(waveMod, [drude[0], drude[1], drude[2]])
@@ -901,16 +889,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
 
     ### STR component flux
     if p["STR_FLX"] > 0:
-        if p["STR_TAU"] > 0:
-            tauScrSTR = (1.0 - p["STR_MIX"]) * (p["STR_TAU"] * kTot + tauFeats)
-            tauMixSTR = p["STR_MIX"] * (p["STR_TAU"] * kTot + tauFeats)
-            extScrSTR = np.exp(-tauScrSTR)
-            extMixSTR = np.ones(waveMod.size)
-            idx = tauMixSTR > 0
-            extMixSTR[idx] = (1.0 - np.exp(-tauMixSTR[idx])) / tauMixSTR[idx]
-            extSTR = (1.0 - p["STR_COV"]) + p["STR_COV"] * extScrSTR * extMixSTR
-        else:
-            extSTR = np.ones(waveMod.size)
+        tauScrSTR = (1.0 - p["STR_MIX"]) * (p["STR_TAU"] * kTot + tauFeats)
+        tauMixSTR = p["STR_MIX"] * (p["STR_TAU"] * kTot + tauFeats)
+        extScrSTR = np.exp(-tauScrSTR)
+        extMixSTR = np.ones(waveMod.size)
+        idx = tauMixSTR > 0
+        extMixSTR[idx] = -np.expm1(-tauMixSTR[idx]) / tauMixSTR[idx]
+        extSTR = (1.0 - p["STR_COV"]) + p["STR_COV"] * extScrSTR * extMixSTR
 
         jSTR_0 = cont_profs["sourceSTR"]
 
@@ -935,16 +920,13 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
 
     ### STB component flux
     if p["STB_FLX"] > 0:
-        if p["STB_TAU"] > 0:
-            tauScrSTB = (1.0 - p["STB_MIX"]) * (p["STB_TAU"] * kTot + tauFeats)
-            tauMixSTB = p["STB_MIX"] * (p["STB_TAU"] * kTot + tauFeats)
-            extScrSTB = np.exp(-tauScrSTB)
-            extMixSTB = np.ones(waveMod.size)
-            idx = tauMixSTB > 0
-            extMixSTB[idx] = (1.0 - np.exp(-tauMixSTB[idx])) / tauMixSTB[idx]
-            extSTB = (1.0 - p["STB_COV"]) + p["STB_COV"] * extScrSTB * extMixSTB
-        else:
-            extSTB = np.ones(waveMod.size)
+        tauScrSTB = (1.0 - p["STB_MIX"]) * (p["STB_TAU"] * kTot + tauFeats)
+        tauMixSTB = p["STB_MIX"] * (p["STB_TAU"] * kTot + tauFeats)
+        extScrSTB = np.exp(-tauScrSTB)
+        extMixSTB = np.ones(waveMod.size)
+        idx = tauMixSTB > 0
+        extMixSTB[idx] = -np.expm1(-tauMixSTB[idx]) / tauMixSTB[idx]
+        extSTB = (1.0 - p["STB_COV"]) + p["STB_COV"] * extScrSTB * extMixSTB
 
         jSTB_0_100 = p["STB_100"] * cont_profs["source100Myr"]
         jSTB_0_010 = (
@@ -999,12 +981,9 @@ def get_model_fluxes(params, wave, cont_profs, comps=False, phot_dict=None, mode
     ### DSK component flux
     # Again don't think the tying conditionals are necessary now
     if p["DSK_FLX"] > 0:
-        if p["DSK_TAU"] > 0:
-            extDSK = (1.0 - p["DSK_COV"]) + p["DSK_COV"] * np.exp(
-                -p["DSK_TAU"] * kTotDsk - tauFeats
-            )
-        else:
-            extDSK = np.ones(waveMod.size)
+        extDSK = (1.0 - p["DSK_COV"]) + p["DSK_COV"] * np.exp(
+            -p["DSK_TAU"] * kTotDsk - tauFeats
+        )
 
         jDSK_0 = cont_profs["sourceDSK"]
 
@@ -2157,22 +2136,30 @@ def check_fit_pars(
                         # logFile.write(par + 'at initial value\n')
 
     ### Fix the parameters that no longer affect the model, or the fit returns no errors.
-    ### The model drops a component whose flux is 0 (fix all its other parameters) and
-    ### skips the extinction of a component whose optical depth is 0 (fix its MIX and
-    ### COV). Keep free a parameter that another parameter's expression uses. The onion
-    ### parameters are dealt with above
+    ### The model drops a component whose flux is 0 (fix all its other parameters), and a
+    ### component is not dimmed when its optical depth and the absorption features are all 0
+    ### (fix its MIX and COV). Keep free a parameter that another parameter's expression
+    ### uses. The onion parameters are dealt with above
+    no_absorption_features = all(
+        params[par].value == 0
+        for par in params
+        if (par.endswith("_TAU") and par[:4] + "FLX" not in params)
+        or (par[0] == "o" and par.endswith("_Peak"))
+    )
     for par in params:
         component_dropped = (
             par[:4] + "FLX" in params
             and par != par[:4] + "FLX"
             and params[par[:4] + "FLX"].value == 0
         )
-        extinction_skipped = (
-            par[4:] in ["MIX", "COV"] and params[par[:4] + "TAU"].value == 0
+        not_dimmed = (
+            par[4:] in ["MIX", "COV"]
+            and params[par[:4] + "TAU"].value == 0
+            and no_absorption_features
         )
         if (
             params[par].vary
-            and (component_dropped or extinction_skipped)
+            and (component_dropped or not_dimmed)
             and par not in ["HOT_WRM", "WRM_COO"]
         ):
             used_by_other_component = any(
