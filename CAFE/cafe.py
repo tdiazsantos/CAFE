@@ -578,7 +578,15 @@ class cubemod:
         return result.params
 
 
-    def make_map(self, parname, map_dir=''):
+    def make_map(self, parname, map_dir='', inparfile=None, optfile=None, extinction_corrected=False):
+        """
+        Make a map from the parameter cube and save it to map_dir
+
+        parname [str]: a parameter's name, or a line's or PAH's name followed by '_Flux', '_Sigma' or '_FWHM' (e.g. 'g_NeII_128136N_Flux')
+        inparfile, optfile [str]: the fit's files, needed for the map of an observed flux
+        extinction_corrected [bool]: whether a flux is corrected for the PAH component's extinction, which dims the lines and
+            the PAHs, or observed (default: False)
+        """
 
         if map_dir == '':
             if hasattr(self, 'outPath') is True:
@@ -589,10 +597,10 @@ class cubemod:
             self.map_dir = map_dir
             
         cube_gen = CAFE_cube_generator(self)
-        self.parmap = cube_gen.make_map(parname)
+        self.parmap = cube_gen.make_map(parname, inparfile, optfile, extinction_corrected)
         
         # Feature map
-        self.map_name = self.result_file_name+'_'+parname+'_map'
+        self.map_name = self.result_file_name+'_'+parname+('_corrected' if extinction_corrected else '')+'_map'
         print('Saving map to disk:',self.map_dir+self.map_name+'.fits')
         self.parmap.writeto(self.map_dir+self.map_name+'.fits', overwrite=True)
 

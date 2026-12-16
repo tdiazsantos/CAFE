@@ -1308,7 +1308,28 @@ class CAFE_cube_generator:
 
     
     
-    def make_map(self, parname):
+    def pah_extinction(self, wavemap, inparfile, optfile):
+        """The PAH component's extinction (observed over intrinsic flux) of each spaxel at its wavelength in wavemap [um]"""
+        if inparfile is None or optfile is None:
+            raise ValueError("The map of an observed flux needs the fit's inparfile and optfile. One corrected for extinction (extinction_corrected=True) does not")
+        if np.isnan(wavemap).all(): return wavemap # no spaxel was fitted with the feature
+        # The profiles are built once, around the map's wavelengths
+        wave_min, wave_max = np.nanmin(wavemap), np.nanmax(wavemap)
+        wave = np.linspace(0.99*wave_min, 1.01*wave_max, 100)
+        placeholder_flux = np.ones(wave.size)
+        spec = Spectrum(spectral_axis=wave*u.micron, flux=placeholder_flux*u.Jy, uncertainty=StdDevUncertainty(placeholder_flux))
+        cont_profs = CAFE_prof_generator(spec, inparfile, optfile, None, cafe_path=self.cafe_dir).make_cont_profs()
+
+        extinction = np.full(wavemap.shape, np.nan)
+        for y, x in np.argwhere(np.isfinite(wavemap)):
+            params = parcube2parobj(self.parcube, x=x, y=y)
+            extComps = get_model_fluxes(params, wave, cont_profs, comps=True)[2]
+            extinction[y, x] = np.interp(wavemap[y, x], cont_profs['waveMod'], extComps['extPAH'])
+
+        return extinction
+
+
+    def make_map(self, parname, inparfile=None, optfile=None, extinction_corrected=False):
 
         if hasattr(self, 'parcube') is False:
             raise AttributeError('The spectrum is not fitted yet. Missing fitted result - parcube.')
@@ -1333,6 +1354,7 @@ class CAFE_cube_generator:
                 fluxmap = np.pi / 2. * const.c.to(u.micron/u.s) * (self.parcube['VALUE'].data[ind+2]*u.Jy) * self.parcube['VALUE'].data[ind+1] / (self.parcube['VALUE'].data[ind]*u.micron)
             # Units of [W m^-2]
             parmap = fluxmap.to(u.Watt/u.m**2).value
+            if not extinction_corrected: parmap *= self.pah_extinction(self.parcube['VALUE'].data[ind], inparfile, optfile)
             parmap_unit = 'W/m2'
         elif 'Sigma' in parname:
             parmap = self.parcube['VALUE'].data[ind+1] * self.parcube['VALUE'].data[ind] / 2.35482
@@ -1350,6 +1372,7 @@ class CAFE_cube_generator:
         header = self.sky_header()
         hdu_map = fits.ImageHDU(parmap, name='IMAGE', header=header)
         hdu_map.header['BUNIT'] = parmap_unit
+        if 'Flux' in parname: hdu_map.header['EXTCORR'] = (extinction_corrected, 'Corrected for extinction (T) or observed (F)')
 
         parmap = fits.HDUList([hdu, hdu_map])
         #hdulist.writeto(self.parcube_dir+self.result_file_name+'_'+parname+'_map.fits', overwrite=True)
