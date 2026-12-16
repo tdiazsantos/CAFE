@@ -17,6 +17,11 @@ cafeio = cafe_io()
 
 #import ipdb
 
+# The opacity tables, in tables/opacity/, of the absorption features whose optical depth is fixed at 0 where the data do not cover them
+opacity_tables = {'ICE3': 'ice_opacity_idl_3um_upsampled.txt', 'ICE6': 'ice_opacity_idl_6um_upsampled.txt', 'HAC': 'hac_opacity_upsampled.txt',
+                  'CORV': 'corv_opacity_upsampled.txt', 'CO2': 'CO2_opacity_4um.ecsv'}
+
+
 class CAFE_param_generator:
 
     def __init__(self, spec, inparfile, optfile, cafe_path=None, bandname=None, phot_wave=None):
@@ -95,6 +100,15 @@ class CAFE_param_generator:
             if is_fixed and parname in ('HOT_WRM', 'WRM_COO'): params[parname].value = 1.0
         # The tied values follow the ratios' new values, for the starting model
         if onion_fixed: params.update_constraints()
+
+        # An absorption feature whose opacity profile stays below 1% of its peak at every channel has its optical depth fixed at 0
+        for feat_name, opacity_table in opacity_tables.items():
+            opacity_profile = load_opacity(np.concatenate((self.wave, np.linspace(1., 30., 30000))), self.tablePath + 'opacity/' + opacity_table)
+            if opacity_profile[:self.wave.size].max() < 0.01 * opacity_profile.max():
+                # The message is printed once per spectrum, when its own parameters are made from the inpars file
+                if not parobj_update and not get_all and (params[feat_name + '_TAU'].value != 0 or params[feat_name + '_TAU'].vary):
+                    print('The', feat_name, 'absorption is fixed, with its optical depth at 0: its opacity stays below 1% of its peak at every channel of the spectrum')
+                params[feat_name + '_TAU'].set(value=0., vary=False)
 
         # Make feature parameters object
         if inpars['MODULES & TABLES']['RESOLUTIONS'] != '':
@@ -1037,11 +1051,11 @@ class CAFE_prof_generator:
         scaleOHMc = np.genfromtxt(tablePath+'/opacity/ohmc_scale.txt', comments=';')
         if inopts['MODEL OPTIONS']['DRAINE_OR_OHMC'] != 'OHMc':
             scaleOHMc[:,1] = 1
-        kIce3 = load_opacity(waveMod, tablePath+'opacity/ice_opacity_idl_3um_upsampled.txt')
-        kIce6 = load_opacity(waveMod, tablePath+'opacity/ice_opacity_idl_6um_upsampled.txt')
-        kHac = load_opacity(waveMod, tablePath+'opacity/hac_opacity_upsampled.txt')
-        kCOrv = load_opacity(waveMod, tablePath+'opacity/corv_opacity_upsampled.txt')
-        kCO2 = load_opacity(waveMod, tablePath+'opacity/CO2_opacity_4um.ecsv')
+        kIce3 = load_opacity(waveMod, tablePath+'opacity/'+opacity_tables['ICE3'])
+        kIce6 = load_opacity(waveMod, tablePath+'opacity/'+opacity_tables['ICE6'])
+        kHac = load_opacity(waveMod, tablePath+'opacity/'+opacity_tables['HAC'])
+        kCOrv = load_opacity(waveMod, tablePath+'opacity/'+opacity_tables['CORV'])
+        kCO2 = load_opacity(waveMod, tablePath+'opacity/'+opacity_tables['CO2'])
         kCrySi_233 = load_opacity(waveMod, tablePath+'opacity/crystallineSi_opacity_233.ecsv')
 
         # Temperature is set to 0 to get grain opacities
