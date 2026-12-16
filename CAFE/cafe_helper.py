@@ -1287,16 +1287,15 @@ class CAFE_cube_generator:
                         profcube[prof_name].data[:, j, i] = CompFluxes_0[prof_pars[1]]
                     
                     elif prof_pars[0] == 'Feat':
-                        gauss, drude, gauss_opc = get_feat_pars(params, apply_vgrad2waves=True)
-                        ind = [idx for idx, s in enumerate(params.keys()) if prof_pars[1] in s]
-                        if len(ind) != 3: raise ValueError('More than one feature found. Make sure the name of the feature is unique')
+                        # VGRAD and the feature's Wave, Gamma and Peak; only VGRAD in a spaxel fitted without the feature, left as NaN
+                        feat_params = {name: par for name, par in params.items() if name == 'VGRAD' or prof_pars[1] in name}
+                        if len(feat_params) > 4: raise ValueError('More than one feature found. Make sure the name of the feature is unique')
+                        gauss, drude, gauss_opc = get_feat_pars(feat_params, apply_vgrad2waves=True)
                     
-                        if prof_pars[1][0] == 'g' or prof_pars[1][0] == 'o':
-                            profcube[prof_name].data[:, j, i] = gauss_prof(waveMod, [[param[prof_pars+'_Wave'].value], [param[prof_pars+'_Gamma'].value], [param[prof_pars+'_Peak'].value]], ext=extComps['extPAH'])
-                        elif prof_pars[1][0] == 'd':
-                            profcube[prof_name].data[:, j, i] = drude_prof(waveMod, [[param[prof_pars+'_Wave'].value], [param[prof_pars+'_Gamma'].value], [param[prof_pars+'_Peak'].value]], ext=extComps['extPAH'])
-                        else:
-                            ValueError('The feature you are trying to get the profile from is not among the fitted parameters')
+                        if gauss[0].size > 0:
+                            profcube[prof_name].data[:, j, i] = gauss_prof(waveMod, gauss, ext=extComps['extPAH'])
+                        elif drude[0].size > 0:
+                            profcube[prof_name].data[:, j, i] = drude_prof(waveMod, drude, ext=extComps['extPAH'])
 
 
         waves_tbl = [(i, k) for i, k in zip(np.arange(len(waveMod)), self.cont_profs['waveMod'])]
