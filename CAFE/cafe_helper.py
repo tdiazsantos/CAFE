@@ -1187,12 +1187,7 @@ class CAFE_cube_generator:
     def __init__(self, cube):
 
         self.cafe_dir = cube.cafe_dir
-        self.cube_header = cube.header #cube['FLUX'].header
         self.cube = cube # = self at cafe.py
-        self.nx = cube.nx #cube[extract].header['NAXIS1']
-        self.ny = cube.ny #cube[extract].header['NAXIS2']
-        self.nz = cube.nz
-        self.z = cube.z
 
         if hasattr(cube, 'parcube'): self.parcube = cube.parcube
 
@@ -1203,14 +1198,14 @@ class CAFE_cube_generator:
 
         keys = list(self.params.keys())
         
-        ini_parcube = np.full((len(keys), self.ny, self.nx), np.nan)
+        ini_parcube = np.full((len(keys), self.cube.ny, self.cube.nx), np.nan)
         primary_hdu = fits.PrimaryHDU() # What should we put in primary?
         
         parcube = fits.HDUList(primary_hdu)
 
         name_list = ['VALUE', 'STDERR', 'VARY', 'MIN', 'MAX']
         for name in name_list:
-            globals()[name] = fits.ImageHDU(ini_parcube.copy(), name=name, header=self.cube_header)
+            globals()[name] = fits.ImageHDU(ini_parcube.copy(), name=name, header=self.cube.header)
             parcube.append(globals()[name])
         
         # create Bin table to store EXPR and PARNAME
@@ -1238,6 +1233,16 @@ class CAFE_cube_generator:
         return parcube
     
     
+    def sky_header(self):
+        """The parameter cube's header without its third axis, for images and cubes whose planes are not the data's channels"""
+        header = self.parcube['VALUE'].header.copy()
+        for keyword in ['CRPIX3', 'CRVAL3', 'CDELT3', 'CTYPE3', 'CUNIT3', 'PC1_3', 'PC2_3', 'PC3_1', 'PC3_2', 'PC3_3']:
+            header.remove(keyword, ignore_missing=True)
+        header['WCSAXES'] = 2
+
+        return header
+
+
     def make_profcube(self, inparfile, optfile, prof_names):    
  
         if hasattr(self, 'parcube') is False:
@@ -1245,23 +1250,23 @@ class CAFE_cube_generator:
 
         self.wave, self.flux, self.flux_unc, self.bandname, self.mask = mask_spec(self.cube)
         self.weight = 1./self.flux_unc**2
-        self.spec = Spectrum(spectral_axis=self.wave*u.micron, flux=self.flux*u.Jy, uncertainty=StdDevUncertainty(self.flux_unc), redshift=self.z)
+        self.spec = Spectrum(spectral_axis=self.wave*u.micron, flux=self.flux*u.Jy, uncertainty=StdDevUncertainty(self.flux_unc), redshift=self.cube.z)
 
         prof_gen = CAFE_prof_generator(self.spec, inparfile, optfile, self.cube.phot_dict, cafe_path=self.cafe_dir)
         self.cont_profs = prof_gen.make_cont_profs()
         waveMod = self.cont_profs['waveMod']
 
-        ini_profcube = np.full((len(waveMod), self.ny, self.nx), np.nan)            
+        ini_profcube = np.full((len(waveMod), self.cube.ny, self.cube.nx), np.nan)            
         primary_hdu = fits.PrimaryHDU() # What should we put in primary?
         
         profcube = fits.HDUList(primary_hdu)
 
         for prof_name, prof_pars in prof_names.items():
-            globals()[prof_name] = fits.ImageHDU(ini_profcube.copy(), name=prof_name, header=self.cube_header)
+            globals()[prof_name] = fits.ImageHDU(ini_profcube.copy(), name=prof_name, header=self.sky_header())
             profcube.append(globals()[prof_name])
 
-            for i in range(self.nx):
-                for j in range(self.ny):
+            for i in range(self.cube.nx):
+                for j in range(self.cube.ny):
                     params = parcube2parobj(self.parcube, x=i, y=j)
                     CompFluxes, CompFluxes_0, extComps, e0, tau0, vgrad = get_model_fluxes(params, self.wave, self.cont_profs, comps=True)
                     if prof_pars[0] == 'Comp':
@@ -1326,14 +1331,13 @@ class CAFE_cube_generator:
             parmap_unit = 'um'
         else:
             parmap = self.parcube['VALUE'].data[ind]
-            if 'Wave' in parname: parmap_unit = 'um'
-            if 'Peak' in parname: parmap_unit = 'Jy'
-            if 'VGRAD' in parname: parmap_unit = 'km/s'
+            # The other parameters are dimensionless
+            parmap_unit = {'Wave': 'um', 'Peak': '' if parname[0] == 'o' else 'Jy', 'VGRAD': 'km/s', 'TMP': 'K'}.get(parname.split('_')[-1], '')
         
         NAXIS1, NAXIS2 = parmap.shape
         hdu = fits.PrimaryHDU()
-        hdu_map = fits.ImageHDU(parmap, name='IMAGE')
-        hdu_map.header = self.cube_header
+        header = self.sky_header()
+        hdu_map = fits.ImageHDU(parmap, name='IMAGE', header=header)
         hdu_map.header['BUNIT'] = parmap_unit
 
         parmap = fits.HDUList([hdu, hdu_map])

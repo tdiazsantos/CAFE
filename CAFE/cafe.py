@@ -259,6 +259,7 @@ class cubemod:
     def __init__(self, cafe_dir='../CAFE/'):
 
         self.cafe_dir = cafe_dir
+        self.phot_dict = None # photometry fitted together with the data, if any
 
 
     def read_parcube_file(self, file_name, file_dir='cafe_results/'):
