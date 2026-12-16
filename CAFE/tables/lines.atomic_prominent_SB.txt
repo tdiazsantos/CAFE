@@ -4,6 +4,7 @@
 ; AGN spectra between 0.9 and 26 um, without the high-ionization lines (ions
 ; that need 54.4 eV or more).
 ; DOUBLE = 1 adds a broad component. It is set for He I 1.0833 um.
+; [Cl II] 14.37 um was added.
 ; Names, vacuum wavelengths [um] and EP as in lines.atomic_SB.txt, except
 ; [S III] 0.90711 and 0.95332 um: NIST Atomic Spectra Database, vacuum.
 ;
@@ -21,6 +22,7 @@ ArII       6.985274E+00   15.76     0       0
 ArIII      8.991380E+00   27.63     0       0
 SIV       10.510500E+00   34.79     0       0
 NeII      12.813550E+00   21.56     0       0
+ClII      14.367800E+00   12.97     0       0
 NeIII     15.555100E+00   40.96     0       0
 SIII      18.713000E+00   23.34     0       0
 FeII      25.988290E+00    7.90     0       0
