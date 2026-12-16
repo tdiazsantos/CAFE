@@ -646,8 +646,8 @@ class CAFE_param_generator:
                         maxW =  np.inf
                         minW = -np.inf
 
-                    # The broad component is initialized as j*100 km/s to the red
-                    params.add('g_'+name+complab[j]+'_Wave', value=gauss[0][i]/(1.+j*200./2.998e5), vary=inpars['FITWAVE0_LIN_'+complab[j]], min=minW, max=maxW)
+                    # The broad component is initialized as j*300 km/s to the blue
+                    params.add('g_'+name+complab[j]+'_Wave', value=gauss[0][i]/(1.+j*300./2.998e5), vary=inpars['FITWAVE0_LIN_'+complab[j]], min=minW, max=maxW)
                     if parobj_update:
                         ## Wavelengths are different because the VGRAD has been applied to the feature wavelengths 
                         #pass
