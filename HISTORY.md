@@ -240,7 +240,7 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | Bug | What | Status | Fixing commit(s) | Where the fix is planned |
 |---|---|---|---|---|
 | G1 | `read_phot` keeps the file order; unsorted photometry truncates the model grid | fixed 2026-11-14 | `39c930a` | — |
-| G2 | `make_profcube`'s `'Feat'` branch cannot run | open; deferred 2026-11-14 (dead code, not in the normal workflow); met again 2026-12-15 as G39 | — | with G34–G38 |
+| G2 | `make_profcube`'s `'Feat'` branch cannot run | open; deferred 2026-11-14 (dead code, not in the normal workflow); met again 2026-12-15 as G39 | — | with G38 |
 | G3 | `synphot` with `DoFilter = True` converts the model to f_λ in place, once per filter | fixed 2026-11-14 | `88d648b` | — |
 | G4 | CRETA's grid passes the 3-D WCS to `aperture_photometry` | fixed 2026-11-15; the unused copy `sliceGridExtractionPhotometry` is left | `5c7085a`, `56b4c75` | unused copy: M7 (dead code) |
 | G5 | CRETA with `parameter_file=False` stops with a `NameError` | fixed 2026-11-15 (the path is removed and raises a `ValueError`) | `8177bb6` | — |
@@ -274,12 +274,12 @@ What each milestone planned and did, and what changed on `dev` (behaviour and sh
 | G31 | The grid extraction with `aperture_correction=True` stops with an `IndexError` in `checkStitchRatios` | open; logged 2026-12-10 | — | M8, with the PSF cubes (my decision) |
 | G32 | A spectrum with no channel at 8.5–11 µm rest stops its fit with a `ValueError` in `get_model_fluxes` | fixed 2026-12-14 | `fe9e0d6` | — |
 | G33 | A fit whose model is NaN in every channel is taken as a perfect fit | fixed 2026-12-14 | `96d8681` | — |
-| G34 | `make_map` stops for every continuum parameter except VGRAD | open; logged 2026-12-15 | — | after G40 |
-| G35 | `make_map` and `make_profcube` use the cube's own header for their outputs, and `make_map` changes it | open; logged 2026-12-15 | — | after G40 |
-| G36 | `make_map` cannot map a parameter cube loaded without its data cube | open; logged 2026-12-15 | — | after G40 |
-| G37 | `make_profcube` stops on every data cube | open; logged 2026-12-15 | — | after G40 |
-| G38 | `make_profcube` uses spaxel (0, 0)'s spectrum and continuum profiles for every spaxel | open; logged 2026-12-15 | — | after G40 |
-| G39 | `make_profcube`'s `'Feat'` option stops with a `NameError` (the same bug as G2) | open; logged 2026-12-15 | — | after G40 |
+| G34 | `make_map` stops for every continuum parameter except VGRAD | fixed 2026-12-16 | `0b7f445` | — |
+| G35 | `make_map` and `make_profcube` use the cube's own header for their outputs, and `make_map` changes it | fixed 2026-12-16 | `0b7f445` | — |
+| G36 | `make_map` cannot map a parameter cube loaded without its data cube | fixed 2026-12-16 | `0b7f445` | — |
+| G37 | `make_profcube` stops on every data cube | fixed 2026-12-16 | `0b7f445` | — |
+| G38 | `make_profcube` uses spaxel (0, 0)'s spectrum and continuum profiles for every spaxel | open; logged 2026-12-15 | — | next |
+| G39 | `make_profcube`'s `'Feat'` option stops with a `NameError` (the same bug as G2) | open; logged 2026-12-15 | — | next |
 | G40 | An optical depth set to exactly 0 after a fit takes the ice, HAC, CO₂ and CO absorption off its component, so the stored model differs from the fitted one | fixed 2026-12-16 | `f2229c5` | — |
 
 ### M2 bug list
@@ -522,6 +522,9 @@ Each was found in GOALS `master` (`ca10c84`) as well as in `dev`. Line numbers a
   - **G37:** `make_profcube` on a data cube stops with `AttributeError: 'cubemod' object has no attribute 'phot_dict'` (`cafe_helper.py:1250`, since `2063569`, M3). `fit_spec`'s continuum cube is not affected, since `specmod` has it.
   - **G38:** `make_profcube` builds the spectrum, the model's wavelengths and each component's reference flux (`flux0`) from spaxel (0, 0), and uses them for every spaxel. With G37 avoided, the composite stops with `ValueError: zero-size array to reduction operation fmax`, since its (0, 0) has no data; in the benchmark cube, HOT at 3.5 µm comes out 87 times too low in (2, 2) and 1.8 times too high in (4, 4). The PAHs, which do not use `flux0`, are right. A spectrum has only spaxel (0, 0), so `fit_spec`'s continuum cube is right.
   - **G39:** the `'Feat'` option, for one line or PAH, stops with `NameError: name 'param' is not defined` (`cafe_helper.py:1278`): G2, logged 2026-11-14.
+  - Fix of G34–G37 (2026-12-16): `make_map` gives a unit to every parameter (K for the temperatures, none for the dimensionless ones); maps and component cubes get a copy of the parameter cube's header without its third axis (`sky_header`), and maps the extension name `IMAGE`; the cube generator takes the data cube's attributes only where it uses them; `cubemod` has `phot_dict`, `None`.
+  - Test of G34–G37, no fit (Mac): `maps_test.py` on the composite's parameter cube: all 18 maps run, `COO_TMP`, `WRM_TMP`, `HOT_TMP`, `HOT_FLX` and `PAH_TAU` included, with the parameter cube's values (within 2×10⁻⁸), their units, two axes and the cube's sky coordinates, and the loaded cube's `BUNIT` unchanged; `make_map('VGRAD')` runs from the parameter cube alone. `g37_check.py`: `make_profcube` runs on the benchmark cube. `spectrum_test.py`: R2's continuum cube is identical to before, without photometry, with three photometric points and with the PHOTOMETRY setting, apart from the header's third axis.
+  - *(G34–G37 fixed on `dev` 2026-12-16, commit `0b7f445`. No PR to GOALS.)*
 - **G40: an optical depth set to exactly 0 after a fit takes the absorption features off its component** (logged 2026-12-15; found by the composite fit with `dafa247`).
   - `check_fit_pars` sets a continuum parameter that ends within 10⁻⁵ of its lower limit to that limit. `get_model_fluxes` dims a component by its optical depth plus that of the absorption features (water ice, HAC, CO₂, CO, silicates and the Gaussian opacities) only when its `_TAU` is above 0 (`cafe_lib.py:732–1002`), so an optical depth moved from, e.g., 4×10⁻⁶ to 0 also removes the absorption features from that component. The stored parameters then no longer give the model the fitter reached, and a child spaxel starts from them.
   - Same in GOALS `master` (`ca10c84`, `cafe_lib.py:715–979` and `:1995`).
@@ -2444,6 +2447,8 @@ cd tests/M7/composite && ~/miniforge3/envs/cafe-dev/bin/python -I compare_runs.p
 cd tests/M7/maps/<output folder> && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=/Users/tanio/Sync/pywork/CAFE ~/miniforge3/envs/cafe-dev/bin/python -W ignore ../maps_test.py /Users/tanio/Sync/pywork/CAFE <fitted cube> <parcube> 0.0163 /Users/tanio/Sync/pywork/CAFE/CAFE/inp_parfiles/inpars_jwst_nirspec-miri_SB_and_AGN.ini > maps_test.log   # the map test
 cd tests/M7/fixes/g40 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout> ~/miniforge3/envs/cafe-dev/bin/python -W ignore tau_zero.py <checkout> ../../composite/final_fit > tau_zero.txt   # G40's failing case
 cd tests/M7/fixes/g40 && python3 compare_refits.py refits ../../composite/final_fit/cube_run.json refits ../../composite/final_fit/ch3field_no_ch4only_cube/ch3field_no_ch4only_cube_parcube.fits > compare_refits.txt   # G40: the 33 refits against the composite's fits (with `cube` and two cube_run.json: two fits of a cube)
+cd tests/M7/fixes/g34_g39 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout> ~/miniforge3/envs/cafe-dev/bin/python -W ignore g37_check.py <checkout> <fitted cube> <parcube> <inpars file>   # G37 and G35: a component cube and its header
+cd tests/M7/fixes/g34_g39 && env PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg PYTHONPATH=<checkout> ~/miniforge3/envs/cafe-dev/bin/python -W ignore spectrum_test.py <checkout> <label>   # R2's continuum cube; `compare <label> <label>` compares two
 ```
 
 **quasar** (the runs started from the work folder, then `~/cafe_work/`, now `/data/tanio/cafe_work/`; each one with `nohup setsid env PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`, `/usr/bin/time -v` and `~/.conda/envs/cafe-dev/bin/python`, as in the brief's quasar commands)
