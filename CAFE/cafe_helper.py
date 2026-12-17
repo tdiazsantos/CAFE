@@ -1395,6 +1395,15 @@ class CAFE_cube_generator:
         elif 'FWHM' in parname:
             parmap = self.parcube['VALUE'].data[ind+1] * self.parcube['VALUE'].data[ind]
             parmap_unit = 'um'
+        elif parname[-4:] == '_FLX' and parname != 'PAH_FLX':
+            comp_name = parname[:-4]
+            wave0 = {key.split('_')[1]: reference_wave for key, reference_wave in cafeio.read_inifile(optfile)['REFERENCE WAVELENGTHS'].items()}
+            parmap = self.parcube['VALUE'].data[ind].copy()
+            for y, x in np.argwhere(np.isfinite(parmap)):
+                spaxel_wave, spaxel_flux = mask_spec(self.cube, x, y)[:2]
+                flux0 = reference_fluxes(spaxel_wave, spaxel_flux, wave0)
+                parmap[y, x] *= flux0[comp_name]
+            parmap_unit = 'Jy'
         else:
             parmap = self.parcube['VALUE'].data[ind]
             # The other parameters are dimensionless

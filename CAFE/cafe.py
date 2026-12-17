@@ -583,8 +583,9 @@ class cubemod:
         Make a map from the parameter cube and save it to map_dir
 
         parname [str]: a parameter's name, or a line's or PAH's name followed by '_Flux', '_Sigma' or '_FWHM' (e.g. 'g_NeII_128136N_Flux'),
-            or a PAH complex's name in the PAH table followed by '_Flux' (e.g. 'PAH77_C_Flux')
-        inparfile, optfile [str]: the fit's files, needed for the map of an observed flux
+            or a PAH complex's name in the PAH table followed by '_Flux' (e.g. 'PAH77_C_Flux'). A continuum component's _FLX
+            (e.g. 'WRM_FLX') gives its observed flux density at its reference wavelength [Jy], which needs the data cube
+        inparfile, optfile [str]: the fit's files, needed for the map of an observed flux (a component's flux density needs only optfile)
         extinction_corrected [bool]: whether a flux is corrected for the PAH component's extinction, which dims the lines and
             the PAHs, or observed (default: False)
         """
@@ -601,7 +602,7 @@ class cubemod:
         self.parmap = cube_gen.make_parmap(parname, inparfile, optfile, extinction_corrected)
         
         # Feature map
-        self.map_name = self.result_file_name+'_'+parname+('_corrected' if extinction_corrected else '')+'_map'
+        self.map_name = self.result_file_name+'_'+parname+('_corrected' if self.parmap['IMAGE'].header.get('EXTCORR') else '')+'_map'
         print('Saving map to disk:',self.map_dir+self.map_name+'.fits')
         self.parmap.writeto(self.map_dir+self.map_name+'.fits', overwrite=True)
 
