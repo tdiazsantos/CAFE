@@ -1355,6 +1355,7 @@ class CAFE_cube_generator:
 
 
     def make_parmap(self, parname, inparfile=None, optfile=None, extinction_corrected=False, integrated_cont=False):
+        """The map of parname (see cubemod.make_parmap) with its ERROR and SNR images"""
 
         if hasattr(self, 'parcube') is False:
             raise AttributeError('The spectrum is not fitted yet. Missing fitted result - parcube.')
@@ -1370,6 +1371,9 @@ class CAFE_cube_generator:
         if pah_names:
             parmaps = [self.make_parmap(pah_name+'_Flux', inparfile, optfile, extinction_corrected) for pah_name in pah_names]
             parmaps[0]['IMAGE'].data = sum(parmap['IMAGE'].data for parmap in parmaps)
+            complex_error = np.sqrt(np.nansum([parmap['ERROR'].data**2 for parmap in parmaps], axis=0))
+            parmaps[0]['ERROR'].data = np.where((complex_error == 0) | np.isnan(parmaps[0]['IMAGE'].data), np.nan, complex_error)
+            parmaps[0]['SNR'].data = parmaps[0]['IMAGE'].data / parmaps[0]['ERROR'].data
             return parmaps[0]
 
         try:
@@ -1385,20 +1389,29 @@ class CAFE_cube_generator:
             else:
                 raise ValueError("Parameter is not in parameter cube or 'Flux', 'Sigma', or 'FWHM'. Use s.parcube['PARNAME'].data['parname'] to list the available parameters")
 
+        # Each parameter's stored 1-sigma error: 0 for a parameter fixed in the fit, NaN in a spaxel fitted without error bars
+        errors = self.parcube['STDERR'].data
+        # A line's or PAH's relative errors of its wavelength and width
+        with np.errstate(divide='ignore', invalid='ignore'): relative_errors = errors[ind:ind+2] / self.parcube['VALUE'].data[ind:ind+2]
+
         if 'Flux' in parname:
             if parname[0] == 'g' or parname[0] == 'o':
-                fluxmap = np.sqrt(2.*np.pi) * const.c.to(u.micron/u.s) * (self.parcube['VALUE'].data[ind+2]*u.Jy) * self.parcube['VALUE'].data[ind+1]/2.35482 / (self.parcube['VALUE'].data[ind]*u.micron)
+                flux_per_peak = np.sqrt(2.*np.pi) * const.c.to(u.micron/u.s) * u.Jy * self.parcube['VALUE'].data[ind+1]/2.35482 / (self.parcube['VALUE'].data[ind]*u.micron)
             elif parname[0] == 'd':
-                fluxmap = np.pi / 2. * const.c.to(u.micron/u.s) * (self.parcube['VALUE'].data[ind+2]*u.Jy) * self.parcube['VALUE'].data[ind+1] / (self.parcube['VALUE'].data[ind]*u.micron)
-            # Units of [W m^-2]
-            parmap = fluxmap.to(u.Watt/u.m**2).value
-            if not extinction_corrected: parmap *= self.pah_extinction(self.parcube['VALUE'].data[ind], inparfile, optfile)
+                flux_per_peak = np.pi / 2. * const.c.to(u.micron/u.s) * u.Jy * self.parcube['VALUE'].data[ind+1] / (self.parcube['VALUE'].data[ind]*u.micron)
+            # Units of [W m^-2] per Jy of peak
+            flux_per_peak = flux_per_peak.to(u.Watt/u.m**2).value
+            if not extinction_corrected: flux_per_peak *= self.pah_extinction(self.parcube['VALUE'].data[ind], inparfile, optfile)
+            parmap = flux_per_peak * self.parcube['VALUE'].data[ind+2]
+            errmap = np.sqrt((flux_per_peak * errors[ind+2])**2 + parmap**2 * np.sum(relative_errors**2, axis=0))
             parmap_unit = 'W/m2'
         elif 'Sigma' in parname:
             parmap = self.parcube['VALUE'].data[ind+1] * self.parcube['VALUE'].data[ind] / 2.35482
+            errmap = parmap * np.sqrt(np.sum(relative_errors**2, axis=0))
             parmap_unit = 'um'
         elif 'FWHM' in parname:
             parmap = self.parcube['VALUE'].data[ind+1] * self.parcube['VALUE'].data[ind]
+            errmap = parmap * np.sqrt(np.sum(relative_errors**2, axis=0))
             parmap_unit = 'um'
         elif continuum_flx:
             comp_name = parname[:-4]
@@ -1410,6 +1423,8 @@ class CAFE_cube_generator:
                 spec = Spectrum(spectral_axis=wave*u.micron, flux=placeholder_flux*u.Jy, uncertainty=StdDevUncertainty(placeholder_flux))
                 cont_profs = CAFE_prof_generator(spec, inparfile, optfile, None, cafe_path=self.cafe_dir).make_cont_profs()
             parmap = self.parcube['VALUE'].data[ind].copy()
+            # No error for an integrated flux, which depends strongly on the component's temperature and optical depth
+            errmap = np.full(parmap.shape, np.nan) if integrated_cont else errors[ind].copy()
             for y, x in np.argwhere(np.isfinite(parmap)):
                 spaxel_wave, spaxel_flux = mask_spec(self.cube, x, y)[:2]
                 flux0 = reference_fluxes(spaxel_wave, spaxel_flux, wave0)
@@ -1422,9 +1437,11 @@ class CAFE_cube_generator:
                     parmap[y, x] = 1e-26 * const.c.to(u.micron/u.s).value * np.trapezoid(comp_flux/CompFluxes['wave'], np.log(CompFluxes['wave']))
                 else:
                     parmap[y, x] *= flux0[comp_name]
+                    errmap[y, x] *= flux0[comp_name]
             parmap_unit = 'W/m2' if integrated_cont else 'Jy'
         else:
             parmap = self.parcube['VALUE'].data[ind]
+            errmap = errors[ind]
             # The other parameters are dimensionless
             parmap_unit = {'Wave': 'um', 'Peak': '' if parname[0] == 'o' else 'Jy', 'VGRAD': 'km/s', 'TMP': 'K'}.get(parname.split('_')[-1], '')
         
@@ -1434,8 +1451,13 @@ class CAFE_cube_generator:
         hdu_map = fits.ImageHDU(parmap, name='IMAGE', header=header)
         hdu_map.header['BUNIT'] = parmap_unit
         if parmap_unit == 'W/m2': hdu_map.header['EXTCORR'] = (extinction_corrected, 'Corrected for extinction (T) or observed (F)')
+        # An error of 0 means that every parameter behind the value was fixed in the fit
+        errmap = np.where(errmap == 0, np.nan, errmap)
+        hdu_error = fits.ImageHDU(errmap, name='ERROR', header=hdu_map.header)
+        hdu_snr = fits.ImageHDU(parmap/errmap, name='SNR', header=header)
+        hdu_snr.header['BUNIT'] = ''
 
-        parmap = fits.HDUList([hdu, hdu_map])
+        parmap = fits.HDUList([hdu, hdu_map, hdu_error, hdu_snr])
         #hdulist.writeto(self.parcube_dir+self.result_file_name+'_'+parname+'_map.fits', overwrite=True)
         #hdulist.close()
 

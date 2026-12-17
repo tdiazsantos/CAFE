@@ -581,6 +581,8 @@ class cubemod:
     def make_parmap(self, parname, map_dir='', inparfile=None, optfile=None, extinction_corrected=False, integrated_cont=False):
         """
         Make a map from the parameter cube and save it to map_dir
+        The file holds IMAGE, its 1-sigma ERROR in the same unit from the fit's stored errors, and SNR = IMAGE/ERROR.
+        An integrated continuum flux has no error (NaN): it depends strongly on the component's temperature and optical depth.
 
         parname [str]: a parameter's name, or a line's or PAH's name followed by '_Flux', '_Sigma' or '_FWHM' (e.g. 'g_NeII_128136N_Flux'),
             or a PAH complex's name in the PAH table followed by '_Flux' (e.g. 'PAH77_C_Flux'). A continuum component's _FLX
