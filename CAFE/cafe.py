@@ -578,16 +578,18 @@ class cubemod:
         return result.params
 
 
-    def make_parmap(self, parname, map_dir='', inparfile=None, optfile=None, extinction_corrected=False):
+    def make_parmap(self, parname, map_dir='', inparfile=None, optfile=None, extinction_corrected=False, integrated_cont=False):
         """
         Make a map from the parameter cube and save it to map_dir
 
         parname [str]: a parameter's name, or a line's or PAH's name followed by '_Flux', '_Sigma' or '_FWHM' (e.g. 'g_NeII_128136N_Flux'),
             or a PAH complex's name in the PAH table followed by '_Flux' (e.g. 'PAH77_C_Flux'). A continuum component's _FLX
             (e.g. 'WRM_FLX') gives its observed flux density at its reference wavelength [Jy], which needs the data cube
-        inparfile, optfile [str]: the fit's files, needed for the map of an observed flux (a component's flux density needs only optfile)
-        extinction_corrected [bool]: whether a flux is corrected for the PAH component's extinction, which dims the lines and
-            the PAHs, or observed (default: False)
+        inparfile, optfile [str]: the fit's files, needed for the map of an observed or integrated flux (a component's flux density needs only optfile)
+        extinction_corrected [bool]: whether a flux is corrected for extinction, the PAH component's for the lines and the PAHs
+            and its own for a continuum component's integrated flux, or observed (default: False)
+        integrated_cont [bool]: whether a continuum component's _FLX gives instead its flux integrated over frequency,
+            between 0.0091 and 1000 um [W/m2] (default: False). Line and PAH fluxes are always integrated
         """
 
         if map_dir == '':
@@ -599,10 +601,10 @@ class cubemod:
             self.map_dir = map_dir
             
         cube_gen = CAFE_cube_generator(self)
-        self.parmap = cube_gen.make_parmap(parname, inparfile, optfile, extinction_corrected)
+        self.parmap = cube_gen.make_parmap(parname, inparfile, optfile, extinction_corrected, integrated_cont)
         
         # Feature map
-        self.map_name = self.result_file_name+'_'+parname+('_corrected' if self.parmap['IMAGE'].header.get('EXTCORR') else '')+'_map'
+        self.map_name = self.result_file_name+'_'+parname+('_integrated' if integrated_cont else '')+('_corrected' if self.parmap['IMAGE'].header.get('EXTCORR') else '')+'_map'
         print('Saving map to disk:',self.map_dir+self.map_name+'.fits')
         self.parmap.writeto(self.map_dir+self.map_name+'.fits', overwrite=True)
 

@@ -1354,10 +1354,15 @@ class CAFE_cube_generator:
         return extinction
 
 
-    def make_parmap(self, parname, inparfile=None, optfile=None, extinction_corrected=False):
+    def make_parmap(self, parname, inparfile=None, optfile=None, extinction_corrected=False, integrated_cont=False):
 
         if hasattr(self, 'parcube') is False:
             raise AttributeError('The spectrum is not fitted yet. Missing fitted result - parcube.')
+        continuum_flx = parname[-4:] == '_FLX' and parname != 'PAH_FLX'
+        if integrated_cont and not continuum_flx:
+            raise ValueError('integrated_cont applies only to the continuum components (their _FLX): line and PAH fluxes are always integrated')
+        if extinction_corrected and continuum_flx and not integrated_cont:
+            raise ValueError("A continuum component's flux density at its reference wavelength is given observed only: extinction_corrected=True needs integrated_cont=True")
 
         # The flux of a PAH complex is the sum of its PAHs', NaN in a spaxel fitted with only part of them
         pah_names = [name[:-5] for name in self.parcube['PARNAME'].data['parname'] if name[0] == 'd' and name[-5:] == '_Wave'
@@ -1395,15 +1400,29 @@ class CAFE_cube_generator:
         elif 'FWHM' in parname:
             parmap = self.parcube['VALUE'].data[ind+1] * self.parcube['VALUE'].data[ind]
             parmap_unit = 'um'
-        elif parname[-4:] == '_FLX' and parname != 'PAH_FLX':
+        elif continuum_flx:
             comp_name = parname[:-4]
             wave0 = {key.split('_')[1]: reference_wave for key, reference_wave in cafeio.read_inifile(optfile)['REFERENCE WAVELENGTHS'].items()}
+            if integrated_cont:
+                # The component is integrated from the start of the starburst spectra's tables to the end of the grains' [um]
+                wave = np.geomspace(0.0091, 1000., 5000)
+                placeholder_flux = np.ones(wave.size)
+                spec = Spectrum(spectral_axis=wave*u.micron, flux=placeholder_flux*u.Jy, uncertainty=StdDevUncertainty(placeholder_flux))
+                cont_profs = CAFE_prof_generator(spec, inparfile, optfile, None, cafe_path=self.cafe_dir).make_cont_profs()
             parmap = self.parcube['VALUE'].data[ind].copy()
             for y, x in np.argwhere(np.isfinite(parmap)):
                 spaxel_wave, spaxel_flux = mask_spec(self.cube, x, y)[:2]
                 flux0 = reference_fluxes(spaxel_wave, spaxel_flux, wave0)
-                parmap[y, x] *= flux0[comp_name]
-            parmap_unit = 'Jy'
+                if integrated_cont:
+                    cont_profs['flux0'] = flux0
+                    params = parcube2parobj(self.parcube, x=x, y=y)
+                    CompFluxes, CompFluxes_0 = get_model_fluxes(params, wave, cont_profs, comps=True)[:2]
+                    comp_flux = CompFluxes_0['f'+comp_name+'0'] if extinction_corrected else CompFluxes['f'+comp_name]
+                    # From [Jy] to [W m^-2]
+                    parmap[y, x] = 1e-26 * const.c.to(u.micron/u.s).value * np.trapezoid(comp_flux/CompFluxes['wave'], np.log(CompFluxes['wave']))
+                else:
+                    parmap[y, x] *= flux0[comp_name]
+            parmap_unit = 'W/m2' if integrated_cont else 'Jy'
         else:
             parmap = self.parcube['VALUE'].data[ind]
             # The other parameters are dimensionless
@@ -1414,7 +1433,7 @@ class CAFE_cube_generator:
         header = self.sky_header(self.parcube['VALUE'].header)
         hdu_map = fits.ImageHDU(parmap, name='IMAGE', header=header)
         hdu_map.header['BUNIT'] = parmap_unit
-        if 'Flux' in parname: hdu_map.header['EXTCORR'] = (extinction_corrected, 'Corrected for extinction (T) or observed (F)')
+        if parmap_unit == 'W/m2': hdu_map.header['EXTCORR'] = (extinction_corrected, 'Corrected for extinction (T) or observed (F)')
 
         parmap = fits.HDUList([hdu, hdu_map])
         #hdulist.writeto(self.parcube_dir+self.result_file_name+'_'+parname+'_map.fits', overwrite=True)
