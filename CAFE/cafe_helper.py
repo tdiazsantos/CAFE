@@ -1354,7 +1354,7 @@ class CAFE_cube_generator:
         return extinction
 
 
-    def make_map(self, parname, inparfile=None, optfile=None, extinction_corrected=False):
+    def make_parmap(self, parname, inparfile=None, optfile=None, extinction_corrected=False):
 
         if hasattr(self, 'parcube') is False:
             raise AttributeError('The spectrum is not fitted yet. Missing fitted result - parcube.')
@@ -1363,7 +1363,7 @@ class CAFE_cube_generator:
         pah_names = [name[:-5] for name in self.parcube['PARNAME'].data['parname'] if name[0] == 'd' and name[-5:] == '_Wave'
                      and f"{pah_complex_name(float(name.split('_')[2])/1e4)}_Flux" == parname]
         if pah_names:
-            parmaps = [self.make_map(pah_name+'_Flux', inparfile, optfile, extinction_corrected) for pah_name in pah_names]
+            parmaps = [self.make_parmap(pah_name+'_Flux', inparfile, optfile, extinction_corrected) for pah_name in pah_names]
             parmaps[0]['IMAGE'].data = sum(parmap['IMAGE'].data for parmap in parmaps)
             return parmaps[0]
 

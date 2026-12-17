@@ -578,7 +578,7 @@ class cubemod:
         return result.params
 
 
-    def make_map(self, parname, map_dir='', inparfile=None, optfile=None, extinction_corrected=False):
+    def make_parmap(self, parname, map_dir='', inparfile=None, optfile=None, extinction_corrected=False):
         """
         Make a map from the parameter cube and save it to map_dir
 
@@ -598,7 +598,7 @@ class cubemod:
             self.map_dir = map_dir
             
         cube_gen = CAFE_cube_generator(self)
-        self.parmap = cube_gen.make_map(parname, inparfile, optfile, extinction_corrected)
+        self.parmap = cube_gen.make_parmap(parname, inparfile, optfile, extinction_corrected)
         
         # Feature map
         self.map_name = self.result_file_name+'_'+parname+('_corrected' if extinction_corrected else '')+'_map'
