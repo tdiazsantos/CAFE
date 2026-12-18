@@ -19,9 +19,9 @@ Develop CAFE and CRETA on my fork's `dev` branch: separate velocity fields for t
 
 The records of finished work and its tests, the bugs and each milestone's summary are in `HISTORY.md`; the steps taken only to make the tests possible are in the work folder's `tests/TEST_LOG.md`. Pointers in this brief to a milestone's records, to "GOALS bugs found after M2" or to a milestone's settled questions lead there. Each milestone starts only after my approval (CLAUDE.md §1).
 
-**Done:** M0 setup and M1 code comparison (2026-11-04 to 2026-11-05); the freeze (2026-11-06); M2, bugs in the synced version, through GOALS PRs #99–#102 (2026-11-06); M3, my local changes (2026-11-14 to 2026-11-15); M4, fitting a JWST spectrum alone (2026-11-16 to 2026-11-19); M5, fits with real photometry (2026-11-19 to 2026-12-04); M6, cube-fit performance and parallelisation (2026-12-04 to 2026-12-09); M7 part 1, the user-facing clean-up and packaging (2026-12-09).
+**Done:** M0 setup and M1 code comparison (2026-11-04 to 2026-11-05); the freeze (2026-11-06); M2, bugs in the synced version, through GOALS PRs #99–#102 (2026-11-06); M3, my local changes (2026-11-14 to 2026-11-15); M4, fitting a JWST spectrum alone (2026-11-16 to 2026-11-19); M5, fits with real photometry (2026-11-19 to 2026-12-04); M6, cube-fit performance and parallelisation (2026-12-04 to 2026-12-09); M7 part 1, the user-facing clean-up and packaging (2026-12-09); the composite cubes and the Onion option, separate items (2026-12-09 to 2026-12-17).
 
-**Next, in this order** (decided 2026-12-09; M10 first, 2026-12-17): M10, M9, M8, and last M7 part 2 (the internal tidy-up, in one pass over all the code). Milestone numbers are labels, not the order. The two separate items below M7, composite cubes and the Onion option, are to be planned now.
+**Next, in this order** (decided 2026-12-09; M10 first, 2026-12-17): M10, M9, M8, and last M7 part 2 (the internal tidy-up, in one pass over all the code). Milestone numbers are labels, not the order.
 
 ### M10 — Separate velocity fields for AGN and star-formation lines (added 2026-12-17)
 
@@ -44,14 +44,14 @@ The records of finished work and its tests, the bugs and each milestone's summar
 - The names that M3's static check found shadowing others (`HISTORY.md`, M3): local `time`, `user` and `preprocess` and a local import of `drude_int_fluxes`, which shadow module names, and generator-expression variables that reuse loop-variable names.
 - The other items logged for the clean-up in this brief and in `HISTORY.md` (e.g. keywords the parameter file overrides, the README's keyword tables, the line table's row order, G13, G18).
 
-### Composite cubes (separate item, to plan after M7 part 1; added 2026-12-09)
+### Composite cubes (separate item, done 2026-12-17; added 2026-12-09)
 
 - Test cube fits with `inpars_jwst_nirspec-miri_SB_and_AGN.ini` on a grid of NGC 7469 that reaches the starburst ring.
 - The grid (2026-12-10, my decision): 0.3″ spaxels centred on the nucleus, the smallest grid that holds every spaxel any of ch3's three bands covers wholly (31 × 33 spaxels). In this test only, the script empties the spaxels with only ch4 before `fit_cube`, so they are skipped like spaxels without data; nothing in CAFE or CRETA changes for it. Extraction and fit after the commits of the stitching and parameter-cube changes (`HISTORY.md`, "Composite cubes").
 - **Refitted 2026-12-17 with the committed code** (`26c2ba4`, with G40, G41 and G42's fixes, the absorption rule and the [Cl II] line; starlight, 8 processes): no fit failed, and the last attempt was accepted with error bars in all 513 spaxels; 4 fits are out of dust order, all outer (`HISTORY.md`, "Composite cubes"). The refit is kept in the work folder (`tests/M7/composite/final_refit/`) as M10's baseline.
 - **Uncertainty and S/N maps** (done 2026-12-17, `80c2677`): every map of `make_parmap` also holds ERROR and SNR, tested on the composite refit (DESIGN.md; `HISTORY.md`, "Composite cubes").
 
-### The Onion option (separate item, to plan after M7 part 1; added 2026-12-09)
+### The Onion option (separate item, done 2026-12-14; added 2026-12-09)
 
 - Test that `Onion = True` (opt file, `[SWITCHES]`) works with the current code, on R2 and the benchmark cube: the fits run and converge, the optical depths keep `HOT_TAU` ≥ `WRM_TAU` ≥ `COO_TAU`, and the dust-order check reports the tie instead of relabelling.
 - Tested 2026-12-10, after G22–G24's fixes: the fits run, converge, keep `HOT_TAU` ≥ `WRM_TAU` ≥ `COO_TAU` and write all their products. No fit ended with COO warmer than WRM, so the tie case is untested (`HISTORY.md`, "The Onion option").
